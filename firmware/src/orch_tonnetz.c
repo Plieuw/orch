@@ -19,10 +19,27 @@ void orch_tonnetz_config_init(orch_tonnetz_config_t *c)
 {
  uint8_t i; if(!c) return; memset(c,0,sizeof(*c));
  c->step_count=1u; c->lane_mask=0x0fu;
+ {
+  static const uint8_t low[4]={28u,36u,48u,55u};
+  static const uint8_t high[4]={55u,67u,76u,88u};
+  static const uint8_t center[4]={43u,52u,60u,69u};
+  for(i=0u;i<ORCH_TONNETZ_LANES;i++) {
+   c->lane_low[i]=low[i]; c->lane_high[i]=high[i];
+   c->lane_center[i]=center[i];
+  }
+ }
  for(i=0u;i<ORCH_TONNETZ_MAX_STEPS;i++) {
   c->steps[i].transform=ORCH_TONNETZ_HOLD;
   c->steps[i].velocity=100u; c->steps[i].gate=80u;
  }
+}
+int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *c,uint8_t lane,
+                                uint8_t low,uint8_t high,uint8_t center)
+{
+ if(!c || lane>=ORCH_TONNETZ_LANES || low>high ||
+    center<low || center>high || high>127u) return 0;
+ c->lane_low[lane]=low; c->lane_high[lane]=high; c->lane_center[lane]=center;
+ return 1;
 }
 void orch_tonnetz_init(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c)
 {
@@ -38,9 +55,6 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  uint8_t i,n=0u,step,root,minor,vel,gate;
  uint8_t intervals[3], pitches[4];
  /* Practical orchestral registers (MIDI note numbers): bass, cello, viola, violin. */
- static const uint8_t low[4]={28u,36u,48u,55u};
- static const uint8_t high[4]={55u,67u,76u,88u};
- static const uint8_t center[4]={43u,52u,60u,69u};
  uint32_t duration_frames,duration_ticks;
  if(!s||!c||!out||!c->step_count||!step_frames||!step_ticks) return 0u;
  step=(uint8_t)(s->step_index%c->step_count);
@@ -58,13 +72,13 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
    uint16_t best_cost=0xffffu;
    uint16_t k;
    for(k=0u;k<3u;k++) pc[k]=(uint8_t)((root+intervals[k])%12u);
-   for(k=low[lane];k<=high[lane];k++) {
+   for(k=c->lane_low[lane];k<=c->lane_high[lane];k++) {
     uint8_t j, chord_tone=0u;
     uint16_t cost, target;
     if(lane && k<=(uint16_t)previous+2u) continue;
     for(j=0u;j<3u;j++) if((k%12u)==pc[j]) chord_tone=1u;
     if(!chord_tone) continue;
-    target=s->has_voicing?s->previous_pitch[lane]:center[lane];
+    target=s->has_voicing?s->previous_pitch[lane]:c->lane_center[lane];
     cost=(uint16_t)((k>target)?(k-target):(target-k));
     /* Favor compact spacing without forcing octave-doubled root positions. */
     if(lane && (uint16_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
@@ -72,10 +86,10 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
    }
    if(!found) {
     /* Preserve bounded registers even in an unusual future chord configuration. */
-    best=center[lane];
+    best=c->lane_center[lane];
     if(lane && best<=(uint8_t)(previous+2u))
      best=(uint8_t)(previous+3u);
-    if(best>high[lane]) best=high[lane];
+    if(best>c->lane_high[lane]) best=c->lane_high[lane];
    }
    pitches[lane]=best; previous=best;
    s->previous_pitch[lane]=best;
