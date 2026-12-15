@@ -17,7 +17,7 @@ The current state is the path position (root pitch class and quality). The next 
 
 Each Tonnetz position produces a four-note voicing, initially a compact triadic stack (root, third, fifth, octave). These are four source lanes, not four fixed synthesizer voices. The lane mask enables or disables lanes and each event carries its part/lane identity.
 
-The first voicing implementation is deliberately deterministic. The next refinement should add continuity-aware inversion/voice-leading: preserve common tones, minimize movement, avoid crossings, and retain each lane's identity where possible. That refinement must not change the underlying P/L/R harmony.
+The voicing layer now uses four persistent lane registers. It searches chord tones inside lane-specific ranges, favors the previous pitch to retain common tones and minimize movement, and enforces non-crossing order with a minimum three-semitone separation. The P/L/R harmony remains the source of truth; voice-leading only chooses octave/inversion placement. The first implementation is a bounded greedy search, not a global optimal solver. A future refinement can compare complete candidate voicings and optimize total ensemble movement.
 
 ## 3. Tonnetz sequencer
 
@@ -59,4 +59,4 @@ A user may bypass the arp pattern and play the four lanes directly. Ornament pro
 
 ## 7. Implementation status
 
-The repository now has first-pass P/L/R state transformation, four-lane event generation, a separate Tonnetz chord arpeggiator, and an instrument-aware ornament transformer. Host tests exercise their contracts. The first voicing is intentionally simple and does not yet implement optimized voice-leading. A robust event queue/note-off scheduler, tempo-map integration and FM1 runtime integration remain follow-up work. Hardware polyphony and sound quality are not yet measured.
+The repository now has first-pass P/L/R state transformation, four-lane event generation with continuity-aware register/inversion placement, a separate Tonnetz chord arpeggiator, and an instrument-aware ornament transformer. Host tests exercise lane ranges, non-crossing and stable HOLD voicings. A robust event queue/note-off scheduler, tempo-map integration and FM1 runtime integration remain follow-up work. Hardware polyphony and sound quality are not yet measured.
