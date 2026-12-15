@@ -10,10 +10,11 @@ Validation is split into four independent levels. Passing one level never implie
 ## Current evidence
 
 The current ORCH branch has successful host workflow runs:
-- [ORCH host tests, run 49599653038](https://github.com/Plieuw/orch/actions/runs/49599653038)
-- [ORCH event model, run 49599653188](https://github.com/Plieuw/orch/actions/runs/49599653188)
+- [ORCH host tests, run 49601908221](https://github.com/Plieuw/orch/actions/runs/49601908221)
+- [ORCH event model, run 49601908219](https://github.com/Plieuw/orch/actions/runs/49601908219)
 
 Coverage includes:
+- per-part CC2 excitation, CC11 expression and section-gain controls, including neutral defaults and parameter bounds;
 - strict C99 compilation with `-Wall -Wextra -Werror -pedantic`;
 - engine rendering, note-on/off, overlapping same-pitch ownership and release tails;
 - fixed-capacity event queue, absolute-frame dispatch and overflow/all-off safety behavior;
