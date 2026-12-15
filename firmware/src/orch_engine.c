@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_engine.h"
+#include "orch_reverb.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -400,32 +401,66 @@ void orch_engine_all_notes_off(orch_engine_t *e, uint8_t part)
             env_begin_release(e, &e->voices[i]);
 }
 
-void orch_engine_render(orch_engine_t *e, int16_t *out, uint16_t frames)
+static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
+                                   int16_t *out, uint16_t frames)
 {
     uint16_t f;
     uint8_t i;
     if (!e || !out) return;
     for (f = 0u; f < frames; ++f) {
         int32_t left = 0, right = 0;
+        int32_t section_l[ORCH_REVERB_SECTIONS] = {0, 0, 0, 0};
+        int32_t section_r[ORCH_REVERB_SECTIONS] = {0, 0, 0, 0};
+        int16_t send_l[ORCH_REVERB_SECTIONS];
+        int16_t send_r[ORCH_REVERB_SECTIONS];
+        int16_t wet_l = 0, wet_r = 0;
         for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
             orch_voice_t *v = &e->voices[i];
-            int32_t s, gain, lpan, rpan;
+            int32_t sample, gain, lpan, rpan, l, r;
+            uint8_t section;
             if (!v->active) continue;
-            s = voice_sample(v);
+            sample = voice_sample(v);
             env_tick(e, v);
             if (!v->active) continue;
             gain = (int32_t)v->env_level;
             gain = mul_q15(gain, (int32_t)v->velocity * 258);
             gain = mul_q15(gain, (int32_t)v->expression * 258);
-            s = mul_q15(s, gain);
+            sample = mul_q15(sample, gain);
             lpan = (127 - v->pan) * 258;
             rpan = v->pan * 258;
-            left += mul_q15(s, lpan);
-            right += mul_q15(s, rpan);
+            l = mul_q15(sample, lpan);
+            r = mul_q15(sample, rpan);
+            left += l;
+            right += r;
+            section = (uint8_t)(v->part >> 1);
+            if (section < ORCH_REVERB_SECTIONS) {
+                section_l[section] += l;
+                section_r[section] += r;
+            }
+        }
+        if (reverb) {
+            for (i = 0u; i < ORCH_REVERB_SECTIONS; ++i) {
+                send_l[i] = sat16(section_l[i]);
+                send_r[i] = sat16(section_r[i]);
+            }
+            orch_reverb_process_frame(reverb, send_l, send_r, &wet_l, &wet_r);
+            left += wet_l;
+            right += wet_r;
         }
         out[(uint32_t)f * 2u] = sat16(left);
         out[(uint32_t)f * 2u + 1u] = sat16(right);
     }
+}
+
+void orch_engine_render(orch_engine_t *e, int16_t *out, uint16_t frames)
+{
+    engine_render_internal(e, NULL, out, frames);
+}
+
+void orch_engine_render_reverb(orch_engine_t *e, orch_reverb_t *reverb,
+                               int16_t *out, uint16_t frames)
+{
+    engine_render_internal(e, reverb, out, frames);
 }
 
 uint8_t orch_engine_active_voices(const orch_engine_t *e)
