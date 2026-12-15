@@ -284,7 +284,7 @@ static const int16_t s_plucked_string[32] = {
 static const int16_t *string_table_for(uint8_t profile, uint8_t articulation)
 {
     if (articulation == ORCH_ARTICULATION_PIZZICATO) return s_plucked_string;
-    switch ((orch_string_profile_t)profile) {
+    switch ((orch_model_profile_t)profile) {
     case ORCH_STRING_PROFILE_VIOLA: return s_string_viola;
     case ORCH_STRING_PROFILE_CELLO: return s_string_cello;
     case ORCH_STRING_PROFILE_CONTRABASS: return s_string_bass;
