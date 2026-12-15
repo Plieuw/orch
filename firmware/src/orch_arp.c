@@ -4,12 +4,15 @@
 
 void orch_arp_init(orch_arp_state_t *s)
 {
- if(!s) return; memset(s,0,sizeof(*s));
+ if(!s) return;
+ memset(s,0,sizeof(*s));
  s->random_state=0x6d2b79f5u; s->next_note_id=0x8000u; s->next_event_id=0x20000000u;
 }
 void orch_arp_config_init(orch_arp_config_t *c)
 {
- if(!c) return; memset(c,0,sizeof(*c)); c->probability=64u;
+ if(!c) return;
+ memset(c,0,sizeof(*c));
+ c->probability=64u;
  c->ornament_density=0u; c->segments=4u; c->neighbor_interval=2u;
 }
 uint8_t orch_arp_family_capabilities(orch_arp_family_t f)
