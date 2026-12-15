@@ -37,7 +37,7 @@ The sequence should later support phrase-length paths, repeat/variation, step pr
 
 The existing orch_arp_articulate test contract is an **articulation/ornament transformer**. It passes a note through unchanged by default and can add opt-in instrument-appropriate behavior such as trill, legato or tremolo. Generated notes retain parent/source traceability, bounded timing and paired note IDs. Capabilities depend on instrument family; for example, the current contract allows percussion tremolo but not percussion trill.
 
-That is not yet a full chord arpeggiator. A separate Tonnetz-aware arp-pattern layer should consume the four Tonnetz lanes and schedule their notes in a chosen order (as-played, up, down, up/down, rotating or user-defined), with rate, gate, octave span and lane selection. It must not change the Tonnetz harmony. Keep this pattern layer separate from ornament generation so a trill is not confused with an arpeggio.
+A separate Tonnetz-aware arp-pattern layer now consumes the four Tonnetz lanes and schedules notes in as-played, up, down, up/down or rotating order. It has a rate, gate and bounded octave span, and carries each generated note's parent lane event ID. It does not change the Tonnetz harmony. Keep this pattern layer separate from ornament generation so a trill is not confused with an arpeggio.
 
 ## 5. ORCH performance pipeline
 
@@ -59,4 +59,4 @@ A user may bypass the arp pattern and play the four lanes directly. Ornament pro
 
 ## 7. Implementation status
 
-The repository now has first-pass P/L/R state transformation, four-lane event generation, and an instrument-aware ornament transformer, plus host tests intended to exercise their contracts. The first voicing is intentionally simple and does not yet implement optimized voice-leading. A dedicated Tonnetz-aware chord arpeggiator, robust event queue/note-off scheduler, tempo-map integration and FM1 runtime integration remain follow-up work. Hardware polyphony and sound quality are not yet measured.
+The repository now has first-pass P/L/R state transformation, four-lane event generation, a separate Tonnetz chord arpeggiator, and an instrument-aware ornament transformer. Host tests exercise their contracts. The first voicing is intentionally simple and does not yet implement optimized voice-leading. A robust event queue/note-off scheduler, tempo-map integration and FM1 runtime integration remain follow-up work. Hardware polyphony and sound quality are not yet measured.
