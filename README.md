@@ -48,6 +48,7 @@ Shared mix / effects / audio output
 
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
 - [Shared orchestral reverb design](docs/REVERB_DESIGN.md)
+- [DSP and memory budget](docs/DSP_BUDGET.md)
 
 ## Status
 
