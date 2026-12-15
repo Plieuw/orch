@@ -100,6 +100,49 @@ int main(void)
         }
     }
 
+    /* Every pitched instrument profile receives its own bounded
+     * NOTE_ON articulation coefficients. This is event-side work only. */
+    {
+        static const uint8_t profiles[13] = {
+            ORCH_STRING_PROFILE_VIOLIN, ORCH_STRING_PROFILE_VIOLA,
+            ORCH_STRING_PROFILE_CELLO, ORCH_STRING_PROFILE_CONTRABASS,
+            ORCH_WIND_PROFILE_FLUTE, ORCH_WIND_PROFILE_PICCOLO,
+            ORCH_WIND_PROFILE_OBOE, ORCH_WIND_PROFILE_CLARINET,
+            ORCH_WIND_PROFILE_BASSOON, ORCH_BRASS_PROFILE_HORN,
+            ORCH_BRASS_PROFILE_TRUMPET, ORCH_BRASS_PROFILE_TROMBONE,
+            ORCH_BRASS_PROFILE_TUBA
+        };
+        static const orch_family_t profile_families[13] = {
+            ORCH_FAMILY_STRINGS, ORCH_FAMILY_STRINGS,
+            ORCH_FAMILY_STRINGS, ORCH_FAMILY_STRINGS,
+            ORCH_FAMILY_WOODWINDS, ORCH_FAMILY_WOODWINDS,
+            ORCH_FAMILY_WOODWINDS, ORCH_FAMILY_WOODWINDS,
+            ORCH_FAMILY_WOODWINDS, ORCH_FAMILY_BRASS,
+            ORCH_FAMILY_BRASS, ORCH_FAMILY_BRASS, ORCH_FAMILY_BRASS
+        };
+        uint8_t p;
+        for (p = 0u; p < 13u; ++p) {
+            uint32_t legato_step, marcato_step, staccato_step;
+            orch_engine_init(&e);
+            e.part_model_profile[0] = profiles[p];
+            assert(orch_engine_note_on_articulated(&e, 600u + p, 60u, 100u,
+                0u, 0u, profile_families[p], ORCH_ARTICULATION_LEGATO));
+            legato_step = e.voices[0].env_step;
+            orch_engine_init(&e);
+            e.part_model_profile[0] = profiles[p];
+            assert(orch_engine_note_on_articulated(&e, 620u + p, 60u, 100u,
+                0u, 0u, profile_families[p], ORCH_ARTICULATION_MARCATO));
+            marcato_step = e.voices[0].env_step;
+            orch_engine_init(&e);
+            e.part_model_profile[0] = profiles[p];
+            assert(orch_engine_note_on_articulated(&e, 640u + p, 60u, 100u,
+                0u, 0u, profile_families[p], ORCH_ARTICULATION_STACCATO));
+            staccato_step = e.voices[0].env_step;
+            assert(marcato_step > legato_step);
+            assert(staccato_step > legato_step);
+        }
+    }
+
     /* CC2 is bow energy for sustained strings: lower pressure must
      * produce a lower level, while the plucked articulation stays event-driven. */
     {
