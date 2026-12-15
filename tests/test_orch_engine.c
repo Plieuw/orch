@@ -132,6 +132,21 @@ int main(void)
         assert(memcmp(flute, oboe, sizeof(flute)) != 0);
     }
 
+    /* Horn and trumpet profiles use different shared brass spectra. */
+    {
+        static int16_t horn[512], trumpet[512];
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_BRASS_PROFILE_HORN;
+        assert(orch_engine_note_on(&e, 28u, 60u, 110u, 0u, ORCH_FAMILY_BRASS));
+        assert(e.voices[0].wave_table != 0);
+        orch_engine_render(&e, horn, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_BRASS_PROFILE_TRUMPET;
+        assert(orch_engine_note_on(&e, 29u, 60u, 110u, 0u, ORCH_FAMILY_BRASS));
+        orch_engine_render(&e, trumpet, 256u);
+        assert(memcmp(horn, trumpet, sizeof(horn)) != 0);
+    }
+
     /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
