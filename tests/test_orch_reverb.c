@@ -60,6 +60,26 @@ int main(void)
         assert(abs_sum(integrated_audio, 24000u) > 0u);
     }
 
+    /* SPACE-page control contract: getters/setters are bounded and independent. */
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_ROOM, 255u);
+    assert(orch_reverb_get_parameter(&r, ORCH_REVERB_PARAM_ROOM) == 127u);
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_ROOM, 64u);
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_DECAY, 91u);
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_DAMPING, 37u);
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_WET, 53u);
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_SEND_BASS, 12u);
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_SEND_CELLO, 24u);
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_SEND_VIOLA, 36u);
+    orch_reverb_set_parameter(&r, ORCH_REVERB_PARAM_SEND_VIOLIN, 48u);
+    {
+        orch_reverb_config_t readback;
+        orch_reverb_get_config(&r, &readback);
+        assert(readback.room == 64u && readback.decay == 91u);
+        assert(readback.damping == 37u && readback.wet == 53u);
+        assert(readback.send[0] == 12u && readback.send[1] == 24u);
+        assert(readback.send[2] == 36u && readback.send[3] == 48u);
+    }
+
     /* Zero wet is a deterministic mute; clear removes the stored tail. */
     c.wet = 0u;
     orch_reverb_set_config(&r, &c);
