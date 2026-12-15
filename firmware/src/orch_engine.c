@@ -427,19 +427,61 @@ static const int16_t s_brass_trumpet[32] = {
     -2200,-8500,-10800,-8800,-4200,1300,5800,7600,
     6500,3500,0,-2600,-3900,-3400,-1800,0
 };
-/* Trumpet register variants are selected at NOTE_ON. The low register
- * is rounder; the upper register carries a brighter, more forward spectrum. */
-static const int16_t s_brass_trumpet_low[32] = {
-    0,9800,17800,22000,20400,14200,6200,-1800,
-    -8500,-11200,-10400,-6200,-500,4800,7900,8200,
-    5900,1900,-2300,-5700,-6800,-5200,-1800,1800,
-    4200,4800,3400,800,-1500,-2600,-2100,-700
+/* brass_horn low-register spectrum. */
+static const int16_t s_brass_horn_low[32] = {
+    2029, 8777, 15226, 19837, 21607, 19970, 15806, 10099,
+    3895, -1811, -6245, -8460, -8149, -6050, -2986, 163,
+    2785, 4335, 4489, 3390, 1491, -546, -2204, -2936,
+    -2628, -1595, -258, 940, 1745, 2030, 1831, 1422
 };
+/* brass_horn high-register spectrum. */
+static const int16_t s_brass_horn_high[32] = {
+    -1751, 8630, 16176, 21805, 23950, 21845, 16942, 10426,
+    3396, -2940, -8009, -10372, -9553, -6784, -2992, 729,
+    3808, 5614, 5667, 4234, 1819, -644, -2721, -3557,
+    -3087, -1761, -151, 1232, 2019, 2201, 1476, 350
+};
+/* brass_trumpet low-register spectrum. */
+static const int16_t s_brass_trumpet_low[32] = {
+    2391, 12534, 20871, 23898, 19087, 8892, -2198, -11042,
+    -15058, -13015, -6226, 2119, 9098, 12151, 10247, 4763,
+    -1804, -7218, -9313, -7761, -3836, 917, 4832, 6497,
+    5698, 3206, 241, -2055, -3151, -2751, -1242, 526
+};
+/* brass_trumpet high-register spectrum. */
 static const int16_t s_brass_trumpet_high[32] = {
-    0,15000,25800,28600,20500,5200,-10500,-21000,
-    -22000,-11500,4200,15800,17200,8800,-4200,-14500,
-    -15100,-5100,8200,15000,12800,2800,-9000,-13900,
-    -10200,-500,8500,11000,6200,-2800,-8500,-6400
+    -2221, 13705, 24185, 29000, 22617, 9619, -3867, -14542,
+    -19361, -16383, -7429, 3089, 11882, 15668, 12910, 5751,
+    -2465, -9339, -11743, -9411, -4402, 1562, 6425, 8296,
+    6974, 3661, -192, -2926, -4382, -3745, -2140, -80
+};
+/* brass_trombone low-register spectrum. */
+static const int16_t s_brass_trombone_low[32] = {
+    1784, 10217, 17776, 22224, 22004, 17033, 8837, 468,
+    -6524, -10698, -10884, -7488, -2113, 3119, 6615, 7683,
+    5999, 2315, -1896, -5443, -7019, -6112, -3214, 424,
+    3509, 5109, 4696, 2660, 91, -1967, -2625, -1379
+};
+/* brass_trombone high-register spectrum. */
+static const int16_t s_brass_trombone_high[32] = {
+    -1522, 10638, 19812, 25582, 25364, 19358, 9048, -645,
+    -8824, -13735, -13604, -9007, -2064, 4459, 8600, 9906,
+    7678, 2939, -2245, -6739, -8695, -7452, -3694, 902,
+    4677, 6633, 5893, 3074, -397, -3166, -4437, -3137
+};
+/* brass_tuba low-register spectrum. */
+static const int16_t s_brass_tuba_low[32] = {
+    2042, 11218, 18667, 21376, 18153, 10537, 1535, -6285,
+    -10729, -10798, -6751, -592, 5033, 7843, 7045, 3555,
+    -821, -4464, -6113, -5578, -3282, -199, 2412, 4036,
+    4327, 3160, 1062, -1083, -2517, -2831, -1915, -242
+};
+/* brass_tuba high-register spectrum. */
+static const int16_t s_brass_tuba_high[32] = {
+    -1884, 12355, 21753, 25539, 21268, 11633, 618, -8847,
+    -14057, -13850, -8346, -243, 7041, 10505, 9163, 4448,
+    -1149, -5737, -7622, -6799, -3821, 162, 3229, 5154,
+    5463, 3910, 1117, -1606, -3498, -3912, -3054, -1132
 };
 
 static const int16_t s_brass_trombone[32] = {
@@ -547,13 +589,18 @@ static const int16_t *brass_table_for(uint8_t profile, uint8_t pitch)
 {
     switch ((orch_model_profile_t)profile) {
     case ORCH_BRASS_PROFILE_TRUMPET:
-        if (pitch < 60u) return s_brass_trumpet_low;
-        if (pitch >= 72u) return s_brass_trumpet_high;
-        return s_brass_trumpet;
-    case ORCH_BRASS_PROFILE_TROMBONE: return s_brass_trombone;
-    case ORCH_BRASS_PROFILE_TUBA: return s_brass_tuba;
+        return pitch < 60u ? s_brass_trumpet_low :
+               (pitch >= 72u ? s_brass_trumpet_high : s_brass_trumpet);
+    case ORCH_BRASS_PROFILE_TROMBONE:
+        return pitch < 48u ? s_brass_trombone_low :
+               (pitch >= 76u ? s_brass_trombone_high : s_brass_trombone);
+    case ORCH_BRASS_PROFILE_TUBA:
+        return pitch < 48u ? s_brass_tuba_low :
+               (pitch >= 76u ? s_brass_tuba_high : s_brass_tuba);
     case ORCH_BRASS_PROFILE_HORN:
-    default: return s_brass_horn;
+    default:
+        return pitch < 48u ? s_brass_horn_low :
+               (pitch >= 76u ? s_brass_horn_high : s_brass_horn);
     }
 }
 
