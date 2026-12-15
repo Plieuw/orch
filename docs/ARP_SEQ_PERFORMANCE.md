@@ -1,57 +1,29 @@
-# ARP / SEQ and orchestral performance integration
+# Tonnetz sequencing and ARP articulation
 
-## Principle
+The modern ORCH architecture does not treat ARP and SEQ as two competing note generators.
 
-The FM1's existing ARP and KARMA/SEQ engines remain the authoritative note generators. ORCH does not create a competing clock, duplicate the patterns, or reinterpret their note order. Their generated note events enter the same ORCH voice/event path as live keyboard and MIDI notes.
+- Tonnetz is the user-directed generative composition sequencer: harmonic path, chord transformations and ensemble voice-leading.
+- ARP is the articulation/ornament layer: legato, détaché, staccato, spiccato, trills, turns, grace notes and tremolo.
+- Orchestration maps Tonnetz lanes to instrument parts and players.
+- LOGIC/modulation matrix routes Tonnetz distance, harmonic tension, voice movement and ARP probability to performance destinations.
 
-## Event path
+See [TONNETZ_ARP_CONCEPT.md](TONNETZ_ARP_CONCEPT.md) for the full design and [EVENT_MODEL.md](EVENT_MODEL.md) for the shared event contract.
 
-`Keyboard / MIDI chord`
--> `ARP or KARMA/SEQ` (when enabled)
--> `LOGIC` note mapping / quantisation
--> `performance source + velocity`
--> `ORCH event queue`
--> `part instrument profile`
--> `voice allocation / shared output`
+## Timing and ownership
 
-The existing owner hand-off in `keys.c` remains intact: ARP and KARMA are mutually exclusive unless LOGIC explicitly enables both. Held notes move between owners using the existing firmware behavior.
+Tonnetz emits note intents with absolute target frame, musical tick, source-event identity, note identity, part/lane, velocity and intended duration. ARP converts each intent into a bounded sorted event list. Principal notes remain traceable; ornament subevents point back to their Tonnetz parent through `parent_event_id`.
 
-## Preserved musical data
+The single ingress scheduler must merge Tonnetz/ARP output with live MIDI and external sequence input before the canonical audio queue. The audio callback only consumes already ordered events.
 
-- Source note and resulting pitch remain separate, so note-off ownership follows the original source key.
-- ARP velocity keeps its held-note velocity, groove multiplier and per-step accent.
-- KARMA/SEQ velocity keeps the GE velocity pattern, accent, probability, strum and per-event timing.
-- Existing ARP gate, KARMA duration, swing, MIDI clock, latch and MIDI output behavior remain the timing authorities.
-- A generated note-off releases the same ORCH part/source-note voice; the engine's queue protection prevents a saturated queue from silently leaving a note held.
+## Preserved source behavior
 
-## Source-aware instrument response
+- Existing HAWK CHUA ARP and KARMA/SEQ remain available as the compatibility path outside ORCH mode.
+- Existing MIDI clock, swing, gate, latch and MIDI output behavior must not be silently changed by the new ORCH path.
+- In ORCH mode, the Tonnetz sequencer owns the harmonic progression and ARP is not a second independent arpeggiator.
+- The conductor and modulation matrix may shape performance, but cannot silently rewrite the user-selected Tonnetz path or principal note pitches.
 
-ORCH now tags note-on events as MANUAL, ARP or SEQ. The tag is captured with the queued event, so it cannot change underneath a pending note.
+## Implementation status
 
-- MANUAL: instrument's natural baseline attack.
-- ARP: a somewhat faster attack for clearly articulated repeated notes.
-- SEQ: instrument's natural attack, retaining the sequencer's programmed velocity and gate.
+The portable ORCH branch now contains deterministic P/L/R/HOLD Tonnetz transformations, four register lanes, bounded voice-leading, source duration metadata, and the context-aware ARP articulation planner. The planner supports opt-in legato/détaché/staccato/spiccato/trill/turn/grace/tremolo behavior with instrument-family capability masks and parent-event traceability.
 
-Instrument family also selects a compact attack response: bowed strings are slower, winds and brass are intermediate, and plucked/keyboard/percussion profiles are faster. This is a lightweight first-stage articulation distinction, not a finished physical model.
-
-## Parts and instruments
-
-Instrument choice belongs to the part, not to the ARP/SEQ generator. Therefore the same pattern can play as a string section, woodwind section or brass section without rewriting the pattern. In MULTI mode the two currently exposed parts keep their independent instrument selection; layered mode can feed both parts as the existing firmware already does.
-
-## Modulation and control
-
-The existing HOME -> LOGIC -> performance/modulation routing remains the place for musical relationships. Velocity, accent, probability, humanisation, phrase dynamics and articulation should be exposed as sources/destinations there, rather than adding unrelated per-instrument sequencers.
-
-## Non-goals / safety invariants
-
-- The conductor does not generate, delete, transpose or rewrite source notes.
-- Instrument profiles do not alter the ARP/SEQ clock or note ordering.
-- ARP and SEQ do not bypass the common voice allocator.
-- No per-player reverb is created; all parts feed the planned shared room.
-- Audio rendering remains fixed-storage and bounded; no allocation or blocking work is added to the audio callback.
-
-## Current implementation boundary
-
-Implemented now: event-source tags, source-aware instrument attack rates, existing ARP/SEQ velocity and gate data carried through the FM1 note path, per-part instrument selection, and host regression assertions for ARP/SEQ event counters.
-
-Still to implement: expressive bow/reed/lip/air excitation, detailed articulation state machines, independent multi-lane orchestral sequencing, full section divisi, per-player phrase variation, and a conductor that coordinates but never composes. Hardware CPU/DMA and musical validation are still required.
+Still required: matrix wiring, user controls, serialized ingress integration, FM1 build validation, and physical audio/CPU/DMA testing. The existing HAWK CHUA compatibility path is not yet fully replaced by this ORCH architecture.
