@@ -3,6 +3,7 @@
 #define ORCH_ENGINE_H
 
 #include <stdint.h>
+#include "orch_reverb.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -80,6 +81,11 @@ void orch_engine_control_change(orch_engine_t *engine, uint8_t part,
 void orch_engine_all_notes_off(orch_engine_t *engine, uint8_t part);
 void orch_engine_render(orch_engine_t *engine, int16_t *stereo_out,
                         uint16_t frames);
+/* Integrated path: routes paired parts to four section sends and returns
+ * the shared room with the dry orchestra. Parts 0-1 bass, 2-3 cello,
+ * 4-5 viola, 6-7 violin. */
+void orch_engine_render_reverb(orch_engine_t *engine, orch_reverb_t *reverb,
+                               int16_t *stereo_out, uint16_t frames);
 uint8_t orch_engine_active_voices(const orch_engine_t *engine);
 
 #ifdef __cplusplus
