@@ -3,6 +3,7 @@
 #define ORCH_SCHEDULER_H
 #include <stdint.h>
 #include "orch_engine.h"
+#include "orch_performance.h"
 #include "orch_event.h"
 #define ORCH_SCHEDULER_CAPACITY 64u
 typedef struct {
@@ -19,5 +20,11 @@ int orch_scheduler_enqueue(orch_scheduler_t *scheduler,
 uint8_t orch_scheduler_dispatch(orch_scheduler_t *scheduler,
                                 orch_engine_t *engine, uint32_t frame,
                                 uint8_t max_events);
+/* Orchestral dispatch adds per-part divisi/player allocation at event time. */
+uint8_t orch_scheduler_dispatch_performance(orch_scheduler_t *scheduler,
+                                            orch_engine_t *engine,
+                                            orch_performance_t *performance,
+                                            uint32_t frame,
+                                            uint8_t max_events);
 uint8_t orch_scheduler_pending(const orch_scheduler_t *scheduler);
 #endif
