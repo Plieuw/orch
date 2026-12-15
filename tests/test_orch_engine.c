@@ -46,23 +46,29 @@ int main(void)
     assert(channel_energy(audio, 256u, 0u) > 0);
     assert(channel_energy(audio, 256u, 1u) > 0);
 
-    /* CC11 is a real part-level expression control; zero means silence. */
+    /* Isolate one part: CC11 zero must silence that part, not the ensemble. */
+    orch_engine_init(&e);
+    assert(orch_engine_note_on(&e, 10u, 60u, 100u, 0u, ORCH_FAMILY_STRINGS));
+    memset(audio, 0, sizeof(audio));
+    orch_engine_render(&e, audio, 128u);
+    assert(channel_energy(audio, 128u, 0u) > 0);
     orch_engine_control_change(&e, 0u, 11u, 0u);
     memset(audio, 0, sizeof(audio));
     orch_engine_render(&e, audio, 128u);
     assert(channel_energy(audio, 128u, 0u) == 0);
-    orch_engine_control_change(&e, 0u, 11u, 127u);
 
-    /* CC2 is stored as the wind/brass breath-energy control. */
+    /* CC2 updates the active wind/brass voice on its own part. */
+    orch_engine_init(&e);
+    assert(orch_engine_note_on(&e, 11u, 60u, 100u, 2u, ORCH_FAMILY_WOODWINDS));
     orch_engine_control_change(&e, 2u, 2u, 24u);
-    assert(e.voices[1].breath == 24u);
+    assert(e.voices[0].breath == 24u);
 
     /* Note IDs keep note-off ownership independent, even for equal pitches. */
     assert(orch_engine_note_on(&e, 5u, 60u, 100u, 2u, ORCH_FAMILY_WOODWINDS));
     assert(orch_engine_note_on(&e, 6u, 60u, 100u, 2u, ORCH_FAMILY_WOODWINDS));
     orch_engine_note_off(&e, 5u);
     assert(e.voices[1].stage == ORCH_ENV_RELEASE);
-    assert(e.voices[4].stage != ORCH_ENV_RELEASE);
+    assert(e.voices[2].stage != ORCH_ENV_RELEASE);
 
     /* Fill all slots, then verify deterministic bounded voice stealing. */
     orch_engine_init(&e);
