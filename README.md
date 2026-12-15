@@ -41,7 +41,7 @@ See [Tonnetz + ARP concept](docs/TONNETZ_ARP_CONCEPT.md) and [event model](docs/
 - [ ] M2 — Conductor and ensemble-cohesion control layer.
 - [ ] M3 — Player state and instrument-family performance profiles.
 - [ ] M4 — Articulation and ornament scheduler.
-- [ ] M5 — Tonnetz and sequencer integration.
+- [~] M5 — Tonnetz composition + ARP articulation (portable engine and FM1 clock path implemented; UI/matrix and target validation open).
 - [ ] M6 — First playable string-section prototype.
 - [ ] M7 — CPU profiling, stress tests and graceful quality scaling.
 
@@ -49,7 +49,7 @@ See [Tonnetz + ARP concept](docs/TONNETZ_ARP_CONCEPT.md) and [event model](docs/
 
 - [Portable voice/render prototype](firmware/src/orch_engine.c) — experimental audio engine, not yet the completed orchestra architecture.
 - [Canonical event contract](firmware/include/orch_event.h) and [queue implementation](firmware/src/orch_event.c) — used by the standalone renderer; FM1 platform integration remains pending.
-- [Host regression tests](tests/test_orch_engine.c) and [event queue tests](tests/test_orch_event.c)
+- [Host regression tests](tests/test_orch_engine.c), [event queue tests](tests/test_orch_event.c), [Tonnetz tests](tests/test_orch_tonnetz.c), [ARP tests](tests/test_orch_arp.c), [sequence integration tests](tests/test_orch_sequence.c)
 - [Event model design](docs/EVENT_MODEL.md) and [milestone test plan](docs/TEST_PLAN.md)
 - [Tonnetz sequencer + ARP articulation concept](docs/TONNETZ_ARP_CONCEPT.md)
 - [Tonnetz / ARP implementation notes](docs/ARP_SEQ_PERFORMANCE.md)
