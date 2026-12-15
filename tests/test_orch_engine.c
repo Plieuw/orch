@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "orch_engine.h"
+
+static int32_t energy(const int16_t *p, uint32_t samples)
+{
+    uint32_t i;
+    int32_t total = 0;
+    for (i = 0u; i < samples; ++i) {
+        int32_t x = p[i];
+        total += x < 0 ? -x : x;
+    }
+    return total;
+}
+
+static int32_t channel_energy(const int16_t *p, uint32_t frames, uint8_t channel)
+{
+    uint32_t i;
+    int32_t total = 0;
+    for (i = 0u; i < frames; ++i) {
+        int32_t x = p[i * 2u + channel];
+        total += x < 0 ? -x : x;
+    }
+    return total;
+}
+
+int main(void)
+{
+    static int16_t audio[12000u * 2u];
+    orch_engine_t e;
+    uint8_t i;
+    orch_engine_init(&e);
+
+    /* Four genuinely separate instrument families can sound at once. */
+    assert(orch_engine_note_on(&e, 1u, 48u, 110u, 0u, ORCH_FAMILY_STRINGS));
+    assert(orch_engine_note_on(&e, 2u, 60u, 100u, 2u, ORCH_FAMILY_WOODWINDS));
+    assert(orch_engine_note_on(&e, 3u, 67u, 105u, 4u, ORCH_FAMILY_BRASS));
+    assert(orch_engine_note_on(&e, 4u, 36u, 120u, 7u, ORCH_FAMILY_PERCUSSION));
+    assert(orch_engine_active_voices(&e) == 4u);
+    memset(audio, 0, sizeof(audio));
+    orch_engine_render(&e, audio, 256u);
+    assert(energy(audio, 512u) > 0);
+    assert(channel_energy(audio, 256u, 0u) > 0);
+    assert(channel_energy(audio, 256u, 1u) > 0);
+
+    /* CC11 is a real part-level expression control; zero means silence. */
+    orch_engine_control_change(&e, 0u, 11u, 0u);
+    memset(audio, 0, sizeof(audio));
+    orch_engine_render(&e, audio, 128u);
+    assert(channel_energy(audio, 128u, 0u) == 0);
+    orch_engine_control_change(&e, 0u, 11u, 127u);
+
+    /* CC2 is stored as the wind/brass breath-energy control. */
+    orch_engine_control_change(&e, 2u, 2u, 24u);
+    assert(e.voices[1].breath == 24u);
+
+    /* Note IDs keep note-off ownership independent, even for equal pitches. */
+    assert(orch_engine_note_on(&e, 5u, 60u, 100u, 2u, ORCH_FAMILY_WOODWINDS));
+    assert(orch_engine_note_on(&e, 6u, 60u, 100u, 2u, ORCH_FAMILY_WOODWINDS));
+    orch_engine_note_off(&e, 5u);
+    assert(e.voices[1].stage == ORCH_ENV_RELEASE);
+    assert(e.voices[4].stage != ORCH_ENV_RELEASE);
+
+    /* Fill all slots, then verify deterministic bounded voice stealing. */
+    orch_engine_init(&e);
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        assert(orch_engine_note_on(&e, (uint32_t)(100u + i),
+                                   (uint8_t)(48u + i), 96u,
+                                   (uint8_t)(i % ORCH_MAX_PARTS),
+                                   ORCH_FAMILY_STRINGS));
+    assert(orch_engine_active_voices(&e) == ORCH_MAX_VOICES);
+    assert(orch_engine_note_on(&e, 999u, 72u, 100u, 0u, ORCH_FAMILY_BRASS));
+    assert(e.voice_steals == 1u);
+    assert(orch_engine_active_voices(&e) == ORCH_MAX_VOICES);
+
+    orch_engine_all_notes_off(&e, ORCH_MAX_PARTS);
+    orch_engine_render(&e, audio, 12000u);
+    assert(orch_engine_active_voices(&e) == 0u);
+
+    puts("ORCH engine: four instrument families, ADSR, CC11/CC2, note ownership, 16-voice allocation: ok");
+    return 0;
+}
