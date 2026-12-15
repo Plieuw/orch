@@ -165,7 +165,8 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
         } else {
             note_id=alloc_note_id(s); event_id=alloc_event_id(s); src=ORCH_EVENT_SOURCE_ARP;
         }
-        principal=(uint8_t)(pitch==in->pitch && ((mode!=ORCH_ARP_ARTIC_GRACE)||i==1u));
+        principal=(uint8_t)(pitch==in->pitch &&
+                    ((mode==ORCH_ARP_ARTIC_GRACE)?(i==1u):(i==0u)));
         if(!principal) src=ORCH_EVENT_SOURCE_ARP;
         fill_event(&out[n++],in,ORCH_EVENT_NOTE_ON,frame+start,tick+start_tick,
                    pitch,note_id,event_id,src,art,principal?0u:in->source_event_id,
