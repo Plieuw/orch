@@ -413,7 +413,6 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         uint32_t sustain = (uint32_t)a->sustain * 32767u / 127u;
         v->env_step = (32767u + attack_samples - 1u) / attack_samples;
         v->decay_step = (32767u - sustain + decay_samples - 1u) / decay_samples;
-        v->release_step = 0u; /* Computed from the current level at NOTE_OFF. */
         v->release_samples = release_samples;
         v->sustain_level = sustain;
     }
