@@ -157,8 +157,7 @@ static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
 {
     uint32_t n;
     if (!v->active || v->stage == ORCH_ENV_RELEASE) return;
-    n = ms_samples(e->part_adsr[v->part].release_ms);
-    v->env_step = (v->env_level + n - 1u) / n;
+    v->env_step = v->release_step;
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_RELEASE;
 }
@@ -172,9 +171,7 @@ static void env_tick(orch_engine_t *e, orch_voice_t *v)
         if (v->env_level >= 32767u) {
             v->env_level = 32767u;
             v->stage = ORCH_ENV_DECAY;
-            v->env_step = (32767u - ((uint32_t)a->sustain * 32767u / 127u) +
-                           ms_samples(a->decay_ms) - 1u) /
-                          ms_samples(a->decay_ms);
+            v->env_step = v->decay_step;
             if (!v->env_step) v->env_step = 1u;
         }
     } else if (v->stage == ORCH_ENV_DECAY) {
@@ -223,38 +220,62 @@ static uint32_t noise_next(uint32_t x)
     return x;
 }
 
+/* Shared 32-point string excitation tables. One lookup per sample;
+ * no per-voice noise generator, division or waveform mixing in the hot path. */
+static const int16_t s_bowed_string[32] = {
+    -24576,-20480,-16384,-12288,-8192,-4096,0,4096,
+    8192,12288,16384,20480,24576,28672,24576,20480,
+    16384,12288,8192,4096,0,-4096,-8192,-12288,
+    -16384,-20480,-24576,-28672,-24576,-28672,-28672,-28672
+};
+static const int16_t s_plucked_string[32] = {
+    0,12000,21000,27000,30000,29000,26000,22000,
+    17000,12000,7000,3000,0,-3000,-7000,-12000,
+    -17000,-22000,-26000,-29000,-30000,-27000,-21000,-12000,
+    0,12000,21000,27000,30000,29000,26000,22000
+};
+
 static int16_t voice_sample(orch_voice_t *v)
 {
-    int32_t tri = triangle(v->phase);
-    int32_t sw = saw(v->phase);
-    int32_t pulse = (v->phase & 0x80000000u) ? 24575 : -24576;
-    int32_t n;
     int32_t y;
-    v->noise = noise_next(v->noise);
-    n = (int16_t)(v->noise >> 16);
-    switch ((orch_family_t)v->family) {
-    case ORCH_FAMILY_STRINGS:
-        /* Bowed-string proxy: bright saw/triangle blend plus restrained bow noise. */
-        y = (tri * 3 + sw * 2) / 5 + (n >> 4);
-        break;
-    case ORCH_FAMILY_WOODWINDS:
-        /* Rounded reed/air proxy; CC2 controls the air component below. */
-        y = (tri * 3 + sw) / 4 + (n >> 5);
-        break;
-    case ORCH_FAMILY_BRASS:
-        /* Strong odd-harmonic edge; brightness is driven by breath pressure. */
-        y = (pulse * 2 + sw * 3) / 5;
-        break;
-    case ORCH_FAMILY_PERCUSSION:
-    default:
-        /* A short, noisy transient with a pitched body. */
-        y = (tri + n * 2) / 3;
-        break;
+    if (v->family == ORCH_FAMILY_STRINGS) {
+        uint8_t index = (uint8_t)(v->phase >> 27);
+        if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
+            y = mul_q15(s_plucked_string[index], v->excitation);
+            v->excitation = (uint16_t)mul_q15(v->excitation,
+                                               v->excitation_decay);
+        } else {
+            y = s_bowed_string[index];
+        }
+        v->phase += v->phase_inc;
+        return sat16(y);
     }
-    v->phase += v->phase_inc;
-    if (v->family == ORCH_FAMILY_WOODWINDS || v->family == ORCH_FAMILY_BRASS) {
-        int32_t air = (int32_t)v->breath * 256;
-        y = (y * (32767 - air / 2)) / 32767 + ((n * air) >> 16);
+
+    {
+        int32_t tri = triangle(v->phase);
+        int32_t sw = saw(v->phase);
+        int32_t pulse = (v->phase & 0x80000000u) ? 24575 : -24576;
+        int32_t n;
+        v->noise = noise_next(v->noise);
+        n = (int16_t)(v->noise >> 16);
+        switch ((orch_family_t)v->family) {
+        case ORCH_FAMILY_WOODWINDS:
+            y = (tri * 3 + sw) >> 2;
+            break;
+        case ORCH_FAMILY_BRASS:
+            y = (pulse * 2 + sw * 3) / 5;
+            break;
+        case ORCH_FAMILY_PERCUSSION:
+        default:
+            y = (tri + n * 2) / 3;
+            break;
+        }
+        v->phase += v->phase_inc;
+        if (v->family == ORCH_FAMILY_WOODWINDS ||
+            v->family == ORCH_FAMILY_BRASS) {
+            int32_t air = (int32_t)v->breath * 256;
+            y = (y * (32767 - air / 2)) / 32767 + ((n * air) >> 16);
+        }
     }
     return sat16(y);
 }
@@ -319,9 +340,10 @@ void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
             e->voices[i].pan = e->part_pan[part];
 }
 
-int orch_engine_note_on_player(orch_engine_t *e, uint32_t note_id,
-                               uint8_t pitch, uint8_t velocity, uint8_t part,
-                               uint8_t player, orch_family_t family)
+int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
+                                    uint8_t pitch, uint8_t velocity, uint8_t part,
+                                    uint8_t player, orch_family_t family,
+                                    orch_articulation_t articulation)
 {
     uint8_t i, slot = ORCH_MAX_VOICES;
     uint32_t oldest = 0xffffffffu;
@@ -374,6 +396,9 @@ int orch_engine_note_on_player(orch_engine_t *e, uint32_t note_id,
         e->part_adsr[part] = e->adsr[family];
     }
     v->family = (uint8_t)family;
+    v->articulation = (uint8_t)articulation;
+    v->excitation = 32767u;
+    v->excitation_decay = 32766u;
     v->phase_inc = s_note_inc[pitch];
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
     v->age = ++e->age_counter;
@@ -381,12 +406,29 @@ int orch_engine_note_on_player(orch_engine_t *e, uint32_t note_id,
     v->expression = e->part_expression[part];
     v->breath = e->part_breath[part];
     v->env_level = 0u;
-    v->env_step = (32767u + ms_samples(e->part_adsr[part].attack_ms) - 1u) /
-                  ms_samples(e->part_adsr[part].attack_ms);
+    {
+        const orch_adsr_t *a = &e->part_adsr[part];
+        uint32_t attack_samples = ms_samples(a->attack_ms);
+        uint32_t decay_samples = ms_samples(a->decay_ms);
+        uint32_t release_samples = ms_samples(a->release_ms);
+        uint32_t sustain = (uint32_t)a->sustain * 32767u / 127u;
+        v->env_step = (32767u + attack_samples - 1u) / attack_samples;
+        v->decay_step = (32767u - sustain + decay_samples - 1u) / decay_samples;
+        v->release_step = (32767u + release_samples - 1u) / release_samples;
+    }
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_ATTACK;
     v->active = 1u;
     return 1;
+}
+
+int orch_engine_note_on_player(orch_engine_t *e, uint32_t note_id,
+                               uint8_t pitch, uint8_t velocity, uint8_t part,
+                               uint8_t player, orch_family_t family)
+{
+    return orch_engine_note_on_articulated(e, note_id, pitch, velocity, part,
+                                           player, family,
+                                           ORCH_ARTICULATION_LEGATO);
 }
 
 int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
