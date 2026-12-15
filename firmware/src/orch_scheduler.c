@@ -91,9 +91,10 @@ uint8_t orch_scheduler_dispatch(orch_scheduler_t *s, orch_engine_t *e,
         } else if (event.part < ORCH_MAX_PARTS) {
             uint8_t family = e->part_family[event.part];
             if (family >= ORCH_FAMILY_COUNT) family = ORCH_FAMILY_STRINGS;
-            (void)orch_engine_note_on(e, event.note_id, event.pitch,
-                                      event.velocity, event.part,
-                                      (orch_family_t)family);
+            (void)orch_engine_note_on_player(e, event.note_id, event.pitch,
+                                             event.velocity, event.part,
+                                             event.player,
+                                             (orch_family_t)family);
         }
         ++done;
         ++s->dispatched_events;
