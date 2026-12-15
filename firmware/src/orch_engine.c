@@ -133,6 +133,12 @@ void orch_enqueue_all_off(void)
 {
     orch_event_t e={EV_ALL_OFF,0,0,0,0}; (void)queue_event(e);
 }
+void orch_kill(void)
+{
+    uint32_t i;
+    for(i=0;i<ORCH_MAX_VOICES;i++) { voices[i].active=0; voices[i].env=0; }
+    event_r=event_w=0;
+}
 void orch_set_player_expression(uint8_t player,uint16_t q15)
 {
     if(player<PARTS) player_expr[player]=q15;
@@ -161,7 +167,7 @@ void orch_render_q15(int32_t *out,uint32_t frames)
             }
             sample=voice_wave(v->phase,v->increment);
             v->phase+=v->increment;
-            gain=(uint32_t)BASE_GAIN*v->velocity/127u;
+            gain=((uint32_t)BASE_GAIN*v->velocity*258u)>>15;
             gain=(gain*v->env)>>15;
             gain=(gain*player_expr[v->part])>>15;
             gain=(gain*master_gain)>>15;
