@@ -10,6 +10,14 @@ int main(void)
     orch_event_t e[ORCH_TONNETZ_LANES];
     uint8_t n,i,d,t,m;
     orch_tonnetz_config_init(&c);
+    assert(c.lane_role[0] == ORCH_ROLE_LOW_FOUNDATION);
+    assert(c.lane_role[1] == ORCH_ROLE_COUNTERLINE);
+    assert(c.lane_role[2] == ORCH_ROLE_INNER_HARMONY);
+    assert(c.lane_role[3] == ORCH_ROLE_UPPER_MELODY);
+    assert(orch_tonnetz_set_lane_role(&c,1u,ORCH_ROLE_BRASS_SUPPORT));
+    assert(!orch_tonnetz_set_lane_role(&c,4u,ORCH_ROLE_BRASS_SUPPORT));
+    assert(!orch_tonnetz_set_lane_role(&c,0u,(orch_part_role_t)99));
+    assert(orch_tonnetz_set_lane_role(&c,1u,ORCH_ROLE_COUNTERLINE));
     assert(orch_tonnetz_set_lane_range(&c,0u,30u,52u,42u));
     assert(!orch_tonnetz_set_lane_range(&c,0u,60u,50u,55u));
     assert(!orch_tonnetz_set_lane_range(&c,4u,30u,52u,42u));
