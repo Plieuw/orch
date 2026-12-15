@@ -63,6 +63,36 @@ int main(void)
     orch_engine_control_change(&e, 2u, 2u, 24u);
     assert(e.voices[0].breath == 24u);
 
+    /* Marcato and staccato alter the instrument's onset at NOTE_ON.
+     * Check every pitched family; percussion keeps its transient attack. */
+    {
+        const orch_family_t families[3] = {
+            ORCH_FAMILY_STRINGS, ORCH_FAMILY_WOODWINDS, ORCH_FAMILY_BRASS
+        };
+        uint8_t f;
+        for (f = 0u; f < 3u; ++f) {
+            uint32_t legato_step, marcato_step, staccato_step;
+            orch_engine_init(&e);
+            assert(orch_engine_note_on_articulated(&e, 501u + f, 60u, 100u,
+                0u, 0u, families[f], ORCH_ARTICULATION_LEGATO));
+            legato_step = e.voices[0].env_step;
+            orch_engine_init(&e);
+            assert(orch_engine_note_on_articulated(&e, 511u + f, 60u, 100u,
+                0u, 0u, families[f], ORCH_ARTICULATION_MARCATO));
+            marcato_step = e.voices[0].env_step;
+            orch_engine_init(&e);
+            assert(orch_engine_note_on_articulated(&e, 521u + f, 60u, 100u,
+                0u, 0u, families[f], ORCH_ARTICULATION_STACCATO));
+            staccato_step = e.voices[0].env_step;
+            assert(marcato_step > legato_step);
+            assert(staccato_step > legato_step);
+        }
+        orch_engine_init(&e);
+        assert(orch_engine_note_on_articulated(&e, 530u, 60u, 100u, 0u,
+            0u, ORCH_FAMILY_PERCUSSION, ORCH_ARTICULATION_MARCATO));
+        assert(e.voices[0].env_step == 32767u);
+    }
+
     /* CC2 is bow energy for sustained strings: lower pressure must
      * produce a lower level, while the plucked articulation stays event-driven. */
     {
