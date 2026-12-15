@@ -185,6 +185,30 @@ int main(void)
         assert(memcmp(cymbal, triangle_hit, sizeof(cymbal)) != 0);
     }
 
+    /* Bassoon and bass drum must not alias their neighboring family profiles. */
+    {
+        static int16_t bassoon[512], reed[512], bass_drum[512], flute[512];
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_WIND_PROFILE_BASSOON;
+        assert(orch_engine_note_on(&e, 35u, 48u, 110u, 0u, ORCH_FAMILY_WOODWINDS));
+        orch_engine_render(&e, bassoon, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_WIND_PROFILE_OBOE;
+        assert(orch_engine_note_on(&e, 36u, 48u, 110u, 0u, ORCH_FAMILY_WOODWINDS));
+        orch_engine_render(&e, reed, 256u);
+        assert(memcmp(bassoon, reed, sizeof(bassoon)) != 0);
+
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_BASS_DRUM;
+        assert(orch_engine_note_on(&e, 37u, 36u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        orch_engine_render(&e, bass_drum, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_WIND_PROFILE_FLUTE;
+        assert(orch_engine_note_on(&e, 38u, 60u, 110u, 0u, ORCH_FAMILY_WOODWINDS));
+        orch_engine_render(&e, flute, 256u);
+        assert(memcmp(bass_drum, flute, sizeof(bass_drum)) != 0);
+    }
+
     /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
