@@ -64,6 +64,7 @@ typedef struct {
     uint8_t part_expression[ORCH_MAX_PARTS];
     uint8_t part_breath[ORCH_MAX_PARTS];
     uint8_t part_pan[ORCH_MAX_PARTS];
+    uint8_t part_section[ORCH_MAX_PARTS];
     uint32_t age_counter;
     uint32_t voice_steals;
     uint32_t rejected_notes;
@@ -73,6 +74,9 @@ void orch_engine_init(orch_engine_t *engine);
 void orch_engine_set_adsr(orch_engine_t *engine, orch_family_t family,
                           const orch_adsr_t *adsr);
 void orch_engine_set_part_pan(orch_engine_t *engine, uint8_t part, uint8_t pan);
+/* Canonical section assignment shared by performance, mix and room sends. */
+int orch_engine_set_part_section(orch_engine_t *engine, uint8_t part,
+                                 uint8_t section);
 int orch_engine_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
                         uint8_t velocity, uint8_t part, orch_family_t family);
 void orch_engine_note_off(orch_engine_t *engine, uint32_t note_id);
@@ -82,10 +86,8 @@ void orch_engine_all_notes_off(orch_engine_t *engine, uint8_t part);
 void orch_engine_render(orch_engine_t *engine, int16_t *stereo_out,
                         uint16_t frames);
 /* Integrated path: routes paired parts to four shared orchestral section
- * sends and returns the single shared room with the dry orchestra. The
- * current prototype defaults to parts 0-1 strings, 2-3 woodwinds,
- * 4-5 brass and 6-7 percussion; section routing must become canonical
- * orchestra configuration before custom part assignments are supported. */
+ * sends and returns the single shared room with the dry orchestra.
+ * Section assignment comes from engine->part_section, not part numbering. */
 void orch_engine_render_reverb(orch_engine_t *engine, orch_reverb_t *reverb,
                                int16_t *stereo_out, uint16_t frames);
 uint8_t orch_engine_active_voices(const orch_engine_t *engine);
