@@ -44,6 +44,12 @@ Shared mix / effects / audio output
 - [ ] M6 — First playable string-section prototype.
 - [ ] M7 — CPU profiling, stress tests and graceful quality scaling.
 
+## Prototype
+
+- [Portable string-section engine](firmware/src/orch_engine.c)
+- [Engine API](firmware/include/orch_engine.h)
+- [Host regression tests](tests/test_orch_engine.c)
+
 ## Documentation
 
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
