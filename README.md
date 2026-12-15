@@ -6,7 +6,7 @@ The user is the composer and conductor. ORCH provides intelligent virtual player
 
 - [Branch consolidation and FM1 firmware integration](docs/BRANCH_CONSOLIDATION.md)
 - [Whole-code orchestral implementation audit](docs/ORCHESTRAL_CODE_AUDIT.md)
-- [Physical string-player model port plan](docs/STRING_MODEL_PORT_PLAN.md)
+- [CPU-efficient full-orchestra instrument implementation plan](docs/INSTRUMENT_IMPLEMENTATION_CPU_PLAN.md)
 
 ## Design principles
 
@@ -62,6 +62,7 @@ FM1 platform audio output
 - [ORCH identity and Hawk Chua boundary](docs/ORCH_IDENTITY.md)
 - [FM1 integration boundary and porting contract](docs/FM1_INTEGRATION_BOUNDARY.md)
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
+- [CPU-efficient full-orchestra instrument implementation plan](docs/INSTRUMENT_IMPLEMENTATION_CPU_PLAN.md)
 - [Conductor engine and control contract](docs/CONDUCTOR_ENGINE.md)
 - [Tonnetz, sequencer, ARP and preset-driven orchestral registers](docs/TONNETZ_SEQUENCE_ARP.md)
 - [ORCH six-page UI implementation plan and agent handoff](docs/ORCH_UI_IMPLEMENTATION_PLAN.md)
@@ -70,14 +71,9 @@ FM1 platform audio output
 - [Shared orchestral reverb design](docs/REVERB_DESIGN.md)
 - [External reverb source review and cherry-pick plan](docs/REVERB_SOURCE_REVIEW.md)
 - [DSP and memory budget](docs/DSP_BUDGET.md)
+- [Event scheduler and note lifecycle](docs/EVENT_SCHEDULER.md)
+- [Shared orchestral reverb implementation](docs/ORCH_REVERB.md)
 
 ## Status
 
-Early architecture and portable engine prototype stage. No claim of working FM1 firmware, measured polyphony or validated FM1 performance is made yet.
-
-- [Event scheduler and note lifecycle](docs/EVENT_SCHEDULER.md)
-
-
-## DSP modules
-
-- [Shared orchestral reverb](docs/ORCH_REVERB.md)
+Early architecture and portable engine prototype stage. The new instrument document is an implementation specification, not completed DSP. No claim of working FM1 firmware, measured polyphony or validated FM1 performance is made yet.
