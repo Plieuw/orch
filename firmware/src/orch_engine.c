@@ -52,7 +52,6 @@ static int queue_event(orch_event_t e)
     uint8_t next = (uint8_t)((event_w + 1u) & (ORCH_EVENT_CAPACITY - 1u));
     if (next == event_r) { stats.event_overflows++; return 0; }
     events[event_w] = e;
-    __asm__ volatile("" ::: "memory");
     event_w = next;
     return 1;
 }
