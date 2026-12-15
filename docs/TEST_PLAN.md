@@ -9,7 +9,7 @@ Tests are separated into portable host tests, firmware-build checks and physical
 
 ## M1 — canonical event model
 Host tests cover stable same-frame order, due/future events, frame wrap, source-event and note ownership metadata, rejection of out-of-order submissions, queue saturation and note-off escalation to all-off. Verify no heap allocation and no unbounded queue traversal.
-Concurrency tests must exercise the documented SPSC contract on the target compiler. Multi-source ingress must be serialized before the queue.
+Queue tests must exercise the fixed-capacity timestamp min-heap on the target compiler, including out-of-order insertion, stable equal-frame ordering, frame wrap and all-off escalation. All producer calls remain serialized on the audio core; this is not a cross-core lock-free contract.
 
 ## M2 — conductor
 - With expressive controls neutral, event frames and note identities match input exactly.
