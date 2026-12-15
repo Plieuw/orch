@@ -180,7 +180,12 @@ static void env_tick(orch_engine_t *e, orch_voice_t *v)
         target = (uint32_t)a->sustain * 32767u / 127u;
         if (v->env_level <= target + v->env_step) {
             v->env_level = target;
-            v->stage = ORCH_ENV_SUSTAIN;
+            if (v->family == ORCH_FAMILY_PERCUSSION && target == 0u) {
+                v->stage = ORCH_ENV_OFF;
+                v->active = 0u;
+            } else {
+                v->stage = ORCH_ENV_SUSTAIN;
+            }
         } else {
             v->env_level -= v->env_step;
         }
