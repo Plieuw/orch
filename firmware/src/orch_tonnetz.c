@@ -52,11 +52,15 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
  orch_event_t *out,uint8_t capacity)
 {
- uint8_t i,n=0u,step,root,minor,vel,gate;
+ uint8_t i,n=0u,required=0u,step,root,minor,vel,gate;
  uint8_t intervals[3], pitches[4];
  /* Practical orchestral registers (MIDI note numbers): bass, cello, viola, violin. */
  uint32_t duration_frames,duration_ticks;
  if(!s||!c||!out||!c->step_count||!step_frames||!step_ticks) return 0u;
+ for(i=0u;i<ORCH_TONNETZ_LANES;i++)
+  if(c->lane_mask&(uint8_t)(1u<<i)) ++required;
+ /* Never emit a partial chord or advance the harmonic path on buffer shortage. */
+ if(capacity<required) return 0u;
  step=(uint8_t)(s->step_index%c->step_count);
  root=s->root_pc; minor=s->minor;
  transform(&root,&minor,c->steps[step].transform);
@@ -103,7 +107,6 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  for(i=0u;i<4u;i++) {
   uint32_t id;
   if(!(c->lane_mask&(uint8_t)(1u<<i))) continue;
-  if(n>=capacity) break;
   id=s->next_note_id++; if(s->next_note_id>=0x8000u) s->next_note_id=0x4000u;
   memset(&out[n],0,sizeof(out[n]));
   out[n].type=ORCH_EVENT_NOTE_ON; out[n].source=ORCH_EVENT_SOURCE_TONNETZ;
