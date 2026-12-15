@@ -9,7 +9,7 @@ typedef enum { ORCH_ARP_ARTIC_NONE=0, ORCH_ARP_ARTIC_LEGATO,
 typedef enum { ORCH_ARP_FAMILY_STRINGS=0, ORCH_ARP_FAMILY_WOODWINDS,
  ORCH_ARP_FAMILY_BRASS, ORCH_ARP_FAMILY_PERCUSSION } orch_arp_family_t;
 typedef struct { uint32_t random_state, next_note_id, next_event_id; } orch_arp_state_t;
-typedef struct { uint8_t enabled_mask, probability, ornament_density, segments, neighbor_interval; } orch_arp_config_t;
+typedef struct { uint8_t enabled_mask, probability, ornament_density, segments, neighbor_interval, gate; } orch_arp_config_t;
 typedef struct { uint8_t family; } orch_arp_context_t;
 void orch_arp_init(orch_arp_state_t *state);
 void orch_arp_config_init(orch_arp_config_t *config);
