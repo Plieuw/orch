@@ -146,8 +146,12 @@ void orch_reverb_process_frame(orch_reverb_t *r,
     wet_l = process_channel(r, 0u, in_l);
     wet_r = process_channel(r, 1u, in_r);
     /* Small stereo cross-feed widens the room without another delay network. */
-    wet_l = (wet_l * 7 + wet_r) >> 3;
-    wet_r = (wet_r * 7 + wet_l) >> 3;
+    {
+        int32_t old_l = wet_l;
+        int32_t old_r = wet_r;
+        wet_l = (old_l * 7 + old_r) >> 3;
+        wet_r = (old_r * 7 + old_l) >> 3;
+    }
     *out_l = sat16(q15(wet_l, (int32_t)r->wet * 258));
     *out_r = sat16(q15(wet_r, (int32_t)r->wet * 258));
 }
