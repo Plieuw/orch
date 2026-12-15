@@ -6,6 +6,7 @@ The user is the composer and conductor. ORCH provides intelligent virtual player
 
 - [Branch consolidation and FM1 firmware integration](docs/BRANCH_CONSOLIDATION.md)
 - [Whole-code orchestral implementation audit](docs/ORCHESTRAL_CODE_AUDIT.md)
+- [Physical string-player model port plan](docs/STRING_MODEL_PORT_PLAN.md)
 
 ## Design principles
 
