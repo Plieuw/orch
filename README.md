@@ -47,6 +47,7 @@ Shared mix / effects / audio output
 ## Documentation
 
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
+- [Shared orchestral reverb design](docs/REVERB_DESIGN.md)
 
 ## Status
 
