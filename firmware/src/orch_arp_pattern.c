@@ -23,12 +23,13 @@ static uint8_t select_index(orch_arp_pattern_state_t *s,
  const orch_arp_pattern_config_t *c,uint8_t count,uint8_t *octave)
 {
  uint8_t idx=0u;
+ uint8_t span=c->octave_span>3u?3u:c->octave_span;
  uint16_t period;
  *octave=0u;
  switch((orch_arp_pattern_mode_t)c->mode) {
  case ORCH_ARP_PATTERN_DOWN:
   idx=(uint8_t)(count-1u-(s->cursor%count));
-  *octave=(uint8_t)((s->cursor/count)%(c->octave_span+1u));
+  *octave=(uint8_t)((s->cursor/count)%(span+1u));
   break;
  case ORCH_ARP_PATTERN_UP_DOWN:
   if(count==1u) idx=0u;
@@ -57,9 +58,9 @@ uint8_t orch_arp_pattern_generate(orch_arp_pattern_state_t *s,
  const orch_arp_pattern_config_t *c,const orch_event_t *chord,uint8_t count,
  uint32_t frame,uint32_t tick,uint8_t steps,orch_event_t *out,uint8_t cap)
 {
- uint8_t order[ORCH_TONNETZ_LANES],i,j,n=0u,gate;
+ uint8_t order[4u],i,j,n=0u,gate;
  uint32_t note_frames,note_ticks;
- if(!s||!c||!chord||!out||!count||count>ORCH_TONNETZ_LANES||
+ if(!s||!c||!chord||!out||!count||count>4u||
     !steps||!c->step_frames||!c->step_ticks) return 0u;
  if(steps>ORCH_ARP_PATTERN_MAX_STEPS) steps=ORCH_ARP_PATTERN_MAX_STEPS;
  if((uint16_t)steps*2u>cap) steps=(uint8_t)(cap/2u);
@@ -93,7 +94,6 @@ uint8_t orch_arp_pattern_generate(orch_arp_pattern_state_t *s,
   off->type=ORCH_EVENT_NOTE_OFF;
   off->target_frame=start+note_frames;
   off->duration_frames=0u; off->duration_ticks=0u;
-  n=(uint8_t)(n);
  }
  return n;
 }
