@@ -54,3 +54,25 @@ The conductor does not apply timing offsets in this first pass. That avoids reor
 ## Acceptance
 
 The host test verifies deterministic phrase contour, beat/bar cues, independent section expression, and event identity/pitch/timing integrity. It does not measure target CPU, FM1 audio deadlines, or audible ensemble quality.
+
+
+## Engine connection — first integration adapter
+
+The portable bridge is implemented in:
+
+- `firmware/include/orch_performance.h`
+- `firmware/src/orch_performance.c`
+- `tests/test_orch_performance.c`
+
+The adapter owns the conductor state/config and maps each engine part to one of four sections. Its default map groups parts 0–1 as strings, 2–3 as woodwinds, 4–5 as brass and 6–7 as percussion. This is a safe default only; the instrument/scene layer can override it with `orch_performance_set_part_section()`.
+
+At each control/event tick, `orch_performance_update()`:
+1. calculates the conductor cue;
+2. applies each section's CC11 value to every part mapped to that section using the engine's existing `orch_engine_control_change()` API;
+3. only sends a section update when its target changes (or on first initialization).
+
+Before a newly-created event is inserted into the scheduler, call `orch_performance_prepare_event()` exactly once. It assigns the event's section from its part mapping and applies phrase dynamics to NOTE_ON velocity. It leaves NOTE_OFF velocity and all note identity/timing fields unchanged. Invalid part IDs are rejected.
+
+This closes the first conductor-to-engine control path without direct writes to engine internals. CC2 remains untouched. The current engine applies CC11 immediately to active voices; a smoothed expression ramp is a follow-up because it requires a deliberate control-rate ramp contract in the engine. The adapter does not replace the still-needed bounded event queue, duration-to-NOTE_OFF scheduler or tempo-map integration.
+
+The host test verifies section mapping, active-voice CC11 updates, event section tagging, phrase velocity shaping and note-off integrity. It is not an FM1 target or hardware test.
