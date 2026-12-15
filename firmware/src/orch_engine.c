@@ -293,9 +293,9 @@ void orch_engine_set_adsr(orch_engine_t *e, orch_family_t family,
 {
     if (!e || !adsr || family >= ORCH_FAMILY_COUNT) return;
     e->adsr[family] = *adsr;
-    if (!e->part_adsr[part].attack_ms) e->part_adsr[part].attack_ms = 1u;
-    if (!e->part_adsr[part].decay_ms) e->part_adsr[part].decay_ms = 1u;
-    if (!e->part_adsr[part].release_ms) e->part_adsr[part].release_ms = 1u;
+    if (!e->adsr[family].attack_ms) e->adsr[family].attack_ms = 1u;
+    if (!e->adsr[family].decay_ms) e->adsr[family].decay_ms = 1u;
+    if (!e->adsr[family].release_ms) e->adsr[family].release_ms = 1u;
 }
 
 void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
@@ -344,6 +344,10 @@ int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->pitch = pitch;
     v->velocity = velocity;
     v->part = part;
+    if (e->part_family[part] != (uint8_t)family) {
+        e->part_family[part] = (uint8_t)family;
+        e->part_adsr[part] = e->adsr[family];
+    }
     v->family = (uint8_t)family;
     v->phase_inc = s_note_inc[pitch];
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
