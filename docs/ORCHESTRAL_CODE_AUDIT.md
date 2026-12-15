@@ -187,6 +187,9 @@ This is ownership groundwork, not the finished player/divisi allocator. The gene
 
 ## 7. Work plan and status truth
 
+Implementation specification: [CPU-efficient full-orchestra instrument implementation plan](INSTRUMENT_IMPLEMENTATION_CPU_PLAN.md). This is the governing Phase B–E DSP plan: four shared family renderers, data-driven instrument profiles, economy/standard/solo quality tiers, section-shared processing and measured full-ensemble limits.
+
+
 This audit is a code/design review, not a claim that the redesign is already implemented. The current host-tested code remains an early orchestral-control prototype with a generic waveform renderer.
 
 Next implementation phases:
