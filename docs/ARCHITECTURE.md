@@ -382,7 +382,17 @@ Musical:
 
 ### Platform audit note
 
-The inspected `Plieuw/fm1orkestpm` default branch currently contains only its license file, so it does not provide an audio-engine baseline to port. The related `Plieuw/himalias` repository is a separate Eurorack project documented for an ATSAMD51J20A Cortex-M4. Its source uses a timer callback at approximately 47.619 kHz and a DAC-oriented audio path. This is useful as a DSP reference, but it is **not evidence of the M-VAVE FM1 chipset, clock, audio callback, memory layout or output path**. Do not copy its sample-rate or memory assumptions into ORCH.
+The current FM1-specific reference is `Plieuw/fm1pokoe` / `Plieuw/hawk-chua`, not the separate Eurorack `himalias` project.
+
+Verified from the inspected FM1 source:
+- The platform is the JieLi AC79 family, with a second core available (the source documents core-1 reliability caveats and guarded job hand-off).
+- Audio output is stereo I2S (ALNK0) to the external codec, using double-buffered DMA.
+- The reference `fm1pokoe` core configuration declares nominal `FS=44100` (the I2S clock is documented at approximately 44,117.6 Hz), `HALF_FRAMES=128` (about 2.9 ms per half-buffer) and `CTL=32` (about 0.7 ms per control/render block).
+- Its current synth baseline declares `NVOICE=4`; this is a project-level voice setting, not a proven silicon maximum.
+- The linker map reserves 72 KiB for RAM `.data/.bss` and 360 KiB for the large `.pool` region. Delay lines and other large audio buffers belong in the pool, not the small interrupt-touched RAM.
+- The audio ISR already measures render time and load, and the engine has overload/lightening behavior. ORCH must respect the same DMA half-buffer deadline and leave headroom.
+
+The separate `Plieuw/himalias` source is for an ATSAMD51J20A Eurorack module at approximately 47.619 kHz; it is a DSP reference only and must not supply FM1 platform assumptions.
 
 ## 11. Open engineering questions
 
