@@ -74,32 +74,61 @@ int orch_scheduler_enqueue(orch_scheduler_t *s,
     return 1;
 }
 
-uint8_t orch_scheduler_dispatch(orch_scheduler_t *s, orch_engine_t *e,
-                                uint32_t frame, uint8_t max_events)
+static uint8_t scheduler_dispatch_internal(orch_scheduler_t *s,
+                                            orch_engine_t *e,
+                                            orch_performance_t *p,
+                                            uint32_t frame,
+                                            uint8_t max_events)
 {
     uint8_t done = 0u;
     if (!s || !e) return 0u;
     while (s->count && done < max_events &&
            (int32_t)(frame - s->events[0].target_frame) >= 0) {
         orch_event_t event = s->events[0];
-        uint8_t i;
+        uint8_t i, assigned = 1u;
         for (i = 1u; i < s->count; ++i) s->events[i - 1u] = s->events[i];
         --s->count;
-        if (event.type == ORCH_EVENT_NOTE_OFF) {
-            /* Ownership is the note ID; release even if producer metadata is stale. */
-            orch_engine_note_off(e, event.note_id);
-        } else if (event.part < ORCH_MAX_PARTS) {
-            uint8_t family = e->part_family[event.part];
-            if (family >= ORCH_FAMILY_COUNT) family = ORCH_FAMILY_STRINGS;
-            (void)orch_engine_note_on_player(e, event.note_id, event.pitch,
-                                             event.velocity, event.part,
-                                             event.player,
-                                             (orch_family_t)family);
+        if (p) assigned = (uint8_t)orch_performance_assign_player_event(p, &event);
+        if (assigned && event.part < ORCH_MAX_PARTS) {
+            (void)orch_engine_set_part_section(e, event.part, event.section);
+            if (event.type == ORCH_EVENT_NOTE_OFF) {
+                orch_engine_note_off(e, event.note_id);
+            } else {
+                uint8_t family = e->part_family[event.part];
+                int started;
+                if (family >= ORCH_FAMILY_COUNT) family = ORCH_FAMILY_STRINGS;
+                started = orch_engine_note_on_player(e, event.note_id, event.pitch,
+                                                      event.velocity, event.part,
+                                                      event.player,
+                                                      (orch_family_t)family);
+                /* A rejected audio voice must not permanently occupy a player. */
+                if (!started && p) {
+                    orch_event_t release = event;
+                    release.type = ORCH_EVENT_NOTE_OFF;
+                    (void)orch_performance_assign_player_event(p, &release);
+                }
+            }
         }
         ++done;
         ++s->dispatched_events;
     }
     return done;
+}
+
+uint8_t orch_scheduler_dispatch(orch_scheduler_t *s, orch_engine_t *e,
+                                uint32_t frame, uint8_t max_events)
+{
+    return scheduler_dispatch_internal(s, e, NULL, frame, max_events);
+}
+
+uint8_t orch_scheduler_dispatch_performance(orch_scheduler_t *s,
+                                            orch_engine_t *e,
+                                            orch_performance_t *p,
+                                            uint32_t frame,
+                                            uint8_t max_events)
+{
+    if (!p) return 0u;
+    return scheduler_dispatch_internal(s, e, p, frame, max_events);
 }
 
 uint8_t orch_scheduler_pending(const orch_scheduler_t *s)
