@@ -153,7 +153,7 @@ static int32_t mul_q15(int32_t a, int32_t b)
     return (a * b) >> 15;
 }
 
-static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
+static void env_begin_release(orch_voice_t *v)
 {
     if (!v->active || v->stage == ORCH_ENV_RELEASE) return;
     v->env_step = v->release_step;
@@ -161,9 +161,8 @@ static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
     v->stage = ORCH_ENV_RELEASE;
 }
 
-static void env_tick(orch_engine_t *e, orch_voice_t *v)
+static void env_tick(orch_voice_t *v)
 {
-    const orch_adsr_t *a = &e->part_adsr[v->part];
     uint32_t target;
     if (v->stage == ORCH_ENV_ATTACK) {
         v->env_level += v->env_step;
@@ -174,7 +173,7 @@ static void env_tick(orch_engine_t *e, orch_voice_t *v)
             if (!v->env_step) v->env_step = 1u;
         }
     } else if (v->stage == ORCH_ENV_DECAY) {
-        target = (uint32_t)a->sustain * 32767u / 127u;
+        target = v->sustain_level;
         if (v->env_level <= target + v->env_step) {
             v->env_level = target;
             if (v->family == ORCH_FAMILY_PERCUSSION && target == 0u) {
@@ -414,6 +413,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         v->env_step = (32767u + attack_samples - 1u) / attack_samples;
         v->decay_step = (32767u - sustain + decay_samples - 1u) / decay_samples;
         v->release_step = (32767u + release_samples - 1u) / release_samples;
+        v->sustain_level = sustain;
     }
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_ATTACK;
@@ -443,7 +443,7 @@ void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
     if (!e || !note_id) return;
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
         if (e->voices[i].active && e->voices[i].note_id == note_id)
-            env_begin_release(e, &e->voices[i]);
+            env_begin_release(&e->voices[i]);
 }
 
 void orch_engine_control_change(orch_engine_t *e, uint8_t part,
@@ -470,7 +470,7 @@ void orch_engine_all_notes_off(orch_engine_t *e, uint8_t part)
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
         if (e->voices[i].active &&
             (part >= ORCH_MAX_PARTS || e->voices[i].part == part))
-            env_begin_release(e, &e->voices[i]);
+            env_begin_release(&e->voices[i]);
 }
 
 static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
@@ -492,7 +492,7 @@ static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
             uint8_t section;
             if (!v->active) continue;
             sample = voice_sample(v);
-            env_tick(e, v);
+            env_tick(v);
             if (!v->active) continue;
             gain = (int32_t)v->env_level;
             gain = mul_q15(gain, (int32_t)v->velocity * 258);
