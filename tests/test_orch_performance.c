@@ -83,6 +83,16 @@ int main(void)
         assert(orch_engine_active_voices(&engine) == 4u);
         for (k = 0u; k < 4u; ++k)
             assert(engine.voices[k].player == k);
+        /* Player identity creates fixed seating spread, not a chorus effect. */
+        assert(engine.voices[0].pan == 7u);
+        assert(engine.voices[1].pan == 13u);
+        assert(engine.voices[2].pan == 19u);
+        assert(engine.voices[3].pan == 25u);
+        orch_engine_set_part_pan(&engine, 0u, 64u);
+        assert(engine.voices[0].pan == 55u);
+        assert(engine.voices[1].pan == 61u);
+        assert(engine.voices[2].pan == 67u);
+        assert(engine.voices[3].pan == 73u);
         assert(orch_scheduler_enqueue(&scheduler, &notes[4], 1u));
         assert(orch_scheduler_dispatch_performance(&scheduler, &engine,
                                                     &performance, 10u, 8u) == 1u);
