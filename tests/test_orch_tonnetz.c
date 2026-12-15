@@ -10,6 +10,11 @@ int main(void)
     orch_event_t e[ORCH_TONNETZ_LANES];
     uint8_t n,i,d,t,m;
     orch_tonnetz_config_init(&c);
+    assert(orch_tonnetz_set_lane_range(&c,0u,30u,52u,42u));
+    assert(!orch_tonnetz_set_lane_range(&c,0u,60u,50u,55u));
+    assert(!orch_tonnetz_set_lane_range(&c,4u,30u,52u,42u));
+    /* Restore the canonical bass range for the progression tests. */
+    assert(orch_tonnetz_set_lane_range(&c,0u,28u,55u,43u));
     c.root_pc=0u; c.minor=0u; c.step_count=3u;
     c.steps[0].transform=ORCH_TONNETZ_HOLD;
     c.steps[1].transform=ORCH_TONNETZ_L;
