@@ -14,6 +14,7 @@ typedef struct {
  uint8_t root_pc, minor, step_index;
  uint32_t next_note_id, next_event_id;
  uint8_t last_degree, transition_count, metric_motion;
+ uint8_t previous_pitch[ORCH_TONNETZ_LANES], has_voicing;
 } orch_tonnetz_state_t;
 void orch_tonnetz_config_init(orch_tonnetz_config_t *config);
 void orch_tonnetz_init(orch_tonnetz_state_t *state, const orch_tonnetz_config_t *config);
