@@ -1,6 +1,12 @@
 # ORCH UI implementation plan
 
-Status: implementation plan for the FM1 interface. This is a design/agent handoff, not a claim that the UI is already wired to the engine.
+Status: six-page UI design plus an early FM1 renderer/control prototype in the HAWK CHUA integration branch. This is not a claim that the complete UI is wired or hardware-validated.
+
+## 0. Repository ownership
+
+The portable engine, musical control model, tests and UI contract are canonical in `Plieuw/orch`. HAWK CHUA contains only the FM1-specific display/input adapter and platform integration. See [FM1 Integration Boundary](FM1_INTEGRATION_BOUNDARY.md) for the audited ownership map and porting rules.
+
+The current HAWK CHUA `orch/first-engine` renderer is a platform prototype. Its sequence adapter is not yet API-compatible with the canonical `Plieuw/orch` Tonnetz/ARP headers and must be reconciled before reuse. Do not copy its core logic verbatim or treat HAWK CHUA as a second source of truth.
 
 ## 1. Design authority and scope
 
