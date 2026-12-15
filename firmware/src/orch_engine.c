@@ -205,11 +205,6 @@ static int16_t triangle(uint32_t phase)
     return (int16_t)x;
 }
 
-static int16_t saw(uint32_t phase)
-{
-    return (int16_t)(phase >> 16);
-}
-
 /* Shared read-only noise spectrum. Each voice advances a cheap phase word;
  * no per-sample xorshift chain or per-voice noise table is required. */
 static const int16_t s_noise_table[64] = {
@@ -299,6 +294,13 @@ static const int16_t s_brass_tuba[32] = {
     5000,3600,1100,-1400,-3100,-3500,-2600,-900
 };
 
+static const int16_t s_timpani[32] = {
+    0,7800,14800,20200,23200,23200,20200,14800,
+    7800,0,-7800,-14800,-20200,-23200,-23200,-20200,
+    -14800,-7800,0,5200,9200,11200,10800,8200,
+    4200,0,-4200,-7600,-9200,-8600,-6200,-3000
+};
+
 static const int16_t s_plucked_string[32] = {
     0,12000,21000,27000,30000,29000,26000,22000,
     17000,12000,7000,3000,0,-3000,-7000,-12000,
@@ -328,6 +330,11 @@ static const int16_t *wind_table_for(uint8_t profile)
     case ORCH_WIND_PROFILE_FLUTE:
     default: return s_wind_flute;
     }
+}
+
+static const int16_t *percussion_table_for(uint8_t profile)
+{
+    return profile == ORCH_PERCUSSION_PROFILE_TIMPANI ? s_timpani : 0;
 }
 
 static const int16_t *brass_table_for(uint8_t profile)
@@ -372,33 +379,26 @@ static int16_t voice_sample(orch_voice_t *v)
         return sat16(y);
     }
 
-    {
-        int32_t tri = triangle(v->phase);
-        int32_t sw = saw(v->phase);
-        int32_t pulse = (v->phase & 0x80000000u) ? 24575 : -24576;
-        int32_t n;
-        v->noise += 0x9e3779b9u;
-        n = s_noise_table[(v->noise >> 26) & 63u];
-        switch ((orch_family_t)v->family) {
-        case ORCH_FAMILY_WOODWINDS:
-            y = (tri * 3 + sw) >> 2;
-            break;
-        case ORCH_FAMILY_BRASS:
-            y = ((pulse * 2 + sw * 3) * 6554) >> 15;
-            break;
-        case ORCH_FAMILY_PERCUSSION:
-        default:
-            y = ((tri + n * 2) * 10923) >> 15;
-            break;
+    if (v->family == ORCH_FAMILY_PERCUSSION) {
+        if (v->model_profile == ORCH_PERCUSSION_PROFILE_TIMPANI &&
+            v->wave_table) {
+            uint8_t index = (uint8_t)(v->phase >> 27);
+            uint8_t next = (uint8_t)((index + 1u) & 31u);
+            int32_t fraction = (int32_t)((v->phase >> 19) & 0xffu);
+            int32_t a = v->wave_table[index];
+            int32_t b = v->wave_table[next];
+            y = a + (((b - a) * fraction) >> 8);
+        } else {
+            int32_t n;
+            int32_t body = triangle(v->phase) >> 1;
+            v->noise += 0x9e3779b9u;
+            n = s_noise_table[(v->noise >> 26) & 63u];
+            y = ((n * 3) + body) >> 2;
         }
         v->phase += v->phase_inc;
-        if (v->family == ORCH_FAMILY_WOODWINDS ||
-            v->family == ORCH_FAMILY_BRASS) {
-            int32_t air = (int32_t)v->breath * 256;
-            y = mul_q15(y, 32767 - (air >> 1)) + ((n * air) >> 16);
-        }
+        return sat16(y);
     }
-    return sat16(y);
+    return 0;
 }
 
 void orch_engine_init(orch_engine_t *e)
@@ -526,6 +526,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         v->wave_table = wind_table_for(v->model_profile);
     else if (family == ORCH_FAMILY_BRASS)
         v->wave_table = brass_table_for(v->model_profile);
+    else if (family == ORCH_FAMILY_PERCUSSION)
+        v->wave_table = percussion_table_for(v->model_profile);
     v->excitation = 32767u;
     v->excitation_decay = 32766u;
     v->phase_inc = s_note_inc[pitch];
