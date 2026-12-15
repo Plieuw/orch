@@ -54,6 +54,11 @@ See [Tonnetz + ARP concept](docs/TONNETZ_ARP_CONCEPT.md) and [event model](docs/
 - [Tonnetz sequencer + ARP articulation concept](docs/TONNETZ_ARP_CONCEPT.md)
 - [Tonnetz / ARP implementation notes](docs/ARP_SEQ_PERFORMANCE.md)
 
+## Installation
+
+- [ORCH FM1 installation and build status](https://plieuw.github.io/orch/)
+- [Installation page source](index.html)
+
 ## Documentation
 
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
