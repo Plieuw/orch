@@ -18,7 +18,7 @@ Zero-valued musical metadata means unavailable; downstream code must not invent 
 ## Timing and ordering
 The queue is a bounded fixed-storage SPSC ring. A single ingress scheduler merges source streams and submits events in nondecreasing `target_frame` order. Equal-frame events retain submission order. The audio side only pops due events. Frame comparisons are wrap-safe when no event is more than 2^31-1 frames into the future.
 
-The queue rejects out-of-order submissions rather than sorting or allocating in the real-time path. The ingress scheduler performs merging outside audio rendering. Multiple MIDI/ARP/SEQ producers must be serialized before calling the queue.
+The queue rejects out-of-order submissions rather than sorting or allocating in the real-time path. The ingress scheduler performs merging outside audio rendering. Multiple MIDI/ARP/SEQ producers must be serialized before calling the queue. The current FM1 integration keeps enqueue and render on the same audio core and uses the compiler-ordering barrier pattern already used by HAWK CHUA's `RING_PUBLISH()`. This is not a cross-core synchronization contract. If event production is moved to the optional second core, add and test a target-specific atomic/fence mechanism before enabling that topology.
 
 ## Overflow policy
 Optional note-ons and noncritical events are rejected when full and increment the overflow counter. A note-off or all-off request that cannot enter the ring raises a pending all-off latch; the consumer emits this fail-safe event at its next poll. It may release more voices than requested, but prevents saturation from leaving notes held indefinitely. Normal note-offs retain their target frame and ownership token.
