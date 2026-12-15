@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "orch_tonnetz.h"
+#include <string.h>
+
+static void transform(uint8_t *root, uint8_t *minor, uint8_t op)
+{
+ uint8_t r=*root, m=*minor;
+ if(op==ORCH_TONNETZ_P) m=(uint8_t)!m;
+ else if(op==ORCH_TONNETZ_L) {
+  if(!m) r=(uint8_t)((r+4u)%12u); else r=(uint8_t)((r+8u)%12u);
+  m=(uint8_t)!m;
+ } else if(op==ORCH_TONNETZ_R) {
+  if(!m) r=(uint8_t)((r+9u)%12u); else r=(uint8_t)((r+3u)%12u);
+  m=(uint8_t)!m;
+ }
+ *root=r; *minor=m;
+}
+void orch_tonnetz_config_init(orch_tonnetz_config_t *c)
+{
+ uint8_t i; if(!c) return; memset(c,0,sizeof(*c));
+ c->step_count=1u; c->lane_mask=0x0fu;
+ for(i=0u;i<ORCH_TONNETZ_MAX_STEPS;i++) {
+  c->steps[i].transform=ORCH_TONNETZ_HOLD;
+  c->steps[i].velocity=100u; c->steps[i].gate=80u;
+ }
+}
+void orch_tonnetz_init(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c)
+{
+ if(!s) return; memset(s,0,sizeof(*s));
+ if(c) { s->root_pc=(uint8_t)(c->root_pc%12u); s->minor=(uint8_t)(c->minor!=0u); }
+ s->next_note_id=0x4000u; s->next_event_id=0x10000000u;
+}
+uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c,
+ uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
+ orch_event_t *out,uint8_t capacity)
+{
+ uint8_t i,n=0u,step,root,minor,vel,gate;
+ uint8_t intervals[4], pitches[4];
+ uint32_t duration_frames,duration_ticks;
+ if(!s||!c||!out||!c->step_count||!step_frames||!step_ticks) return 0u;
+ step=(uint8_t)(s->step_index%c->step_count);
+ root=s->root_pc; minor=s->minor;
+ transform(&root,&minor,c->steps[step].transform);
+ s->root_pc=root; s->minor=minor; s->step_index++;
+ s->transition_count=(uint8_t)(s->transition_count+1u);
+ s->metric_motion=(uint8_t)(s->transition_count*36u);
+ intervals[0]=0u; intervals[1]=minor?3u:4u; intervals[2]=7u; intervals[3]=12u;
+ for(i=0u;i<4u;i++) pitches[i]=(uint8_t)(60u+root+intervals[i]);
+ vel=c->steps[step].velocity; gate=c->steps[step].gate;
+ if(gate>100u) gate=100u;
+ duration_frames=(step_frames*(uint32_t)gate)/100u;
+ duration_ticks=(step_ticks*(uint32_t)gate)/100u;
+ for(i=0u;i<4u;i++) {
+  uint32_t id;
+  if(!(c->lane_mask&(uint8_t)(1u<<i))) continue;
+  if(n>=capacity) break;
+  id=s->next_note_id++; if(s->next_note_id>=0x8000u) s->next_note_id=0x4000u;
+  memset(&out[n],0,sizeof(out[n]));
+  out[n].type=ORCH_EVENT_NOTE_ON; out[n].source=ORCH_EVENT_SOURCE_TONNETZ;
+  out[n].target_frame=frame; out[n].musical_tick=tick;
+  out[n].duration_frames=duration_frames; out[n].duration_ticks=duration_ticks;
+  out[n].source_event_id=s->next_event_id++; out[n].note_id=id;
+  out[n].pitch=pitches[i]; out[n].velocity=vel; out[n].part=i;
+  n++;
+ }
+ s->last_degree=root;
+ return n;
+}
+void orch_tonnetz_get_metrics(const orch_tonnetz_state_t *s,uint8_t *degree,uint8_t *transitions,uint8_t *motion)
+{
+ if(!s) return; if(degree) *degree=s->root_pc;
+ if(transitions) *transitions=s->metric_motion;
+ if(motion) *motion=s->minor;
+}
