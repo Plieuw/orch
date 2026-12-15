@@ -48,6 +48,7 @@ typedef struct {
     uint16_t pitch;
     uint8_t velocity;
     uint8_t part;
+    uint8_t player; /* virtual orchestra player; 0xff = unassigned */
     uint8_t family;
     uint8_t pan;       /* 0 = left, 64 = centre, 127 = right */
     uint8_t expression;/* CC11, 0..127 */
@@ -79,6 +80,9 @@ int orch_engine_set_part_section(orch_engine_t *engine, uint8_t part,
                                  uint8_t section);
 int orch_engine_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
                         uint8_t velocity, uint8_t part, orch_family_t family);
+int orch_engine_note_on_player(orch_engine_t *engine, uint32_t note_id,
+                               uint8_t pitch, uint8_t velocity, uint8_t part,
+                               uint8_t player, orch_family_t family);
 void orch_engine_note_off(orch_engine_t *engine, uint32_t note_id);
 void orch_engine_control_change(orch_engine_t *engine, uint8_t part,
                                 uint8_t controller, uint8_t value);
