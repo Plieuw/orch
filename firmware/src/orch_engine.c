@@ -287,6 +287,21 @@ static const int16_t s_brass_trumpet[32] = {
     -2200,-8500,-10800,-8800,-4200,1300,5800,7600,
     6500,3500,0,-2600,-3900,-3400,-1800,0
 };
+/* Trumpet register variants are selected at NOTE_ON. The low register
+ * is rounder; the upper register carries a brighter, more forward spectrum. */
+static const int16_t s_brass_trumpet_low[32] = {
+    0,9800,17800,22000,20400,14200,6200,-1800,
+    -8500,-11200,-10400,-6200,-500,4800,7900,8200,
+    5900,1900,-2300,-5700,-6800,-5200,-1800,1800,
+    4200,4800,3400,800,-1500,-2600,-2100,-700
+};
+static const int16_t s_brass_trumpet_high[32] = {
+    0,15000,25800,28600,20500,5200,-10500,-21000,
+    -22000,-11500,4200,15800,17200,8800,-4200,-14500,
+    -15100,-5100,8200,15000,12800,2800,-9000,-13900,
+    -10200,-500,8500,11000,6200,-2800,-8500,-6400
+};
+
 static const int16_t s_brass_trombone[32] = {
     0,10400,19000,24200,24000,18400,9000,-200,
     -7900,-12500,-12500,-8400,-2100,3900,7800,9000,
@@ -369,10 +384,13 @@ static const int16_t *percussion_table_for(uint8_t profile)
     }
 }
 
-static const int16_t *brass_table_for(uint8_t profile)
+static const int16_t *brass_table_for(uint8_t profile, uint8_t pitch)
 {
     switch ((orch_model_profile_t)profile) {
-    case ORCH_BRASS_PROFILE_TRUMPET: return s_brass_trumpet;
+    case ORCH_BRASS_PROFILE_TRUMPET:
+        if (pitch < 60u) return s_brass_trumpet_low;
+        if (pitch >= 72u) return s_brass_trumpet_high;
+        return s_brass_trumpet;
     case ORCH_BRASS_PROFILE_TROMBONE: return s_brass_trombone;
     case ORCH_BRASS_PROFILE_TUBA: return s_brass_tuba;
     case ORCH_BRASS_PROFILE_HORN:
@@ -564,7 +582,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     else if (family == ORCH_FAMILY_WOODWINDS)
         v->wave_table = wind_table_for(v->model_profile);
     else if (family == ORCH_FAMILY_BRASS)
-        v->wave_table = brass_table_for(v->model_profile);
+        v->wave_table = brass_table_for(v->model_profile, pitch);
     else if (family == ORCH_FAMILY_PERCUSSION)
         v->wave_table = percussion_table_for(v->model_profile);
     v->excitation = 32767u;
