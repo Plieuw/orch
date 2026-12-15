@@ -66,3 +66,22 @@ The host test does not prove AC79 CPU headroom, DMA timing, audio quality on
 the FM1 DAC, or target RAM placement. Those remain target-build and hardware
 validation items. The implementation is not yet a standalone flashable FM1
 firmware image.
+
+
+## SPACE-page control contract
+
+The portable main-loop adapter is implemented in
+`firmware/include/orch_space_control.h` and
+`firmware/src/orch_space_control.c`.
+
+- Normal focus: encoder 1 = room, 2 = decay, 3 = damping, 4 = wet.
+- SELECT toggles to section-send focus.
+- Send focus: encoder 1 = bass, 2 = cello, 3 = viola, 4 = violin.
+- Encoder deltas clamp to 0..127; getters return the live value for the
+  renderer's footer labels.
+- Focus changes do not clear the delay memory or reset room settings.
+- The adapter only holds a pointer to the one shared reverb instance; it
+  allocates no audio memory and does not render or draw.
+
+This is a portable control contract with host tests. It is not yet connected
+to the FM1 physical button/encoder scan loop or the native LCD renderer.
