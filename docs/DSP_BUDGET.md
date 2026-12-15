@@ -44,6 +44,14 @@ It runs its delay network at a quarter of the nominal audio rate (11.025 kHz). T
 
 The 64 KiB reserve is not to be consumed by additional voices or unrelated effects. Confirm the final linker map and actual `.pool` usage before fixing polyphony. If the selected reverb topology needs more memory, revise the budget explicitly rather than silently taking memory from note/event correctness.
 
+## Reverb topology selection update
+
+The 64 KiB reservation is retained as a hard planning ceiling, but the preferred prototype has changed after reviewing external sources:
+- Primary prototype: Clouds Griesinger/Dattorro topology, adapted to fixed FM1 buffers. The source's 16,384-word 12-bit delay pool is approximately 32 KiB at 32 kHz. Direct scaling of its delay times to 44.1 kHz is approximately 22.6k words / 45 KiB using 16-bit storage, before pre-delay.
+- A/B reference: existing Hawk Chua FM1 FDN, approximately 54.5 KiB of delay storage in its quarter-rate configuration.
+- Do not instantiate both full engines simultaneously; they share the reserved region in alternative builds/configurations.
+- Final pre-delay capacity and guard space are decided only after the actual fixed-buffer implementation and linker map are available.
+
 ## Processing-time budget
 
 At 44.1 kHz:
