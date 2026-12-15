@@ -28,7 +28,7 @@ Responsibilities:
 - Provide phrase, bar, beat and subdivision positions.
 - Expose optional harmonic context to articulation and orchestration rules.
 
-The Tonnetz is a harmonic navigation/generation tool. It may propose or generate the notes when the user explicitly uses it, but downstream performance intelligence must not silently alter those notes.
+The Tonnetz is the user-directed generative composition sequencer: it owns the selected harmonic path, chord transformations and ensemble voice-leading. ARP is the articulation/ornament engine downstream of Tonnetz, not a second independent arpeggio note-order generator. The user controls the Tonnetz path and the permissions/density of articulations. The conductor and player models must not silently change the selected harmony or principal pitches.
 
 ### 2.2 Orchestration layer
 
@@ -79,7 +79,11 @@ Each virtual player owns a compact state, for example:
 
 Player variation must be **correlated and purposeful**, not independent random noise. Players in one section share a common musical intention while retaining small stable differences. Expose a realism/precision control so the user can choose a tight modern ensemble or a looser humanized performance.
 
-### 2.5 Articulation and ornament engine
+### 2.5 ARP articulation and ornament engine
+
+In ORCH mode, ARP names the articulation layer, not a traditional arpeggiator. It receives Tonnetz note intents and emits bounded, traceable articulation subevents. Supported first-pass plans include legato, détaché, staccato, spiccato, trill, turn, grace note and tremolo. Ornaments are opt-in, instrument-capability filtered and linked to their Tonnetz parent event. They remain inside the source note's duration intent.
+
+
 
 Treat this as a context-aware event transformer, not a second independent note generator.
 
