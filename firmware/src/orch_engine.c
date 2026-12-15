@@ -141,6 +141,19 @@ static uint32_t ms_samples(uint16_t ms)
     return n ? n : 1u;
 }
 
+/* Four deterministic seating positions per part. This is orchestral
+ * player placement, not an audio effect: no delay, modulation or extra DSP. */
+static uint8_t player_pan(uint8_t base, uint8_t player)
+{
+    static const int8_t spread[4] = { -9, -3, 3, 9 };
+    int16_t pan;
+    if (player >= 32u) return base;
+    pan = (int16_t)base + spread[player & 3u];
+    if (pan < 0) pan = 0;
+    if (pan > 127) pan = 127;
+    return (uint8_t)pan;
+}
+
 static int16_t sat16(int32_t x)
 {
     if (x > 32767) return 32767;
@@ -516,7 +529,7 @@ void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
     e->part_pan[part] = pan > 127u ? 127u : pan;
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
         if (e->voices[i].active && e->voices[i].part == part)
-            e->voices[i].pan = e->part_pan[part];
+            e->voices[i].pan = player_pan(e->part_pan[part], e->voices[i].player);
 }
 
 int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
@@ -590,7 +603,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     v->phase_inc = s_note_inc[pitch];
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
     v->age = ++e->age_counter;
-    v->pan = e->part_pan[part];
+    v->pan = player_pan(e->part_pan[part], player);
     v->expression = e->part_expression[part];
     v->breath = e->part_breath[part];
     v->env_level = 0u;
