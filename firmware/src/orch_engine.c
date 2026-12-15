@@ -156,7 +156,7 @@ static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
 {
     uint32_t n;
     if (!v->active || v->stage == ORCH_ENV_RELEASE) return;
-    n = ms_samples(e->adsr[v->family].release_ms);
+    n = ms_samples(e->part_adsr[v->part].release_ms);
     v->env_step = (v->env_level + n - 1u) / n;
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_RELEASE;
@@ -164,7 +164,7 @@ static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
 
 static void env_tick(orch_engine_t *e, orch_voice_t *v)
 {
-    const orch_adsr_t *a = &e->adsr[v->family];
+    const orch_adsr_t *a = &e->part_adsr[v->part];
     uint32_t target;
     if (v->stage == ORCH_ENV_ATTACK) {
         v->env_level += v->env_step;
@@ -280,6 +280,8 @@ void orch_engine_init(orch_engine_t *e)
     e->adsr[ORCH_FAMILY_PERCUSSION].sustain = 0u;
     e->adsr[ORCH_FAMILY_PERCUSSION].release_ms = 35u;
     for (i = 0u; i < ORCH_MAX_PARTS; ++i) {
+        e->part_adsr[i] = e->adsr[ORCH_FAMILY_STRINGS];
+        e->part_family[i] = ORCH_FAMILY_STRINGS;
         e->part_expression[i] = 127u;
         e->part_breath[i] = 96u;
         e->part_pan[i] = (uint8_t)(16u + (i * 95u) / (ORCH_MAX_PARTS - 1u));
@@ -291,9 +293,9 @@ void orch_engine_set_adsr(orch_engine_t *e, orch_family_t family,
 {
     if (!e || !adsr || family >= ORCH_FAMILY_COUNT) return;
     e->adsr[family] = *adsr;
-    if (!e->adsr[family].attack_ms) e->adsr[family].attack_ms = 1u;
-    if (!e->adsr[family].decay_ms) e->adsr[family].decay_ms = 1u;
-    if (!e->adsr[family].release_ms) e->adsr[family].release_ms = 1u;
+    if (!e->part_adsr[part].attack_ms) e->part_adsr[part].attack_ms = 1u;
+    if (!e->part_adsr[part].decay_ms) e->part_adsr[part].decay_ms = 1u;
+    if (!e->part_adsr[part].release_ms) e->part_adsr[part].release_ms = 1u;
 }
 
 void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
@@ -350,8 +352,8 @@ int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->expression = e->part_expression[part];
     v->breath = e->part_breath[part];
     v->env_level = 0u;
-    v->env_step = (32767u + ms_samples(e->adsr[family].attack_ms) - 1u) /
-                  ms_samples(e->adsr[family].attack_ms);
+    v->env_step = (32767u + ms_samples(e->part_adsr[part].attack_ms) - 1u) /
+                  ms_samples(e->part_adsr[part].attack_ms);
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_ATTACK;
     v->active = 1u;
