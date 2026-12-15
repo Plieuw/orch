@@ -66,5 +66,5 @@ uint16_t orch_performance_mix_gain(const orch_performance_t *s, uint8_t p)
     uint32_t v;
     if (!s || p >= ORCH_PERFORMANCE_PARTS) return 0u;
     v = (uint32_t)s->expression[p] * s->section_gain[p];
-    return (uint16_t)(v >> 15);
+    return (uint16_t)((v + 16383u) >> 15);
 }
