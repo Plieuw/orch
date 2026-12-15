@@ -77,7 +77,7 @@ When load rises, reduce optional detail before sacrificing note correctness or t
 Record these values from a real FM1 build:
 
 - maximum and average audio ISR execution time;
-- CPU load at 1, 2, 4, 6 and 8 active voices (only if those counts are implemented);
+- CPU load at 1, 2, 4, 8, 12 and 16 active voices, including a balanced four-per-part arrangement and a single-part stress case;
 - load with all sections active and with the reverb at short and long decay;
 - reverb-only CPU cost and memory footprint;
 - worst-case load while moving reverb parameters;
