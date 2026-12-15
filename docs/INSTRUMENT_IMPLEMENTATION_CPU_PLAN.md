@@ -11,11 +11,12 @@ The first implementation slice is present on the `fm1-integration` branch:
 - The scheduler now passes each NOTE_ON articulation into the voice renderer.
 - The string path uses four shared 32-point spectral tables (violin, viola, cello, contrabass) plus one pluck table; all voices share read-only flash tables.
 - The selected string-table pointer is cached at NOTE_ON, so there is no profile switch or table-selection branch in the per-sample string path. The voice stores only a pointer to shared data, not a private table.
-- The generic wind/brass/percussion prototype now uses one shared 64-value noise table with a cheap per-voice phase-word advance; constant divisions in its sample path were replaced with fixed-point reciprocal multiplies. This is an interim CPU reduction, not the final family DSP.
+- Woodwinds now use shared 32-point flute, piccolo, reed and clarinet excitation tables; preset profile selects the read-only table at NOTE_ON. CC2 scales breath energy and a small noise component without building a separate oscillator per instrument.
+- The generic brass/percussion prototype uses one shared 64-value noise table with a cheap per-voice phase-word advance; constant divisions in its sample path were replaced with fixed-point reciprocal multiplies. This remains interim family DSP.
 - Fixed a renderer defect found during review: the bowed path previously calculated interpolation and then overwrote it with a non-interpolated table sample. Bowed profiles now use the same bounded 8-bit interpolation as pizzicato.
 - Pizzicato has its own decaying excitation state; it is not merely the bowed source with a shorter ADSR.
 - Attack, decay and sustain targets are prepared at NOTE_ON; sustain lookup and envelope slope division have been removed from the per-sample envelope path. Release slope is calculated once at NOTE_OFF from the current level.
-- Host tests cover articulation routing, distinct bowed/plucked output, pluck decay, preset-to-profile mapping and cached table selection. Earlier GitHub Actions run [49670240766](https://github.com/Plieuw/orch/actions/runs/49670240766) passed before the current profile extension; the new commit requires its own CI result.
+- Host tests cover articulation routing, distinct bowed/plucked output, pluck decay, violin/cello and flute/oboe profile output, preset-to-profile mapping and cached table selection. Earlier GitHub Actions run [49670240766](https://github.com/Plieuw/orch/actions/runs/49670240766) passed before the current profile extension; the new commit requires its own CI result.
 
 This is a CPU-oriented first excitation model, not yet a complete realistic string instrument. Legato transitions, section resonances, calibrated instrument spectra and target measurements remain open. No target build or measured CPU claim is implied.
 
