@@ -117,8 +117,8 @@ That split is deliberate for now:
 ## 6. Build and validation status
 
 The ORCH host workflows on the current branch have passed for the latest documented commit at the time of this revision:
-- [ORCH host tests — run 49599653038](https://github.com/Plieuw/orch/actions/runs/49599653038)
-- [ORCH event model — run 49599653188](https://github.com/Plieuw/orch/actions/runs/49599653188)
+- [ORCH host tests — run 49601908221](https://github.com/Plieuw/orch/actions/runs/49601908221)
+- [ORCH event model — run 49601908219](https://github.com/Plieuw/orch/actions/runs/49601908219)
 
 These runs validate the portable C test suite only. They do **not** establish:
 - a successful ORCH-specific FM1 firmware build;
