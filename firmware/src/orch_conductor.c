@@ -65,8 +65,10 @@ void orch_conductor_update(orch_conductor_state_t *s,
     dynamics = (uint16_t)c->base_dynamics;
     dynamics += ((uint16_t)c->phrase_depth * arc) / 127u;
     cue->dynamics = clamp7(dynamics);
+    /* Phrase dynamics shape continuous section expression (CC11), not attack velocity. */
     for (i = 0u; i < ORCH_CONDUCTOR_SECTIONS; ++i)
-        cue->expression[i] = clamp7(c->section_expression[i]);
+        cue->expression[i] = clamp7(
+            ((uint16_t)c->section_expression[i] * cue->dynamics) / 127u);
 
     s->last_tick = tick;
     s->last_beat = beat;
@@ -76,8 +78,7 @@ void orch_conductor_update(orch_conductor_state_t *s,
 void orch_conductor_apply_event(const orch_conductor_cue_t *cue,
                                 orch_event_t *event)
 {
-    uint16_t scaled;
-    if (!cue || !event || event->type != ORCH_EVENT_NOTE_ON) return;
-    scaled = ((uint16_t)event->velocity * cue->dynamics) / 127u;
-    event->velocity = clamp7(scaled);
+    /* Keep MIDI velocity as attack intent. Phrase shaping is continuous CC11. */
+    (void)cue;
+    (void)event;
 }
