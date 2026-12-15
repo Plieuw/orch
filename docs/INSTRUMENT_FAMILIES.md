@@ -13,7 +13,7 @@ The first pass exposes all four as separate instrument IDs and distinct harmonic
 
 ## Woodwinds
 
-- Flute and piccolo: air-noise component, breath onset, register-dependent partials.
+- Piccolo and flute: air-noise component, breath onset, register-dependent partials.
 - Oboe: reed excitation and strong spectral core.
 - Clarinet and bass clarinet: register-dependent odd/even harmonic balance.
 - Bassoon and contrabassoon: reed excitation, lower-register response and breath phrasing.
@@ -43,6 +43,6 @@ The first pass exposes all four as separate instrument IDs and distinct harmonic
 
 ## Current implementation status
 
-The first C99 prototype has separate IDs and compact harmonic profiles for violin, viola, cello, contrabass, flute, oboe, clarinet, bassoon, trumpet, French horn, trombone, tuba, harp, piano, celesta and timpani. The FM1 integration maps MIDI Program Change values to those profiles for its two currently exposed parts.
+The first C99 prototype has separate IDs and compact harmonic profiles for violin, viola, cello, contrabass, piccolo, flute, oboe, clarinet, bass clarinet, bassoon, contrabassoon, trumpet, French horn, trombone, bass trombone, euphonium, tuba, harp, piano, celesta and timpani. The FM1 integration maps MIDI Program Change values to those profiles for its two currently exposed parts.
 
 These profiles are initial timbral sketches, not yet realistic acoustic instruments. Bowing, breath/lip/reed excitation, register-specific behavior, articulation libraries, player individuality and conductor coordination remain subsequent implementation stages.
