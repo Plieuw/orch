@@ -70,6 +70,33 @@ int main(void)
     assert(e.voices[1].stage == ORCH_ENV_RELEASE);
     assert(e.voices[2].stage != ORCH_ENV_RELEASE);
 
+    /* Articulation reaches the renderer; pizzicato uses a separate decaying excitation. */
+    orch_engine_init(&e);
+    assert(orch_engine_note_on_articulated(&e, 20u, 60u, 110u, 0u, 0u,
+                                           ORCH_FAMILY_STRINGS,
+                                           ORCH_ARTICULATION_PIZZICATO));
+    assert(e.voices[0].articulation == ORCH_ARTICULATION_PIZZICATO);
+    assert(e.voices[0].excitation == 32767u);
+    memset(audio, 0, sizeof(audio));
+    orch_engine_render(&e, audio, 256u);
+    assert(e.voices[0].excitation < 32767u);
+
+    /* Bowed and plucked excitation paths must not produce identical buffers. */
+    {
+        static int16_t bowed[512], plucked[512];
+        orch_engine_init(&e);
+        assert(orch_engine_note_on_articulated(&e, 21u, 60u, 110u, 0u, 0u,
+                                               ORCH_FAMILY_STRINGS,
+                                               ORCH_ARTICULATION_LEGATO));
+        orch_engine_render(&e, bowed, 256u);
+        orch_engine_init(&e);
+        assert(orch_engine_note_on_articulated(&e, 22u, 60u, 110u, 0u, 0u,
+                                               ORCH_FAMILY_STRINGS,
+                                               ORCH_ARTICULATION_PIZZICATO));
+        orch_engine_render(&e, plucked, 256u);
+        assert(memcmp(bowed, plucked, sizeof(bowed)) != 0);
+    }
+
     /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
