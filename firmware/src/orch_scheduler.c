@@ -15,7 +15,7 @@ static uint8_t is_note_off_in_batch(const orch_event_t *events, uint8_t count,
 static uint8_t event_before(const orch_event_t *a, const orch_event_t *b)
 {
     if (a->target_frame != b->target_frame)
-        return a->target_frame < b->target_frame;
+        return (int32_t)(a->target_frame - b->target_frame) < 0;
     /* Release old ownership before starting a note at the same sample. */
     if (a->type != b->type)
         return a->type == ORCH_EVENT_NOTE_OFF;
@@ -85,16 +85,15 @@ uint8_t orch_scheduler_dispatch(orch_scheduler_t *s, orch_engine_t *e,
         uint8_t i;
         for (i = 1u; i < s->count; ++i) s->events[i - 1u] = s->events[i];
         --s->count;
-        if (event.part < ORCH_MAX_PARTS) {
-            if (event.type == ORCH_EVENT_NOTE_ON) {
-                uint8_t family = e->part_family[event.part];
-                if (family >= ORCH_FAMILY_COUNT) family = ORCH_FAMILY_STRINGS;
-                (void)orch_engine_note_on(e, event.note_id, event.pitch,
-                                          event.velocity, event.part,
-                                          (orch_family_t)family);
-            } else {
-                orch_engine_note_off(e, event.note_id);
-            }
+        if (event.type == ORCH_EVENT_NOTE_OFF) {
+            /* Ownership is the note ID; release even if producer metadata is stale. */
+            orch_engine_note_off(e, event.note_id);
+        } else if (event.part < ORCH_MAX_PARTS) {
+            uint8_t family = e->part_family[event.part];
+            if (family >= ORCH_FAMILY_COUNT) family = ORCH_FAMILY_STRINGS;
+            (void)orch_engine_note_on(e, event.note_id, event.pitch,
+                                      event.velocity, event.part,
+                                      (orch_family_t)family);
         }
         ++done;
         ++s->dispatched_events;
