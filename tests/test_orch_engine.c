@@ -63,6 +63,27 @@ int main(void)
     orch_engine_control_change(&e, 2u, 2u, 24u);
     assert(e.voices[0].breath == 24u);
 
+    /* CC2 is bow energy for sustained strings: lower pressure must
+     * produce a lower level, while the plucked articulation stays event-driven. */
+    {
+        static int16_t soft_bow[512], firm_bow[512];
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on_articulated(&e, 111u, 60u, 110u, 0u, 0u,
+                                               ORCH_FAMILY_STRINGS,
+                                               ORCH_ARTICULATION_LEGATO));
+        orch_engine_control_change(&e, 0u, 2u, 40u);
+        orch_engine_render(&e, soft_bow, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on_articulated(&e, 112u, 60u, 110u, 0u, 0u,
+                                               ORCH_FAMILY_STRINGS,
+                                               ORCH_ARTICULATION_LEGATO));
+        orch_engine_control_change(&e, 0u, 2u, 120u);
+        orch_engine_render(&e, firm_bow, 256u);
+        assert(energy(firm_bow, 512u) > energy(soft_bow, 512u));
+    }
+
     /* Note IDs keep note-off ownership independent, even for equal pitches. */
     assert(orch_engine_note_on(&e, 5u, 60u, 100u, 2u, ORCH_FAMILY_WOODWINDS));
     assert(orch_engine_note_on(&e, 6u, 60u, 100u, 2u, ORCH_FAMILY_WOODWINDS));
