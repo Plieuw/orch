@@ -257,6 +257,33 @@ static const int16_t s_string_bass[32] = {
     -1800,-5700,-7600,-6800,-3900,-300,3100,5000,
     5200,3700,1000,-1700,-3400,-3900,-2900,-1200
 };
+/* Shared extreme-register colour tables. Instrument identity remains in
+ * the base profile; these are selected only at NOTE_ON for outlying ranges. */
+static const int16_t s_string_low_register[32] = {
+    0,4100,8100,11900,15400,18300,20400,21500,
+    21400,20100,17800,14700,10900,6800,2500,-1800,
+    -5600,-8500,-10300,-10900,-10100,-8200,-5300,-2200,
+    500,2600,3600,3400,2000,0,-1700,-2600
+};
+static const int16_t s_string_high_register[32] = {
+    0,9800,18100,24400,27800,27400,23000,15700,
+    6600,-2600,-10600,-15700,-17100,-14400,-8500,-1200,
+    5700,10400,11900,9700,4900,-900,-6200,-9800,
+    -10800,-8500,-3900,1200,5100,7000,6400,3900
+};
+static const int16_t s_wind_low_register[32] = {
+    0,3600,7100,10400,13500,16000,17800,18700,
+    18500,17400,15400,12700,9500,6100,2500,-900,
+    -4100,-6500,-8100,-8600,-8000,-6600,-4500,-2200,
+    -100,1500,2400,2400,1500,300,-900,-1700
+};
+static const int16_t s_wind_high_register[32] = {
+    0,10500,19400,26000,28600,26100,19400,9900,
+    300,-8800,-15800,-17700,-13900,-6300,1900,8700,
+    11800,11000,6600,0,-6100,-10300,-11000,-8000,
+    -3000,2400,6500,8200,6400,1900,-3000,-5600
+};
+
 static const int16_t s_wind_flute[32] = {
     0,5200,10200,14800,18800,22000,24200,25200,
     24800,23200,20700,17400,13500,9200,4900,700,
@@ -361,9 +388,12 @@ static const int16_t s_plucked_string[32] = {
     0,12000,21000,27000,30000,29000,26000,22000
 };
 
-static const int16_t *string_table_for(uint8_t profile, uint8_t articulation)
+static const int16_t *string_table_for(uint8_t profile, uint8_t articulation,
+                                       uint8_t pitch)
 {
     if (articulation == ORCH_ARTICULATION_PIZZICATO) return s_plucked_string;
+    if (pitch < 48u) return s_string_low_register;
+    if (pitch >= 76u) return s_string_high_register;
     switch ((orch_model_profile_t)profile) {
     case ORCH_STRING_PROFILE_VIOLA: return s_string_viola;
     case ORCH_STRING_PROFILE_CELLO: return s_string_cello;
@@ -373,8 +403,10 @@ static const int16_t *string_table_for(uint8_t profile, uint8_t articulation)
     }
 }
 
-static const int16_t *wind_table_for(uint8_t profile)
+static const int16_t *wind_table_for(uint8_t profile, uint8_t pitch)
 {
+    if (pitch < 48u) return s_wind_low_register;
+    if (pitch >= 84u) return s_wind_high_register;
     switch ((orch_model_profile_t)profile) {
     case ORCH_WIND_PROFILE_PICCOLO: return s_wind_piccolo;
     case ORCH_WIND_PROFILE_OBOE: return s_wind_reed;
@@ -591,9 +623,9 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     v->model_profile = e->part_model_profile[part];
     v->articulation = (uint8_t)articulation;
     if (family == ORCH_FAMILY_STRINGS)
-        v->wave_table = string_table_for(v->model_profile, v->articulation);
+        v->wave_table = string_table_for(v->model_profile, v->articulation, pitch);
     else if (family == ORCH_FAMILY_WOODWINDS)
-        v->wave_table = wind_table_for(v->model_profile);
+        v->wave_table = wind_table_for(v->model_profile, pitch);
     else if (family == ORCH_FAMILY_BRASS)
         v->wave_table = brass_table_for(v->model_profile, pitch);
     else if (family == ORCH_FAMILY_PERCUSSION)
