@@ -24,7 +24,7 @@ jobs:
           ./test_orch_performance
       - name: Build and run scheduler tests
         run: |
-          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_reverb.c firmware/src/orch_scheduler.c tests/test_orch_scheduler.c -o test_orch_scheduler
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_reverb.c firmware/src/orch_conductor.c firmware/src/orch_performance.c firmware/src/orch_scheduler.c tests/test_orch_scheduler.c -o test_orch_scheduler
           ./test_orch_scheduler
       - name: Build and run Tonnetz tests
         run: |
