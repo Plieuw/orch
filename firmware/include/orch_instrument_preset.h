@@ -25,10 +25,15 @@ typedef struct {
     uint8_t range_high;
     uint8_t range_center;
     orch_part_role_t role;
+    orch_articulation_t default_articulation;
+    uint8_t articulation_gate_percent;
 } orch_instrument_preset_t;
 
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id);
 int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id);
+/* Apply preset articulation once to a newly-created NOTE_ON before scheduling.
+ * NOTE_OFF events and their note IDs/timestamps are never modified. */
+int orch_preset_prepare_event(orch_event_t *event, orch_preset_id_t id);
 /* Apply only the preset's playable register to a Tonnetz lane. */
 int orch_preset_apply_tonnetz_range(orch_tonnetz_config_t *config,
                                     uint8_t lane, orch_preset_id_t id);
