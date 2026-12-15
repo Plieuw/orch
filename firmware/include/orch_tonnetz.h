@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef ORCH_TONNETZ_H
+#define ORCH_TONNETZ_H
+#include "orch_event.h"
+#define ORCH_TONNETZ_LANES 4u
+#define ORCH_TONNETZ_MAX_STEPS 32u
+typedef enum { ORCH_TONNETZ_HOLD=0, ORCH_TONNETZ_P, ORCH_TONNETZ_L, ORCH_TONNETZ_R } orch_tonnetz_transform_t;
+typedef struct { uint8_t transform, velocity, gate; } orch_tonnetz_step_t;
+typedef struct {
+ uint8_t root_pc, minor, step_count, lane_mask;
+ orch_tonnetz_step_t steps[ORCH_TONNETZ_MAX_STEPS];
+} orch_tonnetz_config_t;
+typedef struct {
+ uint8_t root_pc, minor, step_index;
+ uint32_t next_note_id, next_event_id;
+ uint8_t last_degree, transition_count, metric_motion;
+} orch_tonnetz_state_t;
+void orch_tonnetz_config_init(orch_tonnetz_config_t *config);
+void orch_tonnetz_init(orch_tonnetz_state_t *state, const orch_tonnetz_config_t *config);
+uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *state,const orch_tonnetz_config_t *config,
+ uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
+ orch_event_t *out,uint8_t capacity);
+void orch_tonnetz_get_metrics(const orch_tonnetz_state_t *state,uint8_t *degree,uint8_t *transitions,uint8_t *motion);
+#endif
