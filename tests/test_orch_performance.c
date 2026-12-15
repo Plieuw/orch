@@ -67,6 +67,7 @@ int main(void)
         orch_scheduler_init(&scheduler);
         assert(orch_performance_set_part_players(&performance, 0u, 0u, 4u));
         assert(!orch_performance_set_part_players(&performance, 1u, 0u, 4u));
+        assert(orch_performance_set_part_players(&performance, 7u, 28u, 4u));
         memset(notes, 0, sizeof(notes));
         for (k = 0u; k < 5u; ++k) {
             notes[k].type = ORCH_EVENT_NOTE_ON;
