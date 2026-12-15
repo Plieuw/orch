@@ -47,7 +47,6 @@ typedef struct {
     uint32_t env_level;
     uint32_t env_step;
     uint32_t decay_step;
-    uint32_t release_step;
     uint32_t release_samples;
     uint32_t sustain_level;
     uint16_t excitation;
