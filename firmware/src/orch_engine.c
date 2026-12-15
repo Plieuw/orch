@@ -219,13 +219,31 @@ static uint32_t noise_next(uint32_t x)
     return x;
 }
 
-/* Shared 32-point string excitation tables. One lookup per sample;
- * no per-voice noise generator, division or waveform mixing in the hot path. */
-static const int16_t s_bowed_string[32] = {
-    -24576,-20480,-16384,-12288,-8192,-4096,0,4096,
-    8192,12288,16384,20480,24576,28672,24576,20480,
-    16384,12288,8192,4096,0,-4096,-8192,-12288,
-    -16384,-20480,-24576,-28672,-24576,-28672,-28672,-28672
+/* Four compact, read-only string spectra. Profile selection happens once
+ * per active voice sample; interpolation is shared and bounded. */
+static const int16_t s_string_violin[32] = {
+    0,6200,12100,17400,21800,25100,27200,28000,
+    27400,25600,22600,18700,14100,9000,3900,-900,
+    -5600,-9500,-12500,-14400,-15000,-14400,-12800,-10300,
+    -7400,-4200,-1100,1500,3500,4400,3900,2200
+};
+static const int16_t s_string_viola[32] = {
+    0,7600,14200,19500,23100,24600,23800,21000,
+    16600,11100,5200,-700,-6300,-11000,-14300,-15600,
+    -14800,-12200,-8500,-4400,-300,3100,5600,6900,
+    6700,5200,2900,300,-1800,-3100,-3300,-2100
+};
+static const int16_t s_string_cello[32] = {
+    0,9400,17400,23000,24800,22500,16900,9200,
+    1200,-5600,-10100,-11600,-9800,-6100,-1700,2200,
+    5000,6900,7400,6400,4300,1600,-1200,-3500,
+    -4800,-4900,-3900,-2100,0,1700,2700,2600
+};
+static const int16_t s_string_bass[32] = {
+    0,11200,19400,22500,19300,11600,2400,-6500,
+    -11900,-12300,-7600,-500,5600,8600,7600,3500,
+    -1800,-5700,-7600,-6800,-3900,-300,3100,5000,
+    5200,3700,1000,-1700,-3400,-3900,-2900,-1200
 };
 static const int16_t s_plucked_string[32] = {
     0,12000,21000,27000,30000,29000,26000,22000,
@@ -241,17 +259,26 @@ static int16_t voice_sample(orch_voice_t *v)
         uint8_t index = (uint8_t)(v->phase >> 27);
         uint8_t next = (uint8_t)((index + 1u) & 31u);
         int32_t fraction = (int32_t)((v->phase >> 19) & 0xffu);
-        const int16_t *table = (v->articulation == ORCH_ARTICULATION_PIZZICATO)
-                               ? s_plucked_string : s_bowed_string;
-        int32_t a = table[index];
-        int32_t b = table[next];
+        const int16_t *table;
+        int32_t a, b;
+        if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
+            table = s_plucked_string;
+        } else {
+            switch ((orch_string_profile_t)v->model_profile) {
+            case ORCH_STRING_PROFILE_VIOLA: table = s_string_viola; break;
+            case ORCH_STRING_PROFILE_CELLO: table = s_string_cello; break;
+            case ORCH_STRING_PROFILE_CONTRABASS: table = s_string_bass; break;
+            case ORCH_STRING_PROFILE_VIOLIN:
+            default: table = s_string_violin; break;
+            }
+        }
+        a = table[index];
+        b = table[next];
         y = a + (((b - a) * fraction) >> 8);
         if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
             y = mul_q15(y, v->excitation);
             v->excitation = (uint16_t)mul_q15(v->excitation,
                                                v->excitation_decay);
-        } else {
-            y = s_bowed_string[index];
         }
         v->phase += v->phase_inc;
         return sat16(y);
@@ -309,6 +336,7 @@ void orch_engine_init(orch_engine_t *e)
     e->adsr[ORCH_FAMILY_PERCUSSION].release_ms = 35u;
     for (i = 0u; i < ORCH_MAX_PARTS; ++i) {
         e->part_adsr[i] = e->adsr[ORCH_FAMILY_STRINGS];
+        e->part_model_profile[i] = ORCH_STRING_PROFILE_VIOLIN;
         e->part_family[i] = ORCH_FAMILY_STRINGS;
         e->part_expression[i] = 127u;
         e->part_breath[i] = 96u;
@@ -402,6 +430,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         e->part_adsr[part] = e->adsr[family];
     }
     v->family = (uint8_t)family;
+    v->model_profile = e->part_model_profile[part];
     v->articulation = (uint8_t)articulation;
     v->excitation = 32767u;
     v->excitation_decay = 32766u;
