@@ -65,6 +65,7 @@ typedef struct {
     uint8_t player; /* virtual orchestra player; 0xff = unassigned */
     uint8_t family;
     uint8_t model_profile;
+    const int16_t *wave_table; /* selected at NOTE_ON; shared read-only table */
     uint8_t articulation;
     uint8_t pan;       /* 0 = left, 64 = centre, 127 = right */
     uint8_t expression;/* CC11, 0..127 */
