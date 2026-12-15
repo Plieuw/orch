@@ -62,7 +62,7 @@ static uint8_t choose_articulation(orch_arp_state_t *s,const orch_arp_config_t *
                         ((uint32_t)x->voice_movement<<8)^s->decisions++);
     uint32_t chance=(uint32_t)c->probability*c->ornament_density/127u;
     uint8_t list[8],n=0u,i,selected;
-    if(!mask||!chance||(seed&127u)>chance) return ORCH_ARP_ARTIC_NONE;
+    if(!mask||!chance||(seed&127u)>=chance+1u) return ORCH_ARP_ARTIC_NONE;
     for(i=1u;i<=ORCH_ARP_ARTIC_TREMOLO;i++)
         if(mask&ORCH_ARP_MASK(i)) list[n++]=i;
     if(!n) return ORCH_ARP_ARTIC_NONE;
@@ -105,7 +105,7 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
                             orch_event_t *out,uint8_t capacity)
 {
     uint8_t mode,segments=1u,i,n=0u,interval,principal;
-    uint32_t duration,used=0u;
+    uint32_t duration;
     uint32_t frame,tick;
     if(!s||!c||!x||!in||!out||in->type!=ORCH_EVENT_NOTE_ON||
        !in->duration_frames||!capacity) return 0u;
@@ -170,11 +170,9 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
         if(!principal) src=ORCH_EVENT_SOURCE_ARP;
         fill_event(&out[n++],in,ORCH_EVENT_NOTE_ON,frame+start,tick+start_tick,
                    pitch,note_id,event_id,src,art,principal?0u:in->source_event_id,
-                   duration,in->duration_ticks);
+                   principal?duration:segdur,principal?in->duration_ticks:segticks);
         fill_event(&out[n++],in,ORCH_EVENT_NOTE_OFF,frame+end,tick+end_tick,
                    pitch,note_id,event_id,src,art,principal?0u:in->source_event_id,0u,0u);
-        used=end;
     }
-    (void)used;
     return n;
 }
