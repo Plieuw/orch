@@ -181,6 +181,23 @@ Start with a hybrid, low-cost sound engine:
 
 Avoid full physical modeling as the default for every voice. Add complexity only when profiling and listening tests show a clear benefit.
 
+### 4.4 Shared orchestral reverb (reserved subsystem)
+
+Reverb is a first-class shared part of the audio architecture, not a per-player insert.
+
+- Route each instrument section to a small number of send buses (for example, strings, winds, brass and percussion).
+- Sum sends into one shared stereo reverberator after section-level tone shaping and before final output.
+- Keep the dry path independent and continuously available; wet processing must never be able to mute or destabilize the direct signal.
+- Provide pre-delay, decay/RT60, high-frequency damping, room size, stereo width and wet level. Section send levels control placement and depth.
+- Use early-reflection taps plus a diffused late tail when the measured budget permits. The first implementation may use a low-cost Moorer/Freeverb-style network; consider a compact feedback-delay network only after profiling.
+- Decorrelate left/right delay paths. A mono reverb output duplicated to both channels is not an acceptable final stereo-space design.
+- Keep reverb state and delay memory shared. Never instantiate a full reverb per virtual player.
+- Parameter changes must be smoothed; changing room size or decay must not clear delay memory or create clicks.
+- A normal bypass stops new input entering the reverb but lets the existing tail decay. A separate hard bypass may be offered for emergency/CPU-saving use.
+- Reserve a measured CPU and RAM allowance for reverb before setting the maximum simultaneous player count. Do not spend the entire budget on voices and then treat reverb as an afterthought.
+
+The exact topology, sample rate, delay lengths, numeric memory allocation and CPU allowance are platform-dependent and must remain provisional until the selected FM1 firmware target is inspected and profiled.
+
 ### 4.4 Graceful quality scaling
 
 Define explicit quality tiers, but preserve musical correctness in every tier.
