@@ -26,7 +26,8 @@ void orch_tonnetz_config_init(orch_tonnetz_config_t *c)
 }
 void orch_tonnetz_init(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c)
 {
- if(!s) return; memset(s,0,sizeof(*s));
+ if(!s) return;
+ memset(s,0,sizeof(*s));
  if(c) { s->root_pc=(uint8_t)(c->root_pc%12u); s->minor=(uint8_t)(c->minor!=0u); }
  s->next_note_id=0x4000u; s->next_event_id=0x10000000u;
 }
@@ -68,7 +69,8 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
 }
 void orch_tonnetz_get_metrics(const orch_tonnetz_state_t *s,uint8_t *degree,uint8_t *transitions,uint8_t *motion)
 {
- if(!s) return; if(degree) *degree=s->root_pc;
+ if(!s) return;
+ if(degree) *degree=s->root_pc;
  if(transitions) *transitions=s->metric_motion;
  if(motion) *motion=s->minor;
 }
