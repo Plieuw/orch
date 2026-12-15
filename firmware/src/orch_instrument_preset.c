@@ -67,5 +67,7 @@ int orch_preset_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
 {
     const orch_instrument_preset_t *p = orch_preset_get(id);
     if (!p || !orch_preset_apply(engine, part, id)) return 0;
-    return orch_engine_note_on(engine, note_id, pitch, velocity, part, p->family);
+    return orch_engine_note_on_articulated(engine, note_id, pitch, velocity,
+                                           part, 0xffu, p->family,
+                                           p->default_articulation);
 }
