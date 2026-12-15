@@ -239,8 +239,15 @@ static int16_t voice_sample(orch_voice_t *v)
     int32_t y;
     if (v->family == ORCH_FAMILY_STRINGS) {
         uint8_t index = (uint8_t)(v->phase >> 27);
+        uint8_t next = (uint8_t)((index + 1u) & 31u);
+        int32_t fraction = (int32_t)((v->phase >> 19) & 0xffu);
+        const int16_t *table = (v->articulation == ORCH_ARTICULATION_PIZZICATO)
+                               ? s_plucked_string : s_bowed_string;
+        int32_t a = table[index];
+        int32_t b = table[next];
+        y = a + (((b - a) * fraction) >> 8);
         if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
-            y = mul_q15(s_plucked_string[index], v->excitation);
+            y = mul_q15(y, v->excitation);
             v->excitation = (uint16_t)mul_q15(v->excitation,
                                                v->excitation_decay);
         } else {
