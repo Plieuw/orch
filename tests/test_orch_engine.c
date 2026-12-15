@@ -147,6 +147,22 @@ int main(void)
         assert(memcmp(horn, trumpet, sizeof(horn)) != 0);
     }
 
+    /* Timpani uses a pitched modal-like table; snare uses a short noise/body transient. */
+    {
+        static int16_t timpani[512], snare[512];
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_TIMPANI;
+        assert(orch_engine_note_on(&e, 30u, 48u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        assert(e.voices[0].wave_table != 0);
+        orch_engine_render(&e, timpani, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_SNARE;
+        assert(orch_engine_note_on(&e, 31u, 48u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        assert(e.voices[0].wave_table == 0);
+        orch_engine_render(&e, snare, 256u);
+        assert(memcmp(timpani, snare, sizeof(timpani)) != 0);
+    }
+
     /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
