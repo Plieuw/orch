@@ -46,6 +46,8 @@ Shared mix / effects / audio output
 
 ## Documentation
 
+- [ORCH FM1 installation guide](https://plieuw.github.io/orch/)
+
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
 - [Base engine source review and architecture decision](docs/ENGINE_BASE_REVIEW.md)
 - [Shared orchestral reverb design](docs/REVERB_DESIGN.md)
