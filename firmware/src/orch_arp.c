@@ -64,7 +64,11 @@ static uint8_t choose_articulation(orch_arp_state_t *s,const orch_arp_config_t *
     uint32_t seed=mix32(id^((uint32_t)x->tonnetz_distance<<24)^
                         ((uint32_t)x->harmonic_tension<<16)^
                         ((uint32_t)x->voice_movement<<8)^s->decisions++);
-    uint32_t chance=(uint32_t)c->probability*c->ornament_density/127u;
+    uint32_t density=c->ornament_density;
+    uint32_t chance;
+    if(density && x->tonnetz_distance)
+        density=density+(uint32_t)x->tonnetz_distance*8u>127u?127u:density+(uint32_t)x->tonnetz_distance*8u;
+    chance=(uint32_t)c->probability*density/127u;
     uint8_t list[8],n=0u,i,selected;
     if(!mask||!chance||(seed&127u)>=chance+1u) return ORCH_ARP_ARTIC_NONE;
     for(i=1u;i<=ORCH_ARP_ARTIC_TREMOLO;i++)
