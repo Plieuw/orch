@@ -16,6 +16,7 @@ int main(void)
     batch[0].type = ORCH_EVENT_NOTE_ON;
     batch[0].part = 0u; batch[0].pitch = 60u; batch[0].velocity = 100u;
     batch[0].note_id = 77u; batch[0].player = 3u;
+    batch[0].articulation = ORCH_ARTICULATION_PIZZICATO;
     batch[0].target_frame = 100u;
     batch[0].duration_frames = 50u;
     assert(orch_scheduler_enqueue(&q, batch, 1u));
@@ -24,6 +25,7 @@ int main(void)
     assert(orch_scheduler_dispatch(&q, &engine, 100u, 8u) == 1u);
     assert(orch_engine_active_voices(&engine) == 1u);
     assert(engine.voices[0].player == 3u);
+    assert(engine.voices[0].articulation == ORCH_ARTICULATION_PIZZICATO);
     assert(orch_scheduler_dispatch(&q, &engine, 149u, 8u) == 0u);
     assert(orch_scheduler_dispatch(&q, &engine, 150u, 8u) == 1u);
     /* Engine release stage remains active until its envelope completes. */
