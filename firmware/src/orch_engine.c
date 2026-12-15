@@ -252,6 +252,18 @@ static const int16_t s_plucked_string[32] = {
     0,12000,21000,27000,30000,29000,26000,22000
 };
 
+static const int16_t *string_table_for(uint8_t profile, uint8_t articulation)
+{
+    if (articulation == ORCH_ARTICULATION_PIZZICATO) return s_plucked_string;
+    switch ((orch_string_profile_t)profile) {
+    case ORCH_STRING_PROFILE_VIOLA: return s_string_viola;
+    case ORCH_STRING_PROFILE_CELLO: return s_string_cello;
+    case ORCH_STRING_PROFILE_CONTRABASS: return s_string_bass;
+    case ORCH_STRING_PROFILE_VIOLIN:
+    default: return s_string_violin;
+    }
+}
+
 static int16_t voice_sample(orch_voice_t *v)
 {
     int32_t y;
@@ -259,19 +271,8 @@ static int16_t voice_sample(orch_voice_t *v)
         uint8_t index = (uint8_t)(v->phase >> 27);
         uint8_t next = (uint8_t)((index + 1u) & 31u);
         int32_t fraction = (int32_t)((v->phase >> 19) & 0xffu);
-        const int16_t *table;
+        const int16_t *table = v->wave_table;
         int32_t a, b;
-        if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
-            table = s_plucked_string;
-        } else {
-            switch ((orch_string_profile_t)v->model_profile) {
-            case ORCH_STRING_PROFILE_VIOLA: table = s_string_viola; break;
-            case ORCH_STRING_PROFILE_CELLO: table = s_string_cello; break;
-            case ORCH_STRING_PROFILE_CONTRABASS: table = s_string_bass; break;
-            case ORCH_STRING_PROFILE_VIOLIN:
-            default: table = s_string_violin; break;
-            }
-        }
         a = table[index];
         b = table[next];
         y = a + (((b - a) * fraction) >> 8);
@@ -432,6 +433,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     v->family = (uint8_t)family;
     v->model_profile = e->part_model_profile[part];
     v->articulation = (uint8_t)articulation;
+    if (family == ORCH_FAMILY_STRINGS)
+        v->wave_table = string_table_for(v->model_profile, v->articulation);
     v->excitation = 32767u;
     v->excitation_decay = 32766u;
     v->phase_inc = s_note_inc[pitch];
