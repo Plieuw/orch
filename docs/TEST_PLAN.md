@@ -27,10 +27,14 @@ Concurrency tests must exercise the documented SPSC contract on the target compi
 - Ornaments are opt-in, range-safe, budget-limited and deterministic for a fixed seed.
 - Dense passages cannot break note-off pairing.
 
-## M5 — Tonnetz / sequencer integration
-- Live MIDI, Tonnetz, user sequence, external sequence, ARP and SEQ share the event model.
-- Velocity, timing, gate, swing and source ownership are preserved.
-- Harmonic context is metadata unless the user explicitly asks the composition tool to generate notes.
+## M5 — Tonnetz composition + ARP articulation
+- User-selected P/L/R/HOLD Tonnetz paths generate deterministic harmonic progressions.
+- Four voice lanes remain in register, avoid crossing and minimize movement.
+- Every Tonnetz note intent carries source identity, part/lane, velocity and duration.
+- ARP converts note intents into opt-in legato/détaché/staccato/spiccato/trill/turn/grace/tremolo event lists.
+- Ornament subevents preserve parent-event traceability and are capability-filtered by instrument family.
+- Tonnetz distance, harmonic tension and voice movement are exposed as matrix source metrics.
+- Live MIDI and external sequence ingress are merged by one serialized scheduler; the audio callback receives only ordered events.
 
 ## M6/M7 — sound and hardware
 - Compare dry signal, section balance, articulation and shared reverb by listening tests.
