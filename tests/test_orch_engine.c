@@ -216,6 +216,61 @@ int main(void)
         assert(low_table != 0 && high_table != 0 && low_table != high_table);
     }
 
+    /* Every string and wind profile keeps its own low/mid/high spectra.
+     * The selected pointers are cached at NOTE_ON; sample rendering only
+     * performs the existing table interpolation. */
+    {
+        static const uint8_t string_profiles[4] = {
+            ORCH_STRING_PROFILE_VIOLIN, ORCH_STRING_PROFILE_VIOLA,
+            ORCH_STRING_PROFILE_CELLO, ORCH_STRING_PROFILE_CONTRABASS
+        };
+        static const uint8_t wind_profiles[5] = {
+            ORCH_WIND_PROFILE_FLUTE, ORCH_WIND_PROFILE_PICCOLO,
+            ORCH_WIND_PROFILE_OBOE, ORCH_WIND_PROFILE_CLARINET,
+            ORCH_WIND_PROFILE_BASSOON
+        };
+        const int16_t *seen[5][3];
+        uint8_t p, r;
+        for (p = 0u; p < 4u; ++p) {
+            for (r = 0u; r < 3u; ++r) {
+                const uint8_t pitch[3] = { 40u, 60u, 80u };
+                orch_engine_init(&e);
+                e.part_model_profile[0] = string_profiles[p];
+                assert(orch_engine_note_on(&e, 700u + p * 3u + r,
+                    pitch[r], 100u, 0u, ORCH_FAMILY_STRINGS));
+                seen[p][r] = e.voices[0].wave_table;
+                assert(seen[p][r] != 0);
+            }
+            assert(seen[p][0] != seen[p][1]);
+            assert(seen[p][1] != seen[p][2]);
+            assert(seen[p][0] != seen[p][2]);
+            if (p) {
+                assert(seen[p][0] != seen[0][0]);
+                assert(seen[p][1] != seen[0][1]);
+                assert(seen[p][2] != seen[0][2]);
+            }
+        }
+        for (p = 0u; p < 5u; ++p) {
+            const uint8_t pitch[3] = { 40u, 60u, 90u };
+            for (r = 0u; r < 3u; ++r) {
+                orch_engine_init(&e);
+                e.part_model_profile[0] = wind_profiles[p];
+                assert(orch_engine_note_on(&e, 730u + p * 3u + r,
+                    pitch[r], 100u, 0u, ORCH_FAMILY_WOODWINDS));
+                seen[p][r] = e.voices[0].wave_table;
+                assert(seen[p][r] != 0);
+            }
+            assert(seen[p][0] != seen[p][1]);
+            assert(seen[p][1] != seen[p][2]);
+            assert(seen[p][0] != seen[p][2]);
+            if (p) {
+                assert(seen[p][0] != seen[0][0]);
+                assert(seen[p][1] != seen[0][1]);
+                assert(seen[p][2] != seen[0][2]);
+            }
+        }
+    }
+
     /* Bowed and plucked excitation paths must not produce identical buffers. */
     {
         static int16_t bowed[512], plucked[512];
