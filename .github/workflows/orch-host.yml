@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and run host tests
         run: |
-          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_event.c firmware/src/orch_engine.c firmware/src/orch_tonnetz.c firmware/src/orch_arp.c tests/test_orch_engine.c -o test_orch_engine
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_event.c firmware/src/orch_tonnetz.c firmware/src/orch_arp.c firmware/src/orch_sequence.c firmware/src/orch_engine.c tests/test_orch_engine.c -o test_orch_engine
           ./test_orch_engine
       - name: Tonnetz and ARP tests
         run: |
@@ -26,5 +26,5 @@ jobs:
           ./orch_sequence_test
       - name: Sanitizers
         run: |
-          cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_event.c firmware/src/orch_engine.c firmware/src/orch_tonnetz.c firmware/src/orch_arp.c tests/test_orch_engine.c -o test_orch_engine_san
+          cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_event.c firmware/src/orch_tonnetz.c firmware/src/orch_arp.c firmware/src/orch_sequence.c firmware/src/orch_engine.c tests/test_orch_engine.c -o test_orch_engine_san
           ./test_orch_engine_san
