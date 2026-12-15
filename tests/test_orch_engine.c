@@ -87,6 +87,34 @@ int main(void)
     assert(orch_engine_note_on(&e, 23u, 48u, 110u, 0u, ORCH_FAMILY_STRINGS));
     assert(e.voices[0].model_profile == ORCH_STRING_PROFILE_CELLO);
 
+    /* String register spectra are selected and cached at NOTE_ON. */
+    {
+        const int16_t *low_table, *high_table;
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on(&e, 231u, 40u, 110u, 0u, ORCH_FAMILY_STRINGS));
+        low_table = e.voices[0].wave_table;
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on(&e, 232u, 84u, 110u, 0u, ORCH_FAMILY_STRINGS));
+        high_table = e.voices[0].wave_table;
+        assert(low_table != 0 && high_table != 0 && low_table != high_table);
+    }
+
+    /* Woodwind extreme-register spectra are also cached outside the sample loop. */
+    {
+        const int16_t *low_table, *high_table;
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_WIND_PROFILE_FLUTE;
+        assert(orch_engine_note_on(&e, 233u, 40u, 110u, 0u, ORCH_FAMILY_WOODWINDS));
+        low_table = e.voices[0].wave_table;
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_WIND_PROFILE_FLUTE;
+        assert(orch_engine_note_on(&e, 234u, 96u, 110u, 0u, ORCH_FAMILY_WOODWINDS));
+        high_table = e.voices[0].wave_table;
+        assert(low_table != 0 && high_table != 0 && low_table != high_table);
+    }
+
     /* Bowed and plucked excitation paths must not produce identical buffers. */
     {
         static int16_t bowed[512], plucked[512];
