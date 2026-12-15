@@ -45,6 +45,15 @@ int main(void)
     assert(config.lane_low[0] == 28u && config.lane_high[0] == 60u);
     assert(config.lane_role[0] == ORCH_ROLE_LOW_FOUNDATION);
 
+    p = orch_preset_get(ORCH_PRESET_FLUTE);
+    assert(p && p->model_profile == ORCH_WIND_PROFILE_FLUTE);
+    p = orch_preset_get(ORCH_PRESET_OBOE);
+    assert(p && p->model_profile == ORCH_WIND_PROFILE_OBOE);
+    p = orch_preset_get(ORCH_PRESET_TRUMPET);
+    assert(p && p->model_profile == ORCH_BRASS_PROFILE_TRUMPET);
+    p = orch_preset_get(ORCH_PRESET_TIMPANI);
+    assert(p && p->model_profile == ORCH_PERCUSSION_PROFILE_TIMPANI);
+
     {
         orch_event_t event = {0};
         event.type = ORCH_EVENT_NOTE_ON;
