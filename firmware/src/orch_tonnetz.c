@@ -2,6 +2,29 @@
 #include "orch_tonnetz.h"
 #include <string.h>
 
+static uint16_t role_cost(orch_part_role_t role,uint8_t pc,uint8_t root,uint8_t third,uint8_t fifth)
+{
+ if(pc==root) {
+  if(role==ORCH_ROLE_LOW_FOUNDATION) return 0u;
+  if(role==ORCH_ROLE_COUNTERLINE || role==ORCH_ROLE_INNER_HARMONY ||
+     role==ORCH_ROLE_UPPER_MELODY || role==ORCH_ROLE_BREATHING_LINE) return 4u;
+  if(role==ORCH_ROLE_BRASS_SUPPORT) return 2u;
+  return 0u;
+ }
+ if(pc==third) {
+  if(role==ORCH_ROLE_INNER_HARMONY || role==ORCH_ROLE_UPPER_MELODY ||
+     role==ORCH_ROLE_BREATHING_LINE) return 0u;
+  if(role==ORCH_ROLE_COUNTERLINE || role==ORCH_ROLE_BRASS_SUPPORT) return 2u;
+  return 5u;
+ }
+ if(pc==fifth) {
+  if(role==ORCH_ROLE_COUNTERLINE || role==ORCH_ROLE_BRASS_SUPPORT ||
+     role==ORCH_ROLE_UPPER_MELODY) return 0u;
+  if(role==ORCH_ROLE_INNER_HARMONY || role==ORCH_ROLE_BREATHING_LINE) return 1u;
+  return 3u;
+ }
+ return 8u;
+}
 static void transform(uint8_t *root, uint8_t *minor, uint8_t op)
 {
  uint8_t r=*root, m=*minor;
@@ -23,9 +46,10 @@ void orch_tonnetz_config_init(orch_tonnetz_config_t *c)
   static const uint8_t low[4]={28u,36u,48u,55u};
   static const uint8_t high[4]={55u,67u,76u,88u};
   static const uint8_t center[4]={43u,52u,60u,69u};
+  static const orch_part_role_t role[4]={ORCH_ROLE_LOW_FOUNDATION,ORCH_ROLE_COUNTERLINE,ORCH_ROLE_INNER_HARMONY,ORCH_ROLE_UPPER_MELODY};
   for(i=0u;i<ORCH_TONNETZ_LANES;i++) {
    c->lane_low[i]=low[i]; c->lane_high[i]=high[i];
-   c->lane_center[i]=center[i];
+   c->lane_center[i]=center[i]; c->lane_role[i]=role[i];
   }
  }
  for(i=0u;i<ORCH_TONNETZ_MAX_STEPS;i++) {
@@ -40,6 +64,11 @@ int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *c,uint8_t lane,
     center<low || center>high || high>127u) return 0;
  c->lane_low[lane]=low; c->lane_high[lane]=high; c->lane_center[lane]=center;
  return 1;
+}
+int orch_tonnetz_set_lane_role(orch_tonnetz_config_t *c,uint8_t lane,orch_part_role_t role)
+{
+ if(!c || lane>=ORCH_TONNETZ_LANES || (unsigned)role>(unsigned)ORCH_ROLE_PERCUSSIVE_ACCENT) return 0;
+ c->lane_role[lane]=role; return 1;
 }
 void orch_tonnetz_init(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c)
 {
@@ -84,6 +113,7 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
     if(!chord_tone) continue;
     target=s->has_voicing?s->previous_pitch[lane]:c->lane_center[lane];
     cost=(uint16_t)((k>target)?(k-target):(target-k));
+    cost=(uint16_t)(cost+role_cost(c->lane_role[lane],(uint8_t)(k%12u),pc[0],pc[1],pc[2]));
     /* Favor compact spacing without forcing octave-doubled root positions. */
     if(lane && (uint16_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
     if(!found || cost<best_cost) { best=(uint8_t)k; best_cost=cost; found=1u; }
