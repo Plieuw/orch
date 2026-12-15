@@ -14,7 +14,7 @@ The portable C prototype currently has:
 - 128-entry fixed timestamp min-heap with absolute target-frame scheduling and note-ownership metadata.
 - Deterministic P/L/R/HOLD Tonnetz transforms and four bounded register lanes.
 - Opt-in ARP articulation/ornament planning, with zero ornament probability/density by default.
-- Host tests for engine, event queue, Tonnetz, ARP, sequence integration and sanitizers.
+- Per-part CC2 excitation and CC11 expression controls with section gain; neutral defaults preserve the previous balance.\n- Host tests for engine, event queue, Tonnetz, ARP, sequence integration, performance controls and sanitizers.
 
 The separate [HAWK CHUA integration branch](https://github.com/Plieuw/hawk-chua/tree/orch/first-engine) carries the current FM1 platform/firmware integration. It is not the ORCH product repository and its build artifacts must not be confused with a standalone ORCH release.
 
