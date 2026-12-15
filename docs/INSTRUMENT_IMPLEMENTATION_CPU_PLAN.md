@@ -27,6 +27,8 @@ Do not build 30 independent synths. Build one bounded voice renderer with four f
 
 A virtual player is a musical identity and controller state, not automatically a continuously-running DSP instance. Only active notes consume per-note audio work. Shared section resources are calculated once per section, not once per player.
 
+The current player layer now also supplies deterministic orchestral seating: four player identities within a part receive small fixed pan offsets around the part's seating position. The offsets are applied at NOTE_ON and recalculated if the part pan changes. This creates a wider, player-resolved section image using the existing pan law; it adds no chorus, delay, pitch shifting, LFO, extra oscillator or other FX. It does not duplicate notes or create additional audio voices. The actual active-note limit remains the engine's 16 render slots.
+
 The current triangle/saw/pulse blend is a temporary test renderer. Remove it from the production path; adding more waveform blends is not an acceptable substitute for instrument models.
 
 ## 2. CPU-first architecture
