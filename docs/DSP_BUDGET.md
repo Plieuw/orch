@@ -127,3 +127,15 @@ Reuse the firmware's existing block-ramped gain/mix approach for master gain, CC
 When the measured budget is exceeded, shed in this order: optional ornaments, player micro-variation, optional transient/noise detail, secondary resonators, optional modulation FX. Never shed source notes, note-offs, event ordering, pitch correctness, dry signal or reverb stability.
 
 No new numeric CPU allowance is assigned to these parameters until profiling measures the actual worst-case cost on the FM1 target. The existing 64 KiB reverb reserve remains protected.
+
+## Profile-aware envelope cost and ownership
+
+The first HAWK CHUA ORCH engine now uses per-instrument envelope defaults and per-part overrides (see `Plieuw/hawk-chua/docs/ORCH_ENVELOPES.md`).
+
+- Sustained strings, winds, brass and organ use attack / optional hold / decay / sustain / release.
+- Plucked and struck instruments use a one-shot attack/decay contour; a note-off may damp the remaining tail.
+- Each voice snapshots the selected part envelope on note-on. CC2 remains excitation and CC11 remains expression; neither is folded into ADSR.
+- Times are converted from milliseconds to 44.1 kHz frame counts at note-on. Fixed-point ramp increments are calculated outside the sample loop.
+- Per-sample envelope cost is bounded integer ramp arithmetic and stage transitions. No floating point, division, allocation, locks or lookup by instrument name.
+- User overrides are per part and resettable to the instrument profile. A profile change updates the baseline only when no override is active.
+- FM1 UI/preset persistence and target timing/CPU validation remain open. No target load claim is made before hardware profiling.
