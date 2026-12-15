@@ -73,6 +73,13 @@ void orch_sequence_set_arp_enabled(uint8_t enabled)
         if(!sequence_config.arp.ornament_density) sequence_config.arp.ornament_density=64u;
     } else sequence_config.arp.enabled_mask=0u;
 }
+void orch_sequence_set_part_family(uint8_t part,uint8_t family)
+{
+    uint8_t i;
+    if(family>ORCH_ARP_FAMILY_PERCUSSION) return;
+    for(i=0u;i<ORCH_TONNETZ_LANES;i++)
+        if(sequence_config.tonnetz.part[i]==part) sequence_config.family[i]=family;
+}
 uint8_t orch_sequence_get_step_ticks(void)
 {
     return sequence_config.step_ticks?sequence_config.step_ticks:6u;
