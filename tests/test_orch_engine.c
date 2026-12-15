@@ -70,7 +70,7 @@ int main(void)
     assert(e.voices[1].stage == ORCH_ENV_RELEASE);
     assert(e.voices[2].stage != ORCH_ENV_RELEASE);
 
-    /* Fill all slots, then verify deterministic bounded voice stealing. */
+    /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
         assert(orch_engine_note_on(&e, (uint32_t)(100u + i),
@@ -78,9 +78,12 @@ int main(void)
                                    (uint8_t)(i % ORCH_MAX_PARTS),
                                    ORCH_FAMILY_STRINGS));
     assert(orch_engine_active_voices(&e) == ORCH_MAX_VOICES);
-    assert(orch_engine_note_on(&e, 999u, 72u, 100u, 0u, ORCH_FAMILY_BRASS));
-    assert(e.voice_steals == 1u);
+    assert(!orch_engine_note_on(&e, 999u, 72u, 100u, 0u, ORCH_FAMILY_BRASS));
+    assert(e.voice_steals == 0u);
+    assert(e.rejected_notes == 1u);
     assert(orch_engine_active_voices(&e) == ORCH_MAX_VOICES);
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        assert(e.voices[i].note_id == (uint32_t)(100u + i));
 
     orch_engine_all_notes_off(&e, ORCH_MAX_PARTS);
     orch_engine_render(&e, audio, 12000u);
