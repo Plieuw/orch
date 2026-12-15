@@ -70,3 +70,5 @@ FM1 platform audio output
 ## Status
 
 Early architecture and portable engine prototype stage. No claim of working FM1 firmware, measured polyphony or validated FM1 performance is made yet.
+
+- [Event scheduler and note lifecycle](docs/EVENT_SCHEDULER.md)
