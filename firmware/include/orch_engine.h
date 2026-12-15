@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 #include "orch_reverb.h"
+#include "orch_event.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -45,11 +46,16 @@ typedef struct {
     uint32_t age;
     uint32_t env_level;
     uint32_t env_step;
+    uint32_t decay_step;
+    uint32_t release_step;
+    uint16_t excitation;
+    uint16_t excitation_decay;
     uint16_t pitch;
     uint8_t velocity;
     uint8_t part;
     uint8_t player; /* virtual orchestra player; 0xff = unassigned */
     uint8_t family;
+    uint8_t articulation;
     uint8_t pan;       /* 0 = left, 64 = centre, 127 = right */
     uint8_t expression;/* CC11, 0..127 */
     uint8_t breath;    /* CC2, 0..127 */
@@ -83,6 +89,11 @@ int orch_engine_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
 int orch_engine_note_on_player(orch_engine_t *engine, uint32_t note_id,
                                uint8_t pitch, uint8_t velocity, uint8_t part,
                                uint8_t player, orch_family_t family);
+int orch_engine_note_on_articulated(orch_engine_t *engine, uint32_t note_id,
+                                    uint8_t pitch, uint8_t velocity,
+                                    uint8_t part, uint8_t player,
+                                    orch_family_t family,
+                                    orch_articulation_t articulation);
 void orch_engine_note_off(orch_engine_t *engine, uint32_t note_id);
 void orch_engine_control_change(orch_engine_t *engine, uint8_t part,
                                 uint8_t controller, uint8_t value);
