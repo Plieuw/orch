@@ -38,11 +38,7 @@ jobs:
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_arp_pattern.c tests/test_orch_arp_pattern.c -o test_orch_arp_pattern
           ./test_orch_arp_pattern
-      - name: Build and run instrument preset tests
-        run: |
-          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_instrument_preset.c firmware/src/orch_tonnetz.c tests/test_orch_instrument_preset.c -o test_orch_instrument_preset
-          ./test_orch_instrument_preset
-      - name: Build and run preset articulation tests
+      - name: Build and run preset role, register and articulation tests
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_instrument_preset.c firmware/src/orch_tonnetz.c tests/test_orch_instrument_preset.c -o test_orch_instrument_preset
           ./test_orch_instrument_preset
