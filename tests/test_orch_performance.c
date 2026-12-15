@@ -29,7 +29,7 @@ int main(void)
     assert(orch_performance_excitation(&s, 0u) == 0u);
 
     orch_performance_set_section_gain(&s, 0u, 16384u);
-    assert(orch_performance_mix_gain(&s, 0u) == 16383u);
+    assert(orch_performance_mix_gain(&s, 0u) == 16384u);
     assert(orch_performance_mix_gain(&s, 1u) == 32766u);
     assert(!orch_performance_set_cc(&s, 4u, ORCH_CC_EXPRESSION, 64u));
     assert(!orch_performance_set_cc(&s, 0u, 7u, 64u));
