@@ -84,6 +84,55 @@ void orch_reverb_set_config(orch_reverb_t *r, const orch_reverb_config_t *c)
     }
 }
 
+void orch_reverb_get_config(const orch_reverb_t *r, orch_reverb_config_t *c)
+{
+    uint8_t i;
+    if (!r || !c) return;
+    c->room = r->room;
+    c->decay = r->decay;
+    c->damping = r->damping;
+    c->wet = r->wet;
+    for (i = 0u; i < ORCH_REVERB_SECTIONS; ++i) c->send[i] = r->send[i];
+}
+
+void orch_reverb_set_parameter(orch_reverb_t *r,
+                               orch_reverb_param_t p, uint8_t value)
+{
+    orch_reverb_config_t c;
+    if (!r) return;
+    if (value > 127u) value = 127u;
+    orch_reverb_get_config(r, &c);
+    switch (p) {
+    case ORCH_REVERB_PARAM_ROOM: c.room = value; break;
+    case ORCH_REVERB_PARAM_DECAY: c.decay = value; break;
+    case ORCH_REVERB_PARAM_DAMPING: c.damping = value; break;
+    case ORCH_REVERB_PARAM_WET: c.wet = value; break;
+    case ORCH_REVERB_PARAM_SEND_BASS: c.send[0] = value; break;
+    case ORCH_REVERB_PARAM_SEND_CELLO: c.send[1] = value; break;
+    case ORCH_REVERB_PARAM_SEND_VIOLA: c.send[2] = value; break;
+    case ORCH_REVERB_PARAM_SEND_VIOLIN: c.send[3] = value; break;
+    default: return;
+    }
+    orch_reverb_set_config(r, &c);
+}
+
+uint8_t orch_reverb_get_parameter(const orch_reverb_t *r,
+                                  orch_reverb_param_t p)
+{
+    if (!r) return 0u;
+    switch (p) {
+    case ORCH_REVERB_PARAM_ROOM: return r->room;
+    case ORCH_REVERB_PARAM_DECAY: return r->decay;
+    case ORCH_REVERB_PARAM_DAMPING: return r->damping;
+    case ORCH_REVERB_PARAM_WET: return r->wet;
+    case ORCH_REVERB_PARAM_SEND_BASS: return r->send[0];
+    case ORCH_REVERB_PARAM_SEND_CELLO: return r->send[1];
+    case ORCH_REVERB_PARAM_SEND_VIOLA: return r->send[2];
+    case ORCH_REVERB_PARAM_SEND_VIOLIN: return r->send[3];
+    default: return 0u;
+    }
+}
+
 void orch_reverb_init(orch_reverb_t *r, const orch_reverb_config_t *c)
 {
     orch_reverb_config_t defaults;
