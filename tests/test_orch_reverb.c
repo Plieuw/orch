@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "orch_reverb.h"
+#include "orch_engine.h"
 
 static uint32_t abs_sum(const int16_t *x, uint32_t n)
 {
@@ -42,6 +43,22 @@ int main(void)
     assert(abs_sum(left, 6000u) > 0u);
     assert(abs_sum(right, 6000u) > 0u);
     assert(peak <= 32767u);
+
+    /* Engine integration: parts 0-1 feed the bass section bus. */
+    {
+        orch_engine_t engine;
+        orch_reverb_config_t integrated_cfg;
+        static int16_t integrated_audio[12000u * 2u];
+        orch_engine_init(&engine);
+        orch_reverb_config_init(&integrated_cfg);
+        integrated_cfg.wet = 48u;
+        integrated_cfg.send[0] = 90u;
+        orch_reverb_init(&r, &integrated_cfg);
+        assert(orch_engine_note_on(&engine, 77u, 48u, 112u, 0u,
+                                   ORCH_FAMILY_STRINGS));
+        orch_engine_render_reverb(&engine, &r, integrated_audio, 12000u);
+        assert(abs_sum(integrated_audio, 24000u) > 0u);
+    }
 
     /* Zero wet is a deterministic mute; clear removes the stored tail. */
     c.wet = 0u;
