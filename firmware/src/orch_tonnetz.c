@@ -126,7 +126,10 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
     uint8_t i,n=0u,pcs[3],count,active=0u;
     int pitch[4],movement=0,moved=0;
     const orch_tonnetz_step_t *st;
+    uint8_t required=0u;
     if(!s||!c||!out||!capacity||!c->step_count) return 0u;
+    for(i=0u;i<ORCH_TONNETZ_LANES;i++) if(c->lane_mask&(1u<<i)) required++;
+    if(capacity<required) return 0u;
     count=c->step_count>ORCH_TONNETZ_STEPS?ORCH_TONNETZ_STEPS:c->step_count;
     st=&c->steps[s->step_index%count];
     apply_transform(s,st->transform);
