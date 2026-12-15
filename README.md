@@ -18,21 +18,22 @@ The user is the composer and conductor. ORCH provides intelligent virtual player
 ```text
 Human input / MIDI
        |
-Composition tools (Tonnetz, user sequence, harmony)
+Tonnetz composition sequencer (harmonic path + voice-leading)
        |
-Orchestration & part assignment
+Orchestration / part assignment
        |
-Conductor (tempo map, phrase cues, dynamics, cohesion)
+Conductor + player performance models
        |
-Player performance models
+ARP articulation / ornament scheduler
        |
-Articulation / ornament event scheduler
+Shared event scheduler and voice allocator
        |
-Voice allocator and instrument DSP
-       |
-Shared mix / effects / audio output
+Instrument-family DSP -> shared stereo reverb -> output
 ```
 
+ARP is not a second conventional note sequencer in ORCH mode. It interprets Tonnetz note intents as optional instrument-appropriate articulations and ornaments. The existing HAWK CHUA ARP/KARMA behavior remains the compatibility path outside ORCH mode.
+
+See [Tonnetz + ARP concept](docs/TONNETZ_ARP_CONCEPT.md) and [event model](docs/EVENT_MODEL.md).
 ## Initial milestones
 
 - [ ] M0 — Hardware and firmware baseline: identify chipset, audio callback, sample rate, block size, memory and current voice limits.
@@ -50,6 +51,8 @@ Shared mix / effects / audio output
 - [Canonical event contract](firmware/include/orch_event.h) and [queue implementation](firmware/src/orch_event.c) — used by the standalone renderer; FM1 platform integration remains pending.
 - [Host regression tests](tests/test_orch_engine.c) and [event queue tests](tests/test_orch_event.c)
 - [Event model design](docs/EVENT_MODEL.md) and [milestone test plan](docs/TEST_PLAN.md)
+- [Tonnetz sequencer + ARP articulation concept](docs/TONNETZ_ARP_CONCEPT.md)
+- [Tonnetz / ARP implementation notes](docs/ARP_SEQ_PERFORMANCE.md)
 
 ## Documentation
 
