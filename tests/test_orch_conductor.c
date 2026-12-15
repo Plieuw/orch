@@ -32,7 +32,8 @@ int main(void)
 
     config.section_expression[1] = 73u;
     orch_conductor_update(&state, &config, 8u * 96u, &cue);
-    assert(cue.expression[1] == 73u && cue.expression[0] == 127u);
+    assert(cue.expression[1] == (uint8_t)((73u * cue.dynamics) / 127u));
+    assert(cue.expression[0] == cue.dynamics);
 
     event.type = ORCH_EVENT_NOTE_ON;
     event.pitch = 64u;
@@ -40,7 +41,7 @@ int main(void)
     event.target_frame = 12345u;
     event.note_id = 77u;
     orch_conductor_apply_event(&cue, &event);
-    assert(event.velocity <= 127u);
+    assert(event.velocity == 100u);
     assert(event.pitch == 64u && event.target_frame == 12345u);
     assert(event.note_id == 77u);
 
