@@ -36,7 +36,10 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  orch_event_t *out,uint8_t capacity)
 {
  uint8_t i,n=0u,step,root,minor,vel,gate;
- uint8_t intervals[4], pitches[4];
+ uint8_t intervals[3], pitches[4];
+ static const uint8_t low[4]={40u,48u,55u,62u};
+ static const uint8_t high[4]={55u,67u,74u,84u};
+ static const uint8_t center[4]={48u,57u,65u,74u};
  uint32_t duration_frames,duration_ticks;
  if(!s||!c||!out||!c->step_count||!step_frames||!step_ticks) return 0u;
  step=(uint8_t)(s->step_index%c->step_count);
@@ -45,8 +48,35 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  s->root_pc=root; s->minor=minor; s->step_index++;
  s->transition_count=(uint8_t)(s->transition_count+1u);
  s->metric_motion=(uint8_t)(s->transition_count*36u);
- intervals[0]=0u; intervals[1]=minor?3u:4u; intervals[2]=7u; intervals[3]=12u;
- for(i=0u;i<4u;i++) pitches[i]=(uint8_t)(60u+root+intervals[i]);
+ intervals[0]=0u; intervals[1]=minor?3u:4u; intervals[2]=7u;
+ /* Greedy constrained voice-leading: common tones stay close, lanes never cross. */
+ {
+  uint8_t lane, previous=0u;
+  for(lane=0u;lane<ORCH_TONNETZ_LANES;lane++) {
+   uint8_t pc[3], k, best=0u, found=0u;
+   uint16_t best_cost=0xffffu;
+   for(k=0u;k<3u;k++) pc[k]=(uint8_t)((root+intervals[k])%12u);
+   for(k=low[lane];k<=high[lane];k++) {
+    uint8_t j, chord_tone=0u;
+    uint16_t cost, target;
+    if(lane && k<=(uint8_t)(previous+2u)) continue;
+    for(j=0u;j<3u;j++) if((k%12u)==pc[j]) chord_tone=1u;
+    if(!chord_tone) continue;
+    target=s->has_voicing?s->previous_pitch[lane]:center[lane];
+    cost=(uint16_t)((k>target)?(k-target):(target-k));
+    /* Favor compact spacing without forcing octave-doubled root positions. */
+    if(lane && (uint8_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
+    if(!found || cost<best_cost) { best=k; best_cost=cost; found=1u; }
+   }
+   if(!found) {
+    /* Safe fallback remains in range and ordered for every supported root. */
+    best=(uint8_t)(lane?previous+3u:center[lane]);
+   }
+   pitches[lane]=best; previous=best;
+   s->previous_pitch[lane]=best;
+  }
+  s->has_voicing=1u;
+ }
  vel=c->steps[step].velocity; gate=c->steps[step].gate;
  if(gate>100u) gate=100u;
  duration_frames=(step_frames*(uint32_t)gate)/100u;
