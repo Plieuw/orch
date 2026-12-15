@@ -24,6 +24,14 @@ typedef enum {
 } orch_family_t;
 
 typedef enum {
+    ORCH_STRING_PROFILE_VIOLIN = 0,
+    ORCH_STRING_PROFILE_VIOLA,
+    ORCH_STRING_PROFILE_CELLO,
+    ORCH_STRING_PROFILE_CONTRABASS,
+    ORCH_STRING_PROFILE_COUNT
+} orch_string_profile_t;
+
+typedef enum {
     ORCH_ENV_OFF = 0,
     ORCH_ENV_ATTACK,
     ORCH_ENV_DECAY,
@@ -56,6 +64,7 @@ typedef struct {
     uint8_t part;
     uint8_t player; /* virtual orchestra player; 0xff = unassigned */
     uint8_t family;
+    uint8_t model_profile;
     uint8_t articulation;
     uint8_t pan;       /* 0 = left, 64 = centre, 127 = right */
     uint8_t expression;/* CC11, 0..127 */
@@ -69,6 +78,7 @@ typedef struct {
     orch_adsr_t adsr[ORCH_FAMILY_COUNT];
     orch_adsr_t part_adsr[ORCH_MAX_PARTS];
     uint8_t part_family[ORCH_MAX_PARTS];
+    uint8_t part_model_profile[ORCH_MAX_PARTS];
     uint8_t part_expression[ORCH_MAX_PARTS];
     uint8_t part_breath[ORCH_MAX_PARTS];
     uint8_t part_pan[ORCH_MAX_PARTS];
