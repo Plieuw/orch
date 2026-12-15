@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "orch_performance.h"
+#include "orch_scheduler.h"
+#include <string.h>
 
 int main(void)
 {
@@ -55,6 +57,51 @@ int main(void)
     event.part = ORCH_MAX_PARTS;
     assert(!orch_performance_prepare_event(&performance, &cue, &event));
 
-    puts("ORCH performance adapter: conductor to part CC11 and event dynamics: ok");
+    /* Four virtual players provide bounded divisi capacity for part zero. */
+    {
+        orch_scheduler_t scheduler;
+        orch_event_t notes[5];
+        uint8_t k;
+        orch_engine_init(&engine);
+        orch_performance_init(&performance);
+        orch_scheduler_init(&scheduler);
+        assert(orch_performance_set_part_players(&performance, 0u, 0u, 4u));
+        assert(!orch_performance_set_part_players(&performance, 1u, 0u, 4u));
+        memset(notes, 0, sizeof(notes));
+        for (k = 0u; k < 5u; ++k) {
+            notes[k].type = ORCH_EVENT_NOTE_ON;
+            notes[k].part = 0u;
+            notes[k].pitch = (uint8_t)(60u + k);
+            notes[k].velocity = 100u;
+            notes[k].note_id = (uint32_t)(200u + k);
+            notes[k].target_frame = 10u;
+        }
+        assert(orch_scheduler_enqueue(&scheduler, notes, 4u));
+        assert(orch_scheduler_dispatch_performance(&scheduler, &engine,
+                                                    &performance, 10u, 8u) == 4u);
+        assert(orch_engine_active_voices(&engine) == 4u);
+        for (k = 0u; k < 4u; ++k)
+            assert(engine.voices[k].player == k);
+        assert(orch_scheduler_enqueue(&scheduler, &notes[4], 1u));
+        assert(orch_scheduler_dispatch_performance(&scheduler, &engine,
+                                                    &performance, 10u, 8u) == 1u);
+        assert(performance.rejected_player_events == 1u);
+        {
+            orch_event_t release = notes[0];
+            orch_event_t next = notes[4];
+            release.type = ORCH_EVENT_NOTE_OFF;
+            release.target_frame = 20u;
+            next.note_id = 300u;
+            next.pitch = 72u;
+            next.target_frame = 21u;
+            assert(orch_scheduler_enqueue(&scheduler, &release, 1u));
+            assert(orch_scheduler_enqueue(&scheduler, &next, 1u));
+            assert(orch_scheduler_dispatch_performance(&scheduler, &engine,
+                                                        &performance, 21u, 8u) == 2u);
+            assert(engine.voices[4].player == 0u);
+        }
+    }
+
+    puts("ORCH performance adapter: conductor, section routing and four-player divisi allocation: ok");
     return 0;
 }
