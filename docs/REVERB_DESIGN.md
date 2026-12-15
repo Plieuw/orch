@@ -125,6 +125,14 @@ Its delay storage is declared as 27,913 16-bit samples (55,826 bytes, approximat
 
 Use this implementation as a design and profiling reference, not as permission to copy code without checking its GPL-3.0-only WITH GPL-3.0-linking-exception terms and ORCH's licensing.
 
+## External implementation review
+
+A comparison of additional GitHub implementations is documented in [REVERB_SOURCE_REVIEW.md](REVERB_SOURCE_REVIEW.md).
+
+Current preferred prototype: adapt the MIT-licensed Mutable Instruments Clouds Griesinger/Dattorro topology (four input diffusers and two feedback branches) into ORCH's own fixed-buffer code. Keep the existing FM1 Hawk Chua FDN as the platform-native A/B benchmark. Do not copy the full Progenitor2 implementation from sndfilter: its declared 32,768-float noise buffer alone is 128 KiB. Rust and ESP-ADF implementations are design references, not direct dependencies for the current firmware target.
+
+The 64 KiB reverb reservation remains the planning ceiling. The Clouds delay topology uses about 32 KiB at its original 32 kHz timing; direct timing scaling to 44.1 kHz implies about 45 KiB of 16-bit delay words before pre-delay. This estimate must be checked against the actual ORCH linker map and target build.
+
 ## Current decision
 
 The shared reverb subsystem is part of the target architecture from the beginning. Its exact implementation and numerical budget remain open until the real FM1 target and audio engine are verified.
