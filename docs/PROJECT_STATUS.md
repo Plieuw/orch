@@ -31,7 +31,7 @@ The ORCH repository contains a portable C prototype and host tests. It is not, b
 
 | Area | Current implementation | Boundary |
 |---|---|---|
-| Audio prototype | Fixed-storage renderer; 8 voice slots; shared phase/sine-table renderer; up to four additive partials; optional deterministic transient noise | Timbral sketches, not finished acoustic models |
+| Audio prototype | Fixed-storage renderer; 8 voice slots; shared phase/sine-table renderer; up to four additive partials; optional deterministic transient noise | Timbral sketches, not finished acoustic models |\n| Performance controls | Fixed per-part state for CC2 excitation, CC11 expression and section gain; neutral defaults preserve prior balance; CC2 shapes harmonic/transient excitation while CC11 scales post-envelope level | No conductor timing compensation, phrase curves, vibrato or autonomous humanization yet |
 | Instrument profiles | 38 data-driven profiles across strings, winds, brass, plucked/keyboard and percussion | Approximate registers and simplified spectra; not samples or full physical models |
 | Event queue | Fixed-capacity 128-entry timestamp min-heap; absolute target frames; stable same-frame order; wrap-safe frame comparison | Producers are serialized; not a cross-core lock-free queue |
 | Event ownership | Source/event/note/parent IDs and explicit duration metadata; legacy note adapters | End-to-end firmware ingress still needs validation |
