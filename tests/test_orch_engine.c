@@ -81,6 +81,12 @@ int main(void)
     orch_engine_render(&e, audio, 256u);
     assert(e.voices[0].excitation < 32767u);
 
+    /* Distinct string profiles are copied into each active voice. */
+    orch_engine_init(&e);
+    e.part_model_profile[0] = ORCH_STRING_PROFILE_CELLO;
+    assert(orch_engine_note_on(&e, 23u, 48u, 110u, 0u, ORCH_FAMILY_STRINGS));
+    assert(e.voices[0].model_profile == ORCH_STRING_PROFILE_CELLO);
+
     /* Bowed and plucked excitation paths must not produce identical buffers. */
     {
         static int16_t bowed[512], plucked[512];
