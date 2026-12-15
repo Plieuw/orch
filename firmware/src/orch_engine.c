@@ -1,0 +1,427 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "orch_engine.h"
+#include <stddef.h>
+#include <string.h>
+
+static const uint32_t s_note_inc[128] = {
+    796254u, /* 0 */
+    843601u, /* 1 */
+    893765u, /* 2 */
+    946911u, /* 3 */
+    1003217u, /* 4 */
+    1062871u, /* 5 */
+    1126073u, /* 6 */
+    1193033u, /* 7 */
+    1263974u, /* 8 */
+    1339134u, /* 9 */
+    1418763u, /* 10 */
+    1503127u, /* 11 */
+    1592507u, /* 12 */
+    1687203u, /* 13 */
+    1787529u, /* 14 */
+    1893821u, /* 15 */
+    2006434u, /* 16 */
+    2125742u, /* 17 */
+    2252146u, /* 18 */
+    2386065u, /* 19 */
+    2527948u, /* 20 */
+    2678268u, /* 21 */
+    2837526u, /* 22 */
+    3006254u, /* 23 */
+    3185015u, /* 24 */
+    3374406u, /* 25 */
+    3575058u, /* 26 */
+    3787642u, /* 27 */
+    4012867u, /* 28 */
+    4251485u, /* 29 */
+    4504291u, /* 30 */
+    4772130u, /* 31 */
+    5055896u, /* 32 */
+    5356535u, /* 33 */
+    5675051u, /* 34 */
+    6012507u, /* 35 */
+    6370030u, /* 36 */
+    6748811u, /* 37 */
+    7150117u, /* 38 */
+    7575285u, /* 39 */
+    8025735u, /* 40 */
+    8502970u, /* 41 */
+    9008582u, /* 42 */
+    9544261u, /* 43 */
+    10111792u, /* 44 */
+    10713070u, /* 45 */
+    11350103u, /* 46 */
+    12025015u, /* 47 */
+    12740059u, /* 48 */
+    13497623u, /* 49 */
+    14300233u, /* 50 */
+    15150569u, /* 51 */
+    16051469u, /* 52 */
+    17005939u, /* 53 */
+    18017165u, /* 54 */
+    19088521u, /* 55 */
+    20223584u, /* 56 */
+    21426141u, /* 57 */
+    22700205u, /* 58 */
+    24050030u, /* 59 */
+    25480119u, /* 60 */
+    26995246u, /* 61 */
+    28600467u, /* 62 */
+    30301139u, /* 63 */
+    32102938u, /* 64 */
+    34011878u, /* 65 */
+    36034330u, /* 66 */
+    38177043u, /* 67 */
+    40447168u, /* 68 */
+    42852281u, /* 69 */
+    45400411u, /* 70 */
+    48100060u, /* 71 */
+    50960238u, /* 72 */
+    53990491u, /* 73 */
+    57200933u, /* 74 */
+    60602278u, /* 75 */
+    64205876u, /* 76 */
+    68023757u, /* 77 */
+    72068660u, /* 78 */
+    76354085u, /* 79 */
+    80894335u, /* 80 */
+    85704563u, /* 81 */
+    90800821u, /* 82 */
+    96200119u, /* 83 */
+    101920476u, /* 84 */
+    107980983u, /* 85 */
+    114401866u, /* 86 */
+    121204555u, /* 87 */
+    128411753u, /* 88 */
+    136047513u, /* 89 */
+    144137319u, /* 90 */
+    152708170u, /* 91 */
+    161788671u, /* 92 */
+    171409126u, /* 93 */
+    181601643u, /* 94 */
+    192400238u, /* 95 */
+    203840952u, /* 96 */
+    215961966u, /* 97 */
+    228803732u, /* 98 */
+    242409110u, /* 99 */
+    256823506u, /* 100 */
+    272095026u, /* 101 */
+    288274639u, /* 102 */
+    305416341u, /* 103 */
+    323577341u, /* 104 */
+    342818251u, /* 105 */
+    363203285u, /* 106 */
+    384800477u, /* 107 */
+    407681904u, /* 108 */
+    431923931u, /* 109 */
+    457607465u, /* 110 */
+    484818220u, /* 111 */
+    513647012u, /* 112 */
+    544190053u, /* 113 */
+    576549277u, /* 114 */
+    610832681u, /* 115 */
+    647154683u, /* 116 */
+    685636503u, /* 117 */
+    726406571u, /* 118 */
+    769600953u, /* 119 */
+    815363807u, /* 120 */
+    863847862u, /* 121 */
+    915214929u, /* 122 */
+    969636441u, /* 123 */
+    1027294024u, /* 124 */
+    1088380105u, /* 125 */
+    1153098554u, /* 126 */
+    1221665363u /* 127 */
+};
+
+static uint32_t ms_samples(uint16_t ms)
+{
+    uint32_t n = ((uint32_t)ms * ORCH_SAMPLE_RATE) / 1000u;
+    return n ? n : 1u;
+}
+
+static int16_t sat16(int32_t x)
+{
+    if (x > 32767) return 32767;
+    if (x < -32768) return -32768;
+    return (int16_t)x;
+}
+
+static int32_t mul_q15(int32_t a, int32_t b)
+{
+    return (a * b) >> 15;
+}
+
+static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
+{
+    uint32_t n;
+    if (!v->active || v->stage == ORCH_ENV_RELEASE) return;
+    n = ms_samples(e->adsr[v->family].release_ms);
+    v->env_step = (v->env_level + n - 1u) / n;
+    if (!v->env_step) v->env_step = 1u;
+    v->stage = ORCH_ENV_RELEASE;
+}
+
+static void env_tick(orch_engine_t *e, orch_voice_t *v)
+{
+    const orch_adsr_t *a = &e->adsr[v->family];
+    uint32_t target;
+    if (v->stage == ORCH_ENV_ATTACK) {
+        v->env_level += v->env_step;
+        if (v->env_level >= 32767u) {
+            v->env_level = 32767u;
+            v->stage = ORCH_ENV_DECAY;
+            v->env_step = (32767u - ((uint32_t)a->sustain * 32767u / 127u) +
+                           ms_samples(a->decay_ms) - 1u) /
+                          ms_samples(a->decay_ms);
+            if (!v->env_step) v->env_step = 1u;
+        }
+    } else if (v->stage == ORCH_ENV_DECAY) {
+        target = (uint32_t)a->sustain * 32767u / 127u;
+        if (v->env_level <= target + v->env_step) {
+            v->env_level = target;
+            v->stage = ORCH_ENV_SUSTAIN;
+        } else {
+            v->env_level -= v->env_step;
+        }
+    } else if (v->stage == ORCH_ENV_RELEASE) {
+        if (v->env_level <= v->env_step) {
+            v->env_level = 0u;
+            v->stage = ORCH_ENV_OFF;
+            v->active = 0u;
+        } else {
+            v->env_level -= v->env_step;
+        }
+    }
+}
+
+static int16_t triangle(uint32_t phase)
+{
+    uint16_t p = (uint16_t)(phase >> 16);
+    int32_t x = (p < 32768u) ? ((int32_t)p * 2 - 32768) :
+                              (98303 - (int32_t)p * 2);
+    return (int16_t)x;
+}
+
+static int16_t saw(uint32_t phase)
+{
+    return (int16_t)(phase >> 16);
+}
+
+static uint32_t noise_next(uint32_t x)
+{
+    if (!x) x = 0x6d2b79f5u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return x;
+}
+
+static int16_t voice_sample(orch_voice_t *v)
+{
+    int32_t tri = triangle(v->phase);
+    int32_t sw = saw(v->phase);
+    int32_t pulse = (v->phase & 0x80000000u) ? 24575 : -24576;
+    int32_t n;
+    int32_t y;
+    v->noise = noise_next(v->noise);
+    n = (int16_t)(v->noise >> 16);
+    switch ((orch_family_t)v->family) {
+    case ORCH_FAMILY_STRINGS:
+        /* Bowed-string proxy: bright saw/triangle blend plus restrained bow noise. */
+        y = (tri * 3 + sw * 2) / 5 + (n >> 4);
+        break;
+    case ORCH_FAMILY_WOODWINDS:
+        /* Rounded reed/air proxy; CC2 controls the air component below. */
+        y = (tri * 3 + sw) / 4 + (n >> 5);
+        break;
+    case ORCH_FAMILY_BRASS:
+        /* Strong odd-harmonic edge; brightness is driven by breath pressure. */
+        y = (pulse * 2 + sw * 3) / 5;
+        break;
+    case ORCH_FAMILY_PERCUSSION:
+    default:
+        /* A short, noisy transient with a pitched body. */
+        y = (tri + n * 2) / 3;
+        break;
+    }
+    v->phase += v->phase_inc;
+    if (v->family == ORCH_FAMILY_WOODWINDS || v->family == ORCH_FAMILY_BRASS) {
+        int32_t air = (int32_t)v->breath * 256;
+        y = (y * (32767 - air / 2)) / 32767 + ((n * air) >> 16);
+    }
+    return sat16(y);
+}
+
+void orch_engine_init(orch_engine_t *e)
+{
+    uint8_t i;
+    if (!e) return;
+    memset(e, 0, sizeof(*e));
+    e->adsr[ORCH_FAMILY_STRINGS].attack_ms = 35u;
+    e->adsr[ORCH_FAMILY_STRINGS].decay_ms = 180u;
+    e->adsr[ORCH_FAMILY_STRINGS].sustain = 105u;
+    e->adsr[ORCH_FAMILY_STRINGS].release_ms = 260u;
+    e->adsr[ORCH_FAMILY_WOODWINDS].attack_ms = 12u;
+    e->adsr[ORCH_FAMILY_WOODWINDS].decay_ms = 90u;
+    e->adsr[ORCH_FAMILY_WOODWINDS].sustain = 112u;
+    e->adsr[ORCH_FAMILY_WOODWINDS].release_ms = 140u;
+    e->adsr[ORCH_FAMILY_BRASS].attack_ms = 24u;
+    e->adsr[ORCH_FAMILY_BRASS].decay_ms = 120u;
+    e->adsr[ORCH_FAMILY_BRASS].sustain = 118u;
+    e->adsr[ORCH_FAMILY_BRASS].release_ms = 190u;
+    e->adsr[ORCH_FAMILY_PERCUSSION].attack_ms = 1u;
+    e->adsr[ORCH_FAMILY_PERCUSSION].decay_ms = 220u;
+    e->adsr[ORCH_FAMILY_PERCUSSION].sustain = 0u;
+    e->adsr[ORCH_FAMILY_PERCUSSION].release_ms = 35u;
+    for (i = 0u; i < ORCH_MAX_PARTS; ++i) {
+        e->part_expression[i] = 127u;
+        e->part_breath[i] = 96u;
+        e->part_pan[i] = (uint8_t)(16u + (i * 95u) / (ORCH_MAX_PARTS - 1u));
+    }
+}
+
+void orch_engine_set_adsr(orch_engine_t *e, orch_family_t family,
+                          const orch_adsr_t *adsr)
+{
+    if (!e || !adsr || family >= ORCH_FAMILY_COUNT) return;
+    e->adsr[family] = *adsr;
+    if (!e->adsr[family].attack_ms) e->adsr[family].attack_ms = 1u;
+    if (!e->adsr[family].decay_ms) e->adsr[family].decay_ms = 1u;
+    if (!e->adsr[family].release_ms) e->adsr[family].release_ms = 1u;
+}
+
+void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
+{
+    uint8_t i;
+    if (!e || part >= ORCH_MAX_PARTS) return;
+    e->part_pan[part] = pan > 127u ? 127u : pan;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        if (e->voices[i].active && e->voices[i].part == part)
+            e->voices[i].pan = e->part_pan[part];
+}
+
+int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
+                        uint8_t velocity, uint8_t part, orch_family_t family)
+{
+    uint8_t i, slot = ORCH_MAX_VOICES;
+    uint32_t oldest = 0xffffffffu;
+    orch_voice_t *v;
+    if (!e || !note_id || pitch > 127u || part >= ORCH_MAX_PARTS ||
+        family >= ORCH_FAMILY_COUNT || !velocity) return 0;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        if (!e->voices[i].active) { slot = i; break; }
+        if (e->voices[i].stage == ORCH_ENV_RELEASE &&
+            e->voices[i].age < oldest) {
+            oldest = e->voices[i].age;
+            slot = i;
+        }
+    }
+    if (slot == ORCH_MAX_VOICES) {
+        oldest = 0xffffffffu;
+        for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+            if (e->voices[i].age < oldest) {
+                oldest = e->voices[i].age;
+                slot = i;
+            }
+        }
+        e->voice_steals++;
+    }
+    if (slot == ORCH_MAX_VOICES) {
+        e->rejected_notes++;
+        return 0;
+    }
+    v = &e->voices[slot];
+    memset(v, 0, sizeof(*v));
+    v->note_id = note_id;
+    v->pitch = pitch;
+    v->velocity = velocity;
+    v->part = part;
+    v->family = (uint8_t)family;
+    v->phase_inc = s_note_inc[pitch];
+    v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
+    v->age = ++e->age_counter;
+    v->pan = e->part_pan[part];
+    v->expression = e->part_expression[part];
+    v->breath = e->part_breath[part];
+    v->env_level = 0u;
+    v->env_step = (32767u + ms_samples(e->adsr[family].attack_ms) - 1u) /
+                  ms_samples(e->adsr[family].attack_ms);
+    if (!v->env_step) v->env_step = 1u;
+    v->stage = ORCH_ENV_ATTACK;
+    v->active = 1u;
+    return 1;
+}
+
+void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
+{
+    uint8_t i;
+    if (!e || !note_id) return;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        if (e->voices[i].active && e->voices[i].note_id == note_id)
+            env_begin_release(e, &e->voices[i]);
+}
+
+void orch_engine_control_change(orch_engine_t *e, uint8_t part,
+                                uint8_t controller, uint8_t value)
+{
+    uint8_t i;
+    if (!e || part >= ORCH_MAX_PARTS) return;
+    if (controller == 11u) e->part_expression[part] = value;
+    else if (controller == 2u) e->part_breath[part] = value;
+    else return;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (v->active && v->part == part) {
+            if (controller == 11u) v->expression = value;
+            else v->breath = value;
+        }
+    }
+}
+
+void orch_engine_all_notes_off(orch_engine_t *e, uint8_t part)
+{
+    uint8_t i;
+    if (!e) return;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        if (e->voices[i].active &&
+            (part >= ORCH_MAX_PARTS || e->voices[i].part == part))
+            env_begin_release(e, &e->voices[i]);
+}
+
+void orch_engine_render(orch_engine_t *e, int16_t *out, uint16_t frames)
+{
+    uint16_t f;
+    uint8_t i;
+    if (!e || !out) return;
+    for (f = 0u; f < frames; ++f) {
+        int32_t left = 0, right = 0;
+        for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+            orch_voice_t *v = &e->voices[i];
+            int32_t s, gain, lpan, rpan;
+            if (!v->active) continue;
+            s = voice_sample(v);
+            env_tick(e, v);
+            if (!v->active) continue;
+            gain = (int32_t)v->env_level;
+            gain = mul_q15(gain, (int32_t)v->velocity * 258);
+            gain = mul_q15(gain, (int32_t)v->expression * 258);
+            s = mul_q15(s, gain);
+            lpan = (127 - v->pan) * 258;
+            rpan = v->pan * 258;
+            left += mul_q15(s, lpan);
+            right += mul_q15(s, rpan);
+        }
+        out[(uint32_t)f * 2u] = sat16(left);
+        out[(uint32_t)f * 2u + 1u] = sat16(right);
+    }
+}
+
+uint8_t orch_engine_active_voices(const orch_engine_t *e)
+{
+    uint8_t i, n = 0u;
+    if (!e) return 0u;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        if (e->voices[i].active) ++n;
+    return n;
+}
