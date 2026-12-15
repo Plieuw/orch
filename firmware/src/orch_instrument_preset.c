@@ -42,8 +42,9 @@ int orch_preset_apply_tonnetz_range(orch_tonnetz_config_t *config,
 {
     const orch_instrument_preset_t *p = orch_preset_get(id);
     if (!config || !p) return 0;
-    return orch_tonnetz_set_lane_range(config, lane, p->range_low,
-                                       p->range_high, p->range_center);
+    if (!orch_tonnetz_set_lane_range(config, lane, p->range_low,
+                                     p->range_high, p->range_center)) return 0;
+    return orch_tonnetz_set_lane_role(config, lane, p->role);
 }
 
 int orch_preset_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
