@@ -46,10 +46,9 @@ Shared mix / effects / audio output
 
 ## Prototype
 
-- [Portable string-section engine](firmware/src/orch_engine.c) — experimental audio prototype, not yet the completed orchestra architecture.
-- [Engine API](firmware/include/orch_engine.h)
-- [Host regression tests](tests/test_orch_engine.c)
-- [Canonical event contract](firmware/include/orch_event.h) and [queue implementation](firmware/src/orch_event.c) — M1 host-tested foundation; not yet wired into the FM1 renderer.
+- [Portable voice/render prototype](firmware/src/orch_engine.c) — experimental audio engine, not yet the completed orchestra architecture.
+- [Canonical event contract](firmware/include/orch_event.h) and [queue implementation](firmware/src/orch_event.c) — used by the standalone renderer; FM1 platform integration remains pending.
+- [Host regression tests](tests/test_orch_engine.c) and [event queue tests](tests/test_orch_event.c)
 - [Event model design](docs/EVENT_MODEL.md) and [milestone test plan](docs/TEST_PLAN.md)
 
 ## Documentation
