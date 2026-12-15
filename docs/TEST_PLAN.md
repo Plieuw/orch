@@ -19,7 +19,7 @@ Coverage includes:
 - fixed-capacity event queue, absolute-frame dispatch and overflow/all-off safety behavior;
 - instrument-profile selection, representative register checks and nonzero output;
 - Tonnetz transform and four-lane tests;
-- ARP articulation planner tests;
+- ARP articulation planner tests;\n- per-part performance-control tests for CC2/CC11 independence, neutral defaults, section gain and bounds;
 - integrated Tonnetz/ARP sequence tests;
 - AddressSanitizer and UndefinedBehaviorSanitizer run for the engine test.
 
@@ -65,7 +65,7 @@ Add tests whenever a bug is fixed. Keep test names and documentation aligned wit
 
 - With conductor controls neutral, source pitch, event identity and timing are unchanged.
 - Timing compensation is bounded and cannot reorder events.
-- Dynamics and expression affect performance controls only.
+- Dynamics and expression affect performance controls only.\n- CC2 scales harmonic/transient excitation while CC11 scales post-envelope mix level; each leaves the other unchanged.\n- Neutral performance state reproduces the previous expression/excitation/section gain defaults.
 - No conductor output may create/delete/transpose/reharmonize principal notes.
 - Player states are independent where required and share only read-only tables/common controls.
 - Precision mode disables humanization without changing source events.
