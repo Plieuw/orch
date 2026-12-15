@@ -12,6 +12,7 @@ The first implementation slice is present on the `fm1-integration` branch:
 - The string path uses four shared 32-point spectral tables (violin, viola, cello, contrabass) plus one pluck table; all voices share read-only flash tables.
 - The selected string-table pointer is cached at NOTE_ON, so there is no profile switch or table-selection branch in the per-sample string path. The voice stores only a pointer to shared data, not a private table.
 - Woodwinds now use shared 32-point flute, piccolo, oboe/reed, bassoon and clarinet excitation tables; preset profile selects the read-only table at NOTE_ON. CC2 scales breath energy and a small noise component without building a separate oscillator per instrument.
+- CC2 now also controls sustained-string bow energy through one fixed-point gain in the existing string sample path. Pizzicato intentionally ignores continuous bow pressure: its excitation remains event-driven and decays independently. This adds no filter, oscillator, modulation block or FX.
 - Brass now uses four shared 32-point horn, trumpet, trombone and tuba spectra. Trumpet also has low-, middle- and high-register spectral variants selected and cached at NOTE_ON, adding register-dependent colour without a branch in the audio sample loop. The profile pointer is cached at NOTE_ON; CC2 scales pressure with one Q15 multiply, and brass no longer advances a noise generator in its sample path.
 - Strings and woodwinds now select shared low/middle/high register colour tables at NOTE_ON (strings: below MIDI 48 / 48–75 / 76+; winds: below 48 / 48–83 / 84+). The selected pointer is cached in the voice, so the sample loop does not perform register comparisons or table selection. These compact family-level register overlays are a first pass; per-instrument calibrated register spectra remain a listening/tuning task.
 - Percussion now has a dedicated bounded path: timpani and bass drum use distinct shared pitched 32-point tables; suspended cymbal combines a shared metallic table with the deterministic noise table; concert snare uses the noise table plus a low-cost body component; orchestral triangle uses a compact ring table. No unused wind/brass waveform calculations remain in this path.
@@ -263,7 +264,7 @@ The 30% headroom is a design acceptance target, not a claim that current code me
 - Note-off releases only its own note/player.
 - All instrument profiles select valid family models and register limits.
 - CC11 shapes continuous expression without replacing velocity.
-- CC2 affects only profiles that declare its meaning.
+- CC2 affects only profiles that declare its meaning: breath pressure for winds, pressure for brass, and bow energy for sustained strings; pizzicato remains a note-triggered pluck.
 - Bowed and pizzicato strings are distinct excitation modes.
 - Flute/reed and brass pressure models respond differently.
 - Percussion is event-driven and inactive instruments cost no render time.
