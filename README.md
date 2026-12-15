@@ -2,71 +2,75 @@
 
 A CPU-conscious, human-directed virtual orchestra for the M-VAVE FM1.
 
-The user is the composer and conductor. ORCH provides intelligent virtual players that interpret written/generated parts with coordinated ensemble timing, phrasing, dynamics and instrument-specific articulation. It does **not** autonomously rewrite the composition.
+The musician remains the composer and musical director. ORCH provides coordinated virtual players with instrument-family behavior, phrasing, dynamics, articulation and ensemble cohesion. Its conductor is performance intelligence only: it never composes, deletes, transposes, reharmonizes or silently rewrites source notes or the user's Tonnetz path.
 
-## Design principles
+## Current project status
 
-1. **Human-directed:** notes, harmony, form and musical intent remain under the user's control.
-2. **Intelligent performance:** player models and a conductor layer make parts feel performed rather than mechanically triggered.
-3. **Musical separation:** composition, orchestration, performance logic and audio synthesis are independent subsystems.
-4. **CPU-aware:** event/control-rate intelligence; bounded audio-rate DSP; shared resources where musically valid.
-5. **Graceful degradation:** reduce optional detail before compromising timing, note-off correctness or core musical behavior.
-6. **Hardware truth:** performance targets must be measured on the actual FM1; no assumed voice count or CPU budget is treated as guaranteed.
+**Portable prototype + host-tested musical/event core. Not yet a hardware-validated standalone FM1 firmware release.**
 
-## System overview
+The portable C prototype currently has:
+- Fixed-storage renderer with **8 voice slots** (prototype capacity, not measured FM1 polyphony).
+- 38 first-pass instrument profiles. These are timbral sketches, not samples or complete physical models.
+- 128-entry fixed timestamp min-heap with absolute target-frame scheduling and note-ownership metadata.
+- Deterministic P/L/R/HOLD Tonnetz transforms and four bounded register lanes.
+- Opt-in ARP articulation/ornament planning, with zero ornament probability/density by default.
+- Host tests for engine, event queue, Tonnetz, ARP, sequence integration and sanitizers.
+
+The separate [HAWK CHUA integration branch](https://github.com/Plieuw/hawk-chua/tree/orch/first-engine) carries the current FM1 platform/firmware integration. It is not the ORCH product repository and its build artifacts must not be confused with a standalone ORCH release.
+
+See the [authoritative project status and implementation contract](docs/PROJECT_STATUS.md) before interpreting feature or validation claims.
+
+## Architecture
 
 ```text
-Human input / MIDI
-       |
-Tonnetz composition sequencer (harmonic path + voice-leading)
-       |
-Orchestration / part assignment
-       |
-Conductor + player performance models
-       |
-ARP articulation / ornament scheduler
-       |
-Shared event scheduler and voice allocator
-       |
-Instrument-family DSP -> shared stereo reverb -> output
+User / MIDI / external sequence
+             |
+       Source note layer
+             |
+   Tonnetz (optional composition source)
+             |
+     Orchestration / divisi
+             |
+    Conductor + player models
+             |
+      ARP articulation layer
+             |
+  Canonical event scheduler / ownership
+             |
+       Shared voice allocator
+             |
+  Instrument-family synthesis / sections
+             |
+   Dry master + shared stereo reverb
+             |
+          FM1 output
 ```
 
-ARP is not a second conventional note sequencer in ORCH mode. It interprets Tonnetz note intents as optional instrument-appropriate articulations and ornaments. The existing HAWK CHUA ARP/KARMA behavior remains the compatibility path outside ORCH mode.
-
-See [Tonnetz + ARP concept](docs/TONNETZ_ARP_CONCEPT.md) and [event model](docs/EVENT_MODEL.md).
-## Initial milestones
-
-- [ ] M0 — Hardware and firmware baseline: identify chipset, audio callback, sample rate, block size, memory and current voice limits.
-- [ ] M1 — Architecture and deterministic event model.
-- [ ] M2 — Conductor and ensemble-cohesion control layer.
-- [ ] M3 — Player state and instrument-family performance profiles.
-- [ ] M4 — Articulation and ornament scheduler.
-- [~] M5 — Tonnetz composition + ARP articulation (portable engine and FM1 clock path implemented; UI/matrix and target validation open).
-- [ ] M6 — First playable string-section prototype.
-- [ ] M7 — CPU profiling, stress tests and graceful quality scaling.
-
-## Prototype
-
-- [Portable voice/render prototype](firmware/src/orch_engine.c) — experimental audio engine, not yet the completed orchestra architecture.
-- [Canonical event contract](firmware/include/orch_event.h) and [queue implementation](firmware/src/orch_event.c) — used by the standalone renderer; FM1 platform integration remains pending.
-- [Host regression tests](tests/test_orch_engine.c), [event queue tests](tests/test_orch_event.c), [Tonnetz tests](tests/test_orch_tonnetz.c), [ARP tests](tests/test_orch_arp.c), [sequence integration tests](tests/test_orch_sequence.c)
-- [Event model design](docs/EVENT_MODEL.md) and [milestone test plan](docs/TEST_PLAN.md)
-- [Tonnetz sequencer + ARP articulation concept](docs/TONNETZ_ARP_CONCEPT.md)
-- [Tonnetz / ARP implementation notes](docs/ARP_SEQ_PERFORMANCE.md)
-
-## Installation
-
-- [ORCH FM1 installation and build status](https://plieuw.github.io/orch/)
-- [Installation page source](index.html)
+Tonnetz is the user-directed harmonic-path sequencer. ARP in ORCH mode is a downstream articulation/ornament layer, not a second independent arpeggiator. Existing ARP/KARMA/SEQ behavior remains the firmware compatibility contract outside ORCH mode.
 
 ## Documentation
 
+- [Project status and implementation contract](docs/PROJECT_STATUS.md)
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
-- [Base engine source review and architecture decision](docs/ENGINE_BASE_REVIEW.md)
-- [Shared orchestral reverb design](docs/REVERB_DESIGN.md)
-- [External reverb source review and cherry-pick plan](docs/REVERB_SOURCE_REVIEW.md)
+- [Canonical event model](docs/EVENT_MODEL.md)
+- [Tonnetz + ARP concept](docs/TONNETZ_ARP_CONCEPT.md)
+- [Tonnetz / ARP implementation notes](docs/ARP_SEQ_PERFORMANCE.md)
+- [Instrument families](docs/INSTRUMENT_FAMILIES.md)
 - [DSP and memory budget](docs/DSP_BUDGET.md)
+- [Shared stereo reverb design](docs/REVERB_DESIGN.md)
+- [Reverb source review and cherry-pick decisions](docs/REVERB_SOURCE_REVIEW.md)
+- [Base engine source review](docs/ENGINE_BASE_REVIEW.md)
+- [Validation plan](docs/TEST_PLAN.md)
 
-## Status
+## Build and tests
 
-Early architecture stage. No claim of working firmware, measured polyphony or validated FM1 performance is made yet.
+The portable host test workflow is [ORCH host tests](.github/workflows/orch-host.yml). A passing host workflow validates portable C behavior only; it does not prove FM1 audio, CPU/RAM limits, maximum polyphony or hardware stability.
+
+## Installation and site
+
+- [ORCH project / installation status page](https://plieuw.github.io/orch/)
+- [Page source](index.html)
+- [FM1 integration branch](https://github.com/Plieuw/hawk-chua/tree/orch/first-engine)
+- [Integration PR](https://github.com/Plieuw/hawk-chua/pull/8)
+
+There is not yet a standalone ORCH firmware artifact to flash from this repository. Follow the project status page for the current integration boundary and build state.
