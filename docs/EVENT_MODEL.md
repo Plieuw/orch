@@ -34,4 +34,5 @@ The pending latch is not a substitute for normal queue capacity. Profile dense A
 - Player and articulation layers preserve source identity and note-off ownership.
 
 ## Integration boundary
-This module establishes the M1 event contract and is host-tested independently. The current prototype's `orch_enqueue_note_on/off()` path has not yet been migrated to this event record; the platform adapter and renderer must be connected in a subsequent step. This is not yet the active FM1 event path.
+
+The canonical event record and queue now drive the standalone ORCH prototype renderer. Note-on and note-off events are applied at their absolute target frame during rendering, and legacy note APIs are adapters that create canonical events. Control and articulation events are retained as metadata but are not yet executed by the prototype. The HAWK CHUA platform branch still needs the matching source/header and build integration before this can be called the active FM1 event path. End-to-end validation across live MIDI, ARP, SEQ and generated/user-authored parts remains open.
