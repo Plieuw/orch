@@ -257,31 +257,131 @@ static const int16_t s_string_bass[32] = {
     -1800,-5700,-7600,-6800,-3900,-300,3100,5000,
     5200,3700,1000,-1700,-3400,-3900,-2900,-1200
 };
-/* Shared extreme-register colour tables. Instrument identity remains in
- * the base profile; these are selected only at NOTE_ON for outlying ranges. */
-static const int16_t s_string_low_register[32] = {
-    0,4100,8100,11900,15400,18300,20400,21500,
-    21400,20100,17800,14700,10900,6800,2500,-1800,
-    -5600,-8500,-10300,-10900,-10100,-8200,-5300,-2200,
-    500,2600,3600,3400,2000,0,-1700,-2600
+/* string_violin low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_string_violin_low[32] = {
+    1940, 6857, 12347, 17380, 21642, 24853, 26903, 27671,
+    27103, 25320, 22391, 18552, 14024, 9032, 4003, -802,
+    -5379, -9239, -12201, -14090, -14746, -14244, -12746, -10411,
+    -7619, -4563, -1582, 961, 2914, 3880, 3715, 2635
 };
-static const int16_t s_string_high_register[32] = {
-    0,9800,18100,24400,27800,27400,23000,15700,
-    6600,-2600,-10600,-15700,-17100,-14400,-8500,-1200,
-    5700,10400,11900,9700,4900,-900,-6200,-9800,
-    -10800,-8500,-3900,1200,5100,7000,6400,3900
+/* string_violin high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_string_violin_high[32] = {
+    -1631, 5906, 11962, 17453, 21909, 25268, 27385, 28216,
+    27579, 25781, 22725, 18793, 14150, 8975, 3825, -940,
+    -5748, -9659, -12690, -14601, -15167, -14498, -12846, -10224,
+    -7274, -3972, -795, 1844, 3886, 4787, 4055, 2048
 };
-static const int16_t s_wind_low_register[32] = {
-    0,3600,7100,10400,13500,16000,17800,18700,
-    18500,17400,15400,12700,9500,6100,2500,-900,
-    -4100,-6500,-8100,-8600,-8000,-6600,-4500,-2200,
-    -100,1500,2400,2400,1500,300,-900,-1700
+/* string_viola low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_string_viola_low[32] = {
+    1461, 7854, 13982, 18947, 22336, 23738, 23006, 20355,
+    16166, 10915, 5220, -500, -5878, -10383, -13523, -14818,
+    -14167, -11847, -8454, -4614, -779, 2465, 4853, 6108,
+    6020, 4753, 2744, 481, -1361, -2449, -2455, -1178
 };
-static const int16_t s_wind_high_register[32] = {
-    0,10500,19400,26000,28600,26100,19400,9900,
-    300,-8800,-15800,-17700,-13900,-6300,1900,8700,
-    11800,11000,6600,0,-6100,-10300,-11000,-8000,
-    -3000,2400,6500,8200,6400,1900,-3000,-5600
+/* string_viola high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_string_viola_high[32] = {
+    -1172, 7546, 14357, 19877, 23594, 25165, 24303, 21408,
+    16870, 11206, 5183, -816, -6564, -11386, -14807, -16110,
+    -15214, -12423, -8522, -4267, 13, 3501, 6073, 7416,
+    7140, 5489, 3003, 179, -2080, -3498, -3849, -2614
+};
+/* string_cello low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_string_cello_low[32] = {
+    2386, 9608, 16708, 21630, 23241, 21163, 16076, 9070,
+    1729, -4575, -8794, -10293, -8919, -5736, -1836, 1732,
+    4405, 6156, 6641, 5778, 3900, 1449, -1084, -3173,
+    -4364, -4481, -3584, -1964, -44, 1573, 2665, 2836
+};
+/* string_cello high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_string_cello_high[32] = {
+    -2146, 9432, 17850, 23959, 25843, 23396, 17442, 9278,
+    838, -6280, -10968, -12484, -10366, -6317, -1583, 2530,
+    5372, 7386, 7894, 6800, 4549, 1694, -1288, -3722,
+    -5098, -5172, -4111, -2170, 47, 1842, 2745, 2709
+};
+/* string_bass low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_string_bass_low[32] = {
+    1890, 10643, 17694, 20303, 17591, 10888, 2674, -5147,
+    -9977, -10462, -6647, -720, 4506, 7124, 6367, 2927,
+    -1547, -5010, -6681, -6055, -3598, -436, 2532, 4267,
+    4494, 3231, 961, -1344, -2817, -3194, -2227, -529
+};
+/* string_bass high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_string_bass_high[32] = {
+    -1735, 11729, 20573, 24063, 20465, 12060, 2231, -7441,
+    -13231, -13591, -8249, -307, 6381, 9645, 8450, 3888,
+    -2026, -6181, -8254, -7318, -4095, -209, 3502, 5500,
+    5681, 4031, 1019, -1943, -3788, -4350, -3334, -1467
+};
+/* wind_flute low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_flute_low[32] = {
+    1515, 5738, 10433, 14833, 18710, 21804, 23926, 24874,
+    24515, 22987, 20537, 17296, 13458, 9238, 4967, 786,
+    -3177, -6733, -9682, -11824, -12907, -12789, -11616, -9652,
+    -7127, -4462, -1951, 180, 1680, 2318, 2216, 1609
+};
+/* wind_flute high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_flute_high[32] = {
+    -1260, 4953, 10067, 14806, 18861, 22132, 24374, 25418,
+    24980, 23328, 20799, 17464, 13526, 9168, 4857, 652,
+    -3372, -6999, -10033, -12277, -13399, -13140, -11757, -9575,
+    -6757, -3868, -1218, 1040, 2548, 2979, 2379, 1026
+};
+/* wind_piccolo low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_piccolo_low[32] = {
+    1824, 8458, 15100, 20578, 24080, 25013, 23052, 18549,
+    12191, 4935, -2325, -8768, -13387, -15243, -13864, -9688,
+    -3856, 2127, 7307, 10835, 12524, 12036, 9553, 5712,
+    1522, -2284, -4852, -5736, -4931, -3096, -921, 858
+};
+/* wind_piccolo high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_piccolo_high[32] = {
+    -1621, 8170, 15575, 21961, 25915, 27155, 24938, 19956,
+    12854, 4882, -3093, -10290, -15558, -17668, -15921, -10866,
+    -3902, 2916, 8797, 12577, 14467, 13794, 10784, 6169,
+    1313, -3151, -6107, -7002, -5864, -3537, -1189, 845
+};
+/* wind_oboe low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_oboe_low[32] = {
+    2063, 11376, 19100, 22779, 20490, 13503, 4373, -4776,
+    -10909, -13001, -10370, -4738, 2080, 7547, 10527, 10916,
+    8292, 3085, -2746, -7535, -9959, -9420, -6330, -1934,
+    2430, 5585, 6745, 5689, 3192, 551, -1128, -977
+};
+/* wind_oboe high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_oboe_high[32] = {
+    -1776, 12245, 21769, 26941, 23873, 15153, 4275, -7044,
+    -14061, -16565, -12737, -5682, 3002, 9496, 12794, 13399,
+    10338, 3757, -3355, -9171, -12059, -11240, -7277, -1862,
+    3397, 7137, 8370, 6738, 3201, -344, -2926, -3284
+};
+/* wind_clarinet low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_clarinet_low[32] = {
+    1752, 7734, 13927, 18907, 22202, 23201, 21475, 17193,
+    11187, 4301, -2608, -8803, -13387, -15627, -15043, -11818,
+    -6698, -1015, 4211, 8358, 10619, 10629, 8594, 5334,
+    1802, -1376, -3568, -4400, -3680, -2035, -174, 1108
+};
+/* wind_clarinet high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_clarinet_high[32] = {
+    -1535, 7294, 14382, 20063, 23837, 25194, 23337, 18518,
+    11859, 4298, -3242, -10108, -15219, -17738, -16964, -13119,
+    -7017, -479, 5337, 10086, 12576, 12408, 9748, 5751,
+    1620, -2087, -4623, -5569, -4533, -2418, -339, 982
+};
+/* wind_bassoon low-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_bassoon_low[32] = {
+    1153, 4630, 8475, 12101, 15287, 17803, 19535, 20341,
+    19962, 18501, 16081, 12891, 9233, 5517, 1976, -1207,
+    -3958, -6058, -7455, -8068, -7830, -6831, -5248, -3290,
+    -1246, 483, 1758, 2475, 2571, 2075, 1297, 746
+};
+/* wind_bassoon high-register spectrum, offline-shaped from its own profile. */
+static const int16_t s_wind_bassoon_high[32] = {
+    -921, 3996, 8203, 12120, 15476, 18128, 19960, 20941,
+    20512, 18992, 16439, 13071, 9168, 5324, 1684, -1513,
+    -4356, -6447, -7855, -8451, -8113, -6947, -5177, -2985,
+    -675, 1167, 2482, 3181, 3124, 2306, 977, -110
 };
 
 static const int16_t s_wind_flute[32] = {
@@ -392,28 +492,42 @@ static const int16_t *string_table_for(uint8_t profile, uint8_t articulation,
                                        uint8_t pitch)
 {
     if (articulation == ORCH_ARTICULATION_PIZZICATO) return s_plucked_string;
-    if (pitch < 48u) return s_string_low_register;
-    if (pitch >= 76u) return s_string_high_register;
     switch ((orch_model_profile_t)profile) {
-    case ORCH_STRING_PROFILE_VIOLA: return s_string_viola;
-    case ORCH_STRING_PROFILE_CELLO: return s_string_cello;
-    case ORCH_STRING_PROFILE_CONTRABASS: return s_string_bass;
+    case ORCH_STRING_PROFILE_VIOLA:
+        return pitch < 48u ? s_string_viola_low :
+               (pitch >= 76u ? s_string_viola_high : s_string_viola);
+    case ORCH_STRING_PROFILE_CELLO:
+        return pitch < 48u ? s_string_cello_low :
+               (pitch >= 76u ? s_string_cello_high : s_string_cello);
+    case ORCH_STRING_PROFILE_CONTRABASS:
+        return pitch < 48u ? s_string_bass_low :
+               (pitch >= 76u ? s_string_bass_high : s_string_bass);
     case ORCH_STRING_PROFILE_VIOLIN:
-    default: return s_string_violin;
+    default:
+        return pitch < 48u ? s_string_violin_low :
+               (pitch >= 76u ? s_string_violin_high : s_string_violin);
     }
 }
 
 static const int16_t *wind_table_for(uint8_t profile, uint8_t pitch)
 {
-    if (pitch < 48u) return s_wind_low_register;
-    if (pitch >= 84u) return s_wind_high_register;
     switch ((orch_model_profile_t)profile) {
-    case ORCH_WIND_PROFILE_PICCOLO: return s_wind_piccolo;
-    case ORCH_WIND_PROFILE_OBOE: return s_wind_reed;
-    case ORCH_WIND_PROFILE_BASSOON: return s_wind_bassoon;
-    case ORCH_WIND_PROFILE_CLARINET: return s_wind_clarinet;
+    case ORCH_WIND_PROFILE_PICCOLO:
+        return pitch < 48u ? s_wind_piccolo_low :
+               (pitch >= 84u ? s_wind_piccolo_high : s_wind_piccolo);
+    case ORCH_WIND_PROFILE_OBOE:
+        return pitch < 48u ? s_wind_oboe_low :
+               (pitch >= 84u ? s_wind_oboe_high : s_wind_reed);
+    case ORCH_WIND_PROFILE_BASSOON:
+        return pitch < 48u ? s_wind_bassoon_low :
+               (pitch >= 84u ? s_wind_bassoon_high : s_wind_bassoon);
+    case ORCH_WIND_PROFILE_CLARINET:
+        return pitch < 48u ? s_wind_clarinet_low :
+               (pitch >= 84u ? s_wind_clarinet_high : s_wind_clarinet);
     case ORCH_WIND_PROFILE_FLUTE:
-    default: return s_wind_flute;
+    default:
+        return pitch < 48u ? s_wind_flute_low :
+               (pitch >= 84u ? s_wind_flute_high : s_wind_flute);
     }
 }
 
