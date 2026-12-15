@@ -83,7 +83,7 @@ typedef struct {
     uint8_t articulation;
     uint8_t pan;       /* 0 = left, 64 = centre, 127 = right */
     uint8_t expression;/* CC11, 0..127 */
-    uint8_t breath;    /* CC2, 0..127 */
+    uint8_t breath;    /* CC2: breath pressure / bow energy, 0..127 */
     uint8_t stage;
     uint8_t active;
 } orch_voice_t;
