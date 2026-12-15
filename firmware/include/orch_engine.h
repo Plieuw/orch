@@ -58,6 +58,8 @@ typedef struct {
 typedef struct {
     orch_voice_t voices[ORCH_MAX_VOICES];
     orch_adsr_t adsr[ORCH_FAMILY_COUNT];
+    orch_adsr_t part_adsr[ORCH_MAX_PARTS];
+    uint8_t part_family[ORCH_MAX_PARTS];
     uint8_t part_expression[ORCH_MAX_PARTS];
     uint8_t part_breath[ORCH_MAX_PARTS];
     uint8_t part_pan[ORCH_MAX_PARTS];
