@@ -117,6 +117,14 @@ No numeric RAM or CPU claim is made until the actual ORCH target board, audio sa
 7. CPU/RAM test: measure the effect alone and with the maximum planned player load on real hardware.
 8. Bypass test: confirm normal bypass preserves the existing tail and hard bypass behaves predictably.
 
+## Existing FM1 reverb reference
+
+The inspected `Plieuw/hawk-chua/firmware/src/shimmer.c` already contains a useful shared-room reference: a four-line feedback-delay network, early reflections, diffusion allpasses, damping, stereo output and optional pitch-shifted feedback. With the shimmer amount at zero it operates as a plain reverb; room profiles include HALL, TEMPLE, CATHEDRAL and MOSQUE.
+
+Its delay storage is declared as 27,913 16-bit samples (55,826 bytes, approximately 54.5 KiB), processed at a quarter rate of 11.025 kHz. This is a concrete memory reference for the FM1, not a measured ORCH allocation or CPU benchmark. The ORCH planning reserve is **about 64 KiB in the large pool** for the shared reverb subsystem, including working margin; confirm the actual linked section size before treating that reserve as available.
+
+Use this implementation as a design and profiling reference, not as permission to copy code without checking its GPL-3.0-only WITH GPL-3.0-linking-exception terms and ORCH's licensing.
+
 ## Current decision
 
 The shared reverb subsystem is part of the target architecture from the beginning. Its exact implementation and numerical budget remain open until the real FM1 target and audio engine are verified.
