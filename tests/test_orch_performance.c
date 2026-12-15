@@ -27,6 +27,8 @@ int main(void)
     performance.conductor.section_expression[0] = 81u;
     performance.conductor.section_expression[1] = 55u;
     orch_performance_update(&performance, &engine, 0u, &cue);
+    assert(engine.part_section[0] == 0u);
+    assert(engine.part_section[2] == 1u);
     assert(engine.part_expression[0] == 81u);
     assert(engine.part_expression[1] == 81u);
     assert(engine.part_expression[2] == 55u);
