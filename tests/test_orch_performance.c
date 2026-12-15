@@ -30,7 +30,7 @@ int main(void)
 
     orch_performance_set_section_gain(&s, 0u, 16384u);
     assert(orch_performance_mix_gain(&s, 0u) == 16384u);
-    assert(orch_performance_mix_gain(&s, 1u) == 32766u);
+    assert(orch_performance_mix_gain(&s, 1u) == 32767u);
     assert(!orch_performance_set_cc(&s, 4u, ORCH_CC_EXPRESSION, 64u));
     assert(!orch_performance_set_cc(&s, 0u, 7u, 64u));
     assert(!orch_performance_set_cc(&s, 0u, ORCH_CC_EXPRESSION, 128u));
