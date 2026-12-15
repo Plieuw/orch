@@ -2,6 +2,10 @@
 #include "orch_arp.h"
 #include <stddef.h>
 #include <string.h>
+static uint8_t sub_pitch(uint8_t pitch,uint8_t interval)
+{
+    return pitch>interval?(uint8_t)(pitch-interval):0u;
+}
 static uint32_t mix32(uint32_t x)
 {
     x^=x>>16; x*=0x7feb352du; x^=x>>15; x*=0x846ca68bu; x^=x>>16;
@@ -136,7 +140,7 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
         if(mode==ORCH_ARP_ARTIC_TRILL && (i&1u)) pitch=(uint8_t)(in->pitch+interval>127u?127u:in->pitch+interval);
         else if(mode==ORCH_ARP_ARTIC_TURN) {
             if(i==1u) pitch=(uint8_t)(in->pitch+interval>127u?127u:in->pitch+interval);
-            else if(i==3u) pitch=(uint8_t)(in->pitch>interval?in->pitch-interval:0u);
+            else if(i==3u) pitch=sub_pitch(in->pitch,interval);
         } else if(mode==ORCH_ARP_ARTIC_GRACE && i==0u) {
             pitch=c->grace_direction?(uint8_t)(in->pitch>interval?in->pitch-interval:0u):
                   (uint8_t)(in->pitch+interval>127u?127u:in->pitch+interval);
