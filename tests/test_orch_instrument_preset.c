@@ -53,6 +53,13 @@ int main(void)
     assert(p && p->model_profile == ORCH_BRASS_PROFILE_TRUMPET);
     p = orch_preset_get(ORCH_PRESET_TIMPANI);
     assert(p && p->model_profile == ORCH_PERCUSSION_PROFILE_TIMPANI);
+    p = orch_preset_get(ORCH_PRESET_BASS_DRUM);
+    assert(p && p->family == ORCH_FAMILY_PERCUSSION);
+    assert(p->model_profile == ORCH_PERCUSSION_PROFILE_BASS_DRUM);
+    p = orch_preset_get(ORCH_PRESET_SUSPENDED_CYMBAL);
+    assert(p && p->model_profile == ORCH_PERCUSSION_PROFILE_CYMBAL);
+    p = orch_preset_get(ORCH_PRESET_ORCHESTRAL_TRIANGLE);
+    assert(p && p->model_profile == ORCH_PERCUSSION_PROFILE_TRIANGLE);
 
     {
         orch_event_t event = {0};
