@@ -79,6 +79,16 @@ void orch_sequence_set_part_family(uint8_t part,uint8_t family)
     for(i=0u;i<ORCH_TONNETZ_LANES;i++)
         if(sequence_config.tonnetz.part[i]==part) sequence_config.family[i]=family;
 }
+void orch_sequence_set_part_range(uint8_t part,uint8_t low_note,uint8_t high_note)
+{
+    uint8_t i;
+    if(low_note>high_note) return;
+    for(i=0u;i<ORCH_TONNETZ_LANES;i++)
+        if(sequence_config.tonnetz.part[i]==part) {
+            sequence_config.tonnetz.low[i]=low_note;
+            sequence_config.tonnetz.high[i]=high_note;
+        }
+}
 uint8_t orch_sequence_get_step_ticks(void)
 {
     return sequence_config.step_ticks?sequence_config.step_ticks:6u;
