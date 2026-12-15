@@ -170,7 +170,19 @@ Use economical hybrid models and shared read-only tables. Do not promise full ac
 - Host stress tests cover event bursts, note-off storms, voice exhaustion and bounded render work.
 - AC79 target build, linker map, DMA deadline, CPU/RAM and physical FM1 listening tests pass.
 
-## 6. Work plan and status truth
+## 6. Phase A implementation progress (2026-12-15)
+
+The first corrective code changes are now present on this branch:
+
+- `orch_engine_t.part_section[]` is the audio renderer's section source; the hard-coded `part >> 1` reverb grouping has been removed.
+- `orch_performance_update()` synchronizes the configured part-to-section map into the engine before applying conductor expression, so section control and shared reverb sends use the same assignments.
+- A full voice pool no longer steals a held/active note. Allocation prefers a free slot, then a release-tail voice from the same section, then another release-tail voice. If every slot is sounding, the incoming note is rejected and counted rather than cutting another orchestral line.
+- Voice state now carries a virtual player ID, and the scheduler preserves `event.player` through note dispatch. The legacy direct note-on API remains available and marks its player as unassigned (`0xff`).
+- Host tests were updated for section synchronization, player identity and the no-active-note-steal rule. CI is running for these changes; no target FM1 build has been claimed.
+
+This is ownership groundwork, not the finished player/divisi allocator. The generic waveform renderer remains a temporary prototype and must still be replaced by instrument-specific models.
+
+## 7. Work plan and status truth
 
 This audit is a code/design review, not a claim that the redesign is already implemented. The current host-tested code remains an early orchestral-control prototype with a generic waveform renderer.
 
