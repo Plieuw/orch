@@ -210,14 +210,18 @@ static int16_t saw(uint32_t phase)
     return (int16_t)(phase >> 16);
 }
 
-static uint32_t noise_next(uint32_t x)
-{
-    if (!x) x = 0x6d2b79f5u;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    return x;
-}
+/* Shared read-only noise spectrum. Each voice advances a cheap phase word;
+ * no per-sample xorshift chain or per-voice noise table is required. */
+static const int16_t s_noise_table[64] = {
+    -30112, 1187, 22641, -15872, 7412, -24891, 19432, -3921,
+    28765, -11203, 521, 16384, -21976, 9345, -2741, 24512,
+    -17654, 6088, -32700, 13821, 20117, -9044, 2789, -19231,
+    15432, -612, 23901, -13245, 8701, -26112, 10987, -4488,
+    31221, -14776, 3561, -23004, 17891, -7332, 12890, -29876,
+    4892, 21455, -10411, 665, -18542, 26701, -5210, 14276,
+    -2490, 19561, -16112, 3022, -28701, 11654, 23109, -8211,
+    17342, -20555, 917, 25110, -12678, 4821, -27455, 13409
+};
 
 /* Four compact, read-only string spectra. Profile selection happens once
  * per active voice sample; interpolation is shared and bounded. */
@@ -290,25 +294,25 @@ static int16_t voice_sample(orch_voice_t *v)
         int32_t sw = saw(v->phase);
         int32_t pulse = (v->phase & 0x80000000u) ? 24575 : -24576;
         int32_t n;
-        v->noise = noise_next(v->noise);
-        n = (int16_t)(v->noise >> 16);
+        v->noise += 0x9e3779b9u;
+        n = s_noise_table[(v->noise >> 26) & 63u];
         switch ((orch_family_t)v->family) {
         case ORCH_FAMILY_WOODWINDS:
             y = (tri * 3 + sw) >> 2;
             break;
         case ORCH_FAMILY_BRASS:
-            y = (pulse * 2 + sw * 3) / 5;
+            y = ((pulse * 2 + sw * 3) * 6554) >> 15;
             break;
         case ORCH_FAMILY_PERCUSSION:
         default:
-            y = (tri + n * 2) / 3;
+            y = ((tri + n * 2) * 10923) >> 15;
             break;
         }
         v->phase += v->phase_inc;
         if (v->family == ORCH_FAMILY_WOODWINDS ||
             v->family == ORCH_FAMILY_BRASS) {
             int32_t air = (int32_t)v->breath * 256;
-            y = (y * (32767 - air / 2)) / 32767 + ((n * air) >> 16);
+            y = mul_q15(y, 32767 - (air >> 1)) + ((n * air) >> 16);
         }
     }
     return sat16(y);
