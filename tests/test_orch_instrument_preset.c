@@ -35,8 +35,30 @@ int main(void)
     assert(config.lane_low[0] == 28u && config.lane_high[0] == 60u);
     assert(config.lane_role[0] == ORCH_ROLE_LOW_FOUNDATION);
 
+    {
+        orch_event_t event = {0};
+        event.type = ORCH_EVENT_NOTE_ON;
+        event.part = 0u;
+        event.duration_frames = 1000u;
+        event.duration_ticks = 100u;
+        assert(orch_preset_prepare_event(&event, ORCH_PRESET_PIZZICATO_STRINGS));
+        assert(event.articulation == ORCH_ARTICULATION_PIZZICATO);
+        assert(event.duration_frames == 550u && event.duration_ticks == 55u);
+        event.type = ORCH_EVENT_NOTE_OFF;
+        event.duration_frames = 123u;
+        event.duration_ticks = 12u;
+        assert(orch_preset_prepare_event(&event, ORCH_PRESET_PIZZICATO_STRINGS));
+        assert(event.duration_frames == 123u && event.duration_ticks == 12u);
+        event.type = ORCH_EVENT_NOTE_ON;
+        event.duration_frames = 1000u;
+        event.duration_ticks = 100u;
+        assert(orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
+        assert(event.articulation == ORCH_ARTICULATION_MARCATO);
+        assert(event.duration_frames == 820u && event.duration_ticks == 82u);
+        assert(!orch_preset_prepare_event(&event, ORCH_PRESET_COUNT));
+    }
     assert(!orch_preset_apply_tonnetz_range(&config, 4u, ORCH_PRESET_VIOLIN));
     assert(!orch_preset_apply_tonnetz_range(&config, 0u, ORCH_PRESET_COUNT));
-    puts("ORCH presets: role metadata and Tonnetz register mapping: ok");
+    puts("ORCH presets: role, register and articulation mapping: ok");
     return 0;
 }
