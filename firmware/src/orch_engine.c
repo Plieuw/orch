@@ -262,6 +262,12 @@ static const int16_t s_wind_reed[32] = {
     9500,3500,-3100,-8500,-11200,-10500,-6900,-1900,
     3000,6500,7700,6300,3200,0,-2200,-2400
 };
+static const int16_t s_wind_bassoon[32] = {
+    0,4200,8300,12100,15400,18000,19800,20700,
+    20300,18800,16300,13000,9200,5400,1800,-1400,
+    -4200,-6300,-7700,-8300,-8000,-6900,-5200,-3100,
+    -900,900,2200,2900,2900,2200,1100,200
+};
 static const int16_t s_wind_clarinet[32] = {
     0,7400,14200,19600,23200,24400,22600,18000,
     11600,4300,-3000,-9600,-14500,-16900,-16200,-12600,
@@ -302,10 +308,10 @@ static const int16_t s_timpani[32] = {
 };
 
 static const int16_t s_bass_drum[32] = {
-    0,5200,10200,14800,18800,22000,24200,25200,
-    24800,23200,20700,17400,13500,9200,4900,700,
-    -3300,-6900,-9900,-12100,-13200,-13000,-11700,-9600,
-    -6900,-4100,-1500,700,2200,2700,2300,1200
+    0,7600,14200,19600,22600,22400,19400,14600,
+    9100,3800,-900,-5200,-8500,-10800,-12000,-12100,
+    -11300,-9800,-7900,-5800,-3800,-2100,-700,400,
+    1200,1600,1700,1500,1100,700,300,0
 };
 static const int16_t s_triangle[32] = {
     0,19000,28000,25000,12000,-6000,-22000,-30000,
@@ -343,8 +349,8 @@ static const int16_t *wind_table_for(uint8_t profile)
 {
     switch ((orch_model_profile_t)profile) {
     case ORCH_WIND_PROFILE_PICCOLO: return s_wind_piccolo;
-    case ORCH_WIND_PROFILE_OBOE:
-    case ORCH_WIND_PROFILE_BASSOON: return s_wind_reed;
+    case ORCH_WIND_PROFILE_OBOE: return s_wind_reed;
+    case ORCH_WIND_PROFILE_BASSOON: return s_wind_bassoon;
     case ORCH_WIND_PROFILE_CLARINET: return s_wind_clarinet;
     case ORCH_WIND_PROFILE_FLUTE:
     default: return s_wind_flute;
