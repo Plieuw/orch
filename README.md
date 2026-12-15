@@ -57,7 +57,7 @@ FM1 platform audio output
 - [ORCH FM1 installation guide](https://plieuw.github.io/orch/)
 - [ORCH identity and Hawk Chua boundary](docs/ORCH_IDENTITY.md)
 - [FM1 integration boundary and porting contract](docs/FM1_INTEGRATION_BOUNDARY.md)
-- [Architecture and implementation plan](docs/ARCHITECTURE.md)
+- [Architecture and implementation plan](docs/ARCHITECTURE.md)\n- [Conductor engine and control contract](docs/CONDUCTOR_ENGINE.md)
 - [Tonnetz, sequencer and ARP interpretation](docs/TONNETZ_SEQUENCE_ARP.md)
 - [ORCH six-page UI implementation plan and agent handoff](docs/ORCH_UI_IMPLEMENTATION_PLAN.md)
 - [ORCH visual UI specification and six screen previews](docs/ORCH_UI_VISUAL_SPEC.md)
