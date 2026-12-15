@@ -87,10 +87,17 @@ int main(void)
             assert(marcato_step > legato_step);
             assert(staccato_step > legato_step);
         }
-        orch_engine_init(&e);
-        assert(orch_engine_note_on_articulated(&e, 530u, 60u, 100u, 0u,
-            0u, ORCH_FAMILY_PERCUSSION, ORCH_ARTICULATION_MARCATO));
-        assert(e.voices[0].env_step == 32767u);
+        {
+            uint32_t percussion_legato;
+            orch_engine_init(&e);
+            assert(orch_engine_note_on_articulated(&e, 530u, 60u, 100u, 0u,
+                0u, ORCH_FAMILY_PERCUSSION, ORCH_ARTICULATION_LEGATO));
+            percussion_legato = e.voices[0].env_step;
+            orch_engine_init(&e);
+            assert(orch_engine_note_on_articulated(&e, 531u, 60u, 100u, 0u,
+                0u, ORCH_FAMILY_PERCUSSION, ORCH_ARTICULATION_MARCATO));
+            assert(e.voices[0].env_step == percussion_legato);
+        }
     }
 
     /* CC2 is bow energy for sustained strings: lower pressure must
