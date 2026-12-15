@@ -14,7 +14,11 @@ jobs:
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c tests/test_orch_engine.c -o test_orch_engine
           ./test_orch_engine
-      - name: Build and run conductor tests\n        run: |\n          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_conductor.c tests/test_orch_conductor.c -o test_orch_conductor\n          ./test_orch_conductor\n      - name: Build and run Tonnetz tests
+      - name: Build and run conductor tests
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_conductor.c tests/test_orch_conductor.c -o test_orch_conductor
+          ./test_orch_conductor
+      - name: Build and run Tonnetz tests
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_tonnetz.c tests/test_orch_tonnetz.c -o test_orch_tonnetz
           ./test_orch_tonnetz
