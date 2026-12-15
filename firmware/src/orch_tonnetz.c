@@ -37,9 +37,10 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
 {
  uint8_t i,n=0u,step,root,minor,vel,gate;
  uint8_t intervals[3], pitches[4];
- static const uint8_t low[4]={40u,48u,55u,62u};
- static const uint8_t high[4]={55u,67u,74u,84u};
- static const uint8_t center[4]={48u,57u,65u,74u};
+ /* Practical orchestral registers (MIDI note numbers): bass, cello, viola, violin. */
+ static const uint8_t low[4]={28u,36u,48u,55u};
+ static const uint8_t high[4]={55u,67u,76u,88u};
+ static const uint8_t center[4]={43u,52u,60u,69u};
  uint32_t duration_frames,duration_ticks;
  if(!s||!c||!out||!c->step_count||!step_frames||!step_ticks) return 0u;
  step=(uint8_t)(s->step_index%c->step_count);
@@ -53,24 +54,28 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  {
   uint8_t lane, previous=0u;
   for(lane=0u;lane<ORCH_TONNETZ_LANES;lane++) {
-   uint8_t pc[3], k, best=0u, found=0u;
+   uint8_t pc[3], best=0u, found=0u;
    uint16_t best_cost=0xffffu;
+   uint16_t k;
    for(k=0u;k<3u;k++) pc[k]=(uint8_t)((root+intervals[k])%12u);
    for(k=low[lane];k<=high[lane];k++) {
     uint8_t j, chord_tone=0u;
     uint16_t cost, target;
-    if(lane && k<=(uint8_t)(previous+2u)) continue;
+    if(lane && k<=(uint16_t)previous+2u) continue;
     for(j=0u;j<3u;j++) if((k%12u)==pc[j]) chord_tone=1u;
     if(!chord_tone) continue;
     target=s->has_voicing?s->previous_pitch[lane]:center[lane];
     cost=(uint16_t)((k>target)?(k-target):(target-k));
     /* Favor compact spacing without forcing octave-doubled root positions. */
-    if(lane && (uint8_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
-    if(!found || cost<best_cost) { best=k; best_cost=cost; found=1u; }
+    if(lane && (uint16_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
+    if(!found || cost<best_cost) { best=(uint8_t)k; best_cost=cost; found=1u; }
    }
    if(!found) {
-    /* Safe fallback remains in range and ordered for every supported root. */
-    best=(uint8_t)(lane?previous+3u:center[lane]);
+    /* Preserve bounded registers even in an unusual future chord configuration. */
+    best=center[lane];
+    if(lane && best<=(uint8_t)(previous+2u))
+     best=(uint8_t)(previous+3u);
+    if(best>high[lane]) best=high[lane];
    }
    pitches[lane]=best; previous=best;
    s->previous_pitch[lane]=best;
