@@ -178,6 +178,8 @@ The first corrective code changes are now present on this branch:
 - `orch_performance_update()` synchronizes the configured part-to-section map into the engine before applying conductor expression, so section control and shared reverb sends use the same assignments.
 - A full voice pool no longer steals a held/active note. Allocation prefers a free slot, then a release-tail voice from the same section, then another release-tail voice. If every slot is sounding, the incoming note is rejected and counted rather than cutting another orchestral line.
 - Voice state now carries a virtual player ID, and the scheduler preserves `event.player` through note dispatch. The legacy direct note-on API remains available and marks its player as unassigned (`0xff`).
+- The performance layer now owns 32 bounded virtual-player slots, with four default players per part. `orch_scheduler_dispatch_performance()` allocates a player only when a NOTE_ON becomes due and releases that same player on the matching NOTE_OFF. This makes generated duration NOTE_OFFs safe and supports basic divisi without assigning players prematurely while events wait in the queue.
+- Player pools are configurable per part, checked for overlap and range overflow, and round-robin allocate among currently free players. If a part has no free player, its new event is rejected rather than silently stealing another part's player.
 - Host tests were updated for section synchronization, player identity and the no-active-note-steal rule. CI is running for these changes; no target FM1 build has been claimed.
 
 This is ownership groundwork, not the finished player/divisi allocator. The generic waveform renderer remains a temporary prototype and must still be replaced by instrument-specific models.
