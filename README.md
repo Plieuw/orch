@@ -17,7 +17,7 @@ The user is the composer and conductor. ORCH provides intelligent virtual player
 
 ORCH is a native orchestral instrument, not Hawk Chua with orchestral presets. Hawk Chua/Felucca supplies the proven FM1 platform boundary; ORCH owns its musical engine, player/section model, instrument-family sound generation, conductor, articulation and shared orchestral mix.
 
-Read **[ORCH Identity and Engine Boundary](docs/ORCH_IDENTITY.md)** before proposing synthesis or firmware reuse.
+Read **[ORCH Identity and Engine Boundary](docs/ORCH_IDENTITY.md)** and **[FM1 Integration Boundary](docs/FM1_INTEGRATION_BOUNDARY.md)** before proposing synthesis or firmware reuse.
 
 ## System overview
 
@@ -56,6 +56,7 @@ FM1 platform audio output
 
 - [ORCH FM1 installation guide](https://plieuw.github.io/orch/)
 - [ORCH identity and Hawk Chua boundary](docs/ORCH_IDENTITY.md)
+- [FM1 integration boundary and porting contract](docs/FM1_INTEGRATION_BOUNDARY.md)
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
 - [Tonnetz, sequencer and ARP interpretation](docs/TONNETZ_SEQUENCE_ARP.md)
 - [ORCH six-page UI implementation plan and agent handoff](docs/ORCH_UI_IMPLEMENTATION_PLAN.md)
@@ -67,4 +68,4 @@ FM1 platform audio output
 
 ## Status
 
-Early architecture stage. No claim of working firmware, measured polyphony or validated FM1 performance is made yet.
+Early architecture and portable engine prototype stage. No claim of working FM1 firmware, measured polyphony or validated FM1 performance is made yet.
