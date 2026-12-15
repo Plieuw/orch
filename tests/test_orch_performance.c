@@ -10,7 +10,7 @@ int main(void)
     assert(orch_performance_expression(&s, 0u) == 32767u);
     assert(orch_performance_excitation(&s, 0u) == 32767u);
     assert(orch_performance_section_gain(&s, 0u) == 32767u);
-    assert(orch_performance_mix_gain(&s, 0u) == 32766u);
+    assert(orch_performance_mix_gain(&s, 0u) == 32767u);
 
     /* CC11 is post-excitation expression; CC2 remains independent. */
     assert(orch_performance_set_cc(&s, 0u, ORCH_CC_EXPRESSION, 64u));
