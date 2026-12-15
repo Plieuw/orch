@@ -203,6 +203,18 @@ The UI must call stable public APIs, not access engine internals. Before wiring 
 
 Any missing API is an engine task, not a reason for UI code to mutate structs.
 
+## 9. Encoder interaction milestone
+
+The HAWK CHUA integration branch now routes ORCH page encoders through a dedicated main-loop control function in `firmware/src/orch_ui.c`:
+
+- HOME: encoder 1 selects one of the four parts; encoder 2 cycles the selected part's instrument preset and calls `orch_set_instrument()`.
+- PART: encoder 1 selects the part; encoder 2 also changes its instrument profile. Its stage-range graphic reads the instrument's actual profile range through `orch_get_instrument_range()`.
+- ENVELOPE: all four encoders edit Attack, Decay, Sustain and Release through `orch_get_part_envelope()` / `orch_set_part_envelope()`. The public `ORCH_ENVELOPE_MAX_MS` limit is shared by engine and UI.
+- PERFORMANCE: encoder 1 controls CC11 expression; encoder 2 controls CC2 excitation; encoder 3 selects the part. Both controls use `orch_set_player_expression()` and `orch_set_player_breath()`. The meters now reflect the UI-controlled values.
+- Other encoders on these pages are intentionally not mapped to fake controls. Range/pan, articulation/realism, Tonnetz lane/path/gate, room parameters/sends and scene storage remain pending until matching public engine APIs exist.
+
+The changes are committed on `Plieuw/hawk-chua:orch/first-engine`. Host CI passed on commit `f20874ee9d9901e5654daaae8a88ebb1879d9394`; the later visual-meter refinement is commit `9c7f46863f9ab8ff3c9f0653442c5e0671d053ae` and awaits its own CI result. The full JieLi target build is still running for the earlier commit, so do not mark the latest renderer as firmware-build verified yet.
+
 ## 8. Firmware renderer progress
 
 A first native LCD rendering pass is now committed on `Plieuw/hawk-chua`, branch `orch/first-engine`:
