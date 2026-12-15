@@ -5,23 +5,23 @@
 
 ## Executive finding
 
-The repository has a coherent musical-control prototype, but its current audio renderer is still a small subtractive-style synth voice with four family-labelled waveform blends. It is not yet a playable orchestral sound engine. The conductor, Tonnetz, event scheduler and preset metadata are useful foundations; they do not make the audio output an orchestra.
+The repository now has bounded, profile-selected excitation paths for strings, woodwinds, brass and percussion, alongside the musical-control foundation. These are economical first-stage instrument models, not yet a validated, realistic full orchestral renderer: register-dependent anti-aliasing, expressive articulation transitions, section resonances, target profiling and physical listening remain open.
 
 The next development phase must be an orchestral-engine redesign, not a synth parameter expansion. Keep the platform shell, canonical event lifecycle and human-directed musical tools. Replace the generic voice renderer and reorganize ownership around instrument, player, section and divisi.
 
 ## 1. Code-level findings
 
-### Critical — generic synth renderer is the current sound source
+### Critical — family excitation is present, but still an economical first stage
 
 File: `firmware/src/orch_engine.c`, function `voice_sample()`.
 
-- Every active note uses one phase accumulator and a generic waveform generator.
-- The source is selected from triangle, saw and pulse; family differences are arithmetic blends of those same shapes.
-- Noise is advanced for every voice on every sample, even when it is not meaningfully needed.
-- CC2 changes a noise/air blend for winds and brass; it is not a family-specific breath/pressure model.
-- There is no bow-energy process, reed/air column behavior, brass lip/pressure response, percussion instrument body, attack sample/transient model, register-dependent behavior or legato transition renderer.
+- Strings, winds and brass now select shared read-only profile tables at NOTE_ON; pizzicato has a separate decaying excitation.
+- Wind profiles use a shared deterministic noise component for breath; brass pressure uses CC2; percussion has separate table/noise paths for timpani, snare, bass drum, suspended cymbal and triangle.
+- The family paths are bounded and avoid per-note table copies, but the tables are compact single-cycle/excitation shapes rather than complete acoustic instrument models.
+- Register-dependent anti-aliasing, bow/reed/lip transition behavior, richer body resonances and target-calibrated spectra are not yet implemented.
+- The generic triangle helper remains only in the percussion snare/body fallback, not as the common source for all families.
 
-**Decision:** treat this renderer as a temporary test tone/prototype only. Do not extend its waveform menu or add synth filters/LFOs to disguise the gap. Replace it with instrument-family excitation and tone-formation modules whose behavior is controlled by player state and articulation.
+**Decision:** continue improving the existing family excitation architecture. Do not reintroduce a general synth waveform blend or add per-instrument expensive DSP chains. Add register-aware spectral selection and instrument articulation only where it provides audible value within measured CPU limits.
 
 ### Critical — voice and part ownership are not yet orchestral
 
@@ -190,11 +190,11 @@ This is ownership groundwork, not the finished player/divisi allocator. The gene
 Implementation specification: [CPU-efficient full-orchestra instrument implementation plan](INSTRUMENT_IMPLEMENTATION_CPU_PLAN.md). This is the governing Phase B–E DSP plan: four shared family renderers, data-driven instrument profiles, economy/standard/solo quality tiers, section-shared processing and measured full-ensemble limits.
 
 
-This audit is a code/design review, not a claim that the redesign is already implemented. The current host-tested code remains an early orchestral-control prototype with a generic waveform renderer.
+This audit is a code/design review, not a claim that the redesign is already implemented. The current code contains early family-specific excitation renderers and orchestral control, but remains a portable prototype until its latest changes pass CI, target build, CPU/RAM measurement and physical listening.
 
 Next implementation phases:
 - **A — Correct ownership:** canonical orchestra/section/part/player data model; unify section routing; define allocator policy.
-- **B — First real instrument:** replace generic renderer with a distinctive string-player model and articulation lifecycle.
+- **B — Family excitation:** improve the current shared string, wind, brass and percussion renderers with register-aware spectral selection and instrument articulation lifecycle.
 - **C — Ensemble performance:** conductor cues, CC11/CC2 semantics, divisi and player coordination.
 - **D — Additional families:** woodwinds, brass, percussion.
 - **E — Mix and room:** section buses, one shared reverb, measured headroom.
