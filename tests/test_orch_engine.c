@@ -271,6 +271,35 @@ int main(void)
         }
     }
 
+    /* Brass profiles also retain their own register spectra. */
+    {
+        static const uint8_t brass_profiles[4] = {
+            ORCH_BRASS_PROFILE_HORN, ORCH_BRASS_PROFILE_TRUMPET,
+            ORCH_BRASS_PROFILE_TROMBONE, ORCH_BRASS_PROFILE_TUBA
+        };
+        const uint8_t pitch[3] = { 40u, 60u, 80u };
+        const int16_t *tables[4][3];
+        uint8_t p, r;
+        for (p = 0u; p < 4u; ++p) {
+            for (r = 0u; r < 3u; ++r) {
+                orch_engine_init(&e);
+                e.part_model_profile[0] = brass_profiles[p];
+                assert(orch_engine_note_on(&e, 760u + p * 3u + r,
+                    pitch[r], 100u, 0u, ORCH_FAMILY_BRASS));
+                tables[p][r] = e.voices[0].wave_table;
+                assert(tables[p][r] != 0);
+            }
+            assert(tables[p][0] != tables[p][1]);
+            assert(tables[p][1] != tables[p][2]);
+            assert(tables[p][0] != tables[p][2]);
+            if (p) {
+                assert(tables[p][0] != tables[0][0]);
+                assert(tables[p][1] != tables[0][1]);
+                assert(tables[p][2] != tables[0][2]);
+            }
+        }
+    }
+
     /* Bowed and plucked excitation paths must not produce identical buffers. */
     {
         static int16_t bowed[512], plucked[512];
