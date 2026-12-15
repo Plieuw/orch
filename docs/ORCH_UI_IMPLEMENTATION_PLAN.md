@@ -259,7 +259,7 @@ Owns merge order and final firmware build. Merge API contracts first, page shell
 4. **Wire HOME and PART:** part selection, preset selection, register/range, per-part voice meters and allocator stats.
 5. **Wire ENVELOPE and PERFORMANCE:** profile defaults, CC11, profile-aware CC2, articulation capabilities and realism.
 6. **Wire TONNETZ:** persistent four lanes, path focus and ARP focus; preserve note/event IDs and PLAY transport semantics.
-7. **Wire SPACE:** shared room controls and section sends.
+7. **Wire SPACE:** shared room controls and section sends. The portable reverb API and SPACE encoder adapter now exist in ORCH; the remaining task is to connect SELECT and the four physical encoders in the HAWK CHUA ORCH main-loop renderer.
 8. **Add scene save/load:** versioned ORCH scenes; no legacy preset reinterpretation.
 9. **Visual refinement:** section colors, score/stage/room motifs, restrained sound-reactive motion.
 10. **Regression and hardware test:** host UI tests, screenshot inspection, legacy build, ORCH firmware build, LCD update timing, control responsiveness and audio callback isolation.
