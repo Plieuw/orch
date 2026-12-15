@@ -443,19 +443,37 @@ static const int16_t *brass_table_for(uint8_t profile, uint8_t pitch)
     }
 }
 
-/* Articulation changes the note's own onset envelope, not an FX bus.
- * Coefficients are integer divisors selected at NOTE_ON only. */
+/* Instrument-specific onset shaping is resolved once at NOTE_ON.
+ * It changes the note envelope only: no extra oscillator, LFO or FX.
+ * Divisors are intentionally small integers to keep event-side cost trivial. */
 static uint32_t articulation_attack_samples(uint32_t samples,
                                              orch_family_t family,
+                                             uint8_t profile,
                                              orch_articulation_t articulation)
 {
     uint32_t divisor = 1u;
     if (family == ORCH_FAMILY_PERCUSSION) return samples;
     if (articulation == ORCH_ARTICULATION_MARCATO) {
-        divisor = (family == ORCH_FAMILY_BRASS) ? 4u :
-                  (family == ORCH_FAMILY_WOODWINDS ? 3u : 2u);
+        if (family == ORCH_FAMILY_STRINGS) {
+            divisor = (profile == ORCH_STRING_PROFILE_CELLO ||
+                       profile == ORCH_STRING_PROFILE_CONTRABASS) ? 3u : 2u;
+        } else if (family == ORCH_FAMILY_WOODWINDS) {
+            divisor = (profile == ORCH_WIND_PROFILE_BASSOON ||
+                       profile == ORCH_WIND_PROFILE_OBOE) ? 3u : 2u;
+        } else {
+            divisor = (profile == ORCH_BRASS_PROFILE_TRUMPET ||
+                       profile == ORCH_BRASS_PROFILE_TUBA) ? 4u : 3u;
+        }
     } else if (articulation == ORCH_ARTICULATION_STACCATO) {
-        divisor = 2u;
+        if (family == ORCH_FAMILY_STRINGS) {
+            divisor = (profile == ORCH_STRING_PROFILE_VIOLIN) ? 2u : 3u;
+        } else if (family == ORCH_FAMILY_WOODWINDS) {
+            divisor = (profile == ORCH_WIND_PROFILE_FLUTE ||
+                       profile == ORCH_WIND_PROFILE_PICCOLO ||
+                       profile == ORCH_WIND_PROFILE_CLARINET) ? 2u : 3u;
+        } else {
+            divisor = (profile == ORCH_BRASS_PROFILE_TRUMPET) ? 2u : 3u;
+        }
     }
     samples /= divisor;
     return samples ? samples : 1u;
@@ -668,7 +686,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         uint32_t attack_samples = ms_samples(a->attack_ms);
         uint32_t decay_samples = ms_samples(a->decay_ms);
         attack_samples = articulation_attack_samples(
-            attack_samples, family, articulation);
+            attack_samples, family, v->model_profile, articulation);
         uint32_t release_samples = ms_samples(a->release_ms);
         uint32_t sustain = (uint32_t)a->sustain * 32767u / 127u;
         v->env_step = (32767u + attack_samples - 1u) / attack_samples;
