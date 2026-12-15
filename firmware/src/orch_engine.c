@@ -184,7 +184,10 @@ void orch_init(void)
     for(i=0;i<PARTS;i++) { player_expr[i]=32767u; part_instrument[i]=0u; }
     orch_event_queue_init(&event_queue);
     orch_sequence_init();
-    for(i=0;i<PARTS;i++) orch_set_instrument((uint8_t)i,(orch_instrument_t)(ORCH_VIOLIN+i));
+    orch_set_instrument(0u,ORCH_CONTRABASS);
+    orch_set_instrument(1u,ORCH_CELLO);
+    orch_set_instrument(2u,ORCH_VIOLA);
+    orch_set_instrument(3u,ORCH_VIOLIN);
     render_frame=0u; next_source_event_id=1u;
     voice_clock=0; master_gain=32767u; event_source=ORCH_SOURCE_MANUAL;
     stats.rendered_frames=stats.note_ons=stats.note_offs=stats.arp_note_ons=stats.seq_note_ons=stats.voice_steals=stats.event_overflows=0;
