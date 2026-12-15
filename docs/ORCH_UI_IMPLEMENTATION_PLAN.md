@@ -4,6 +4,8 @@ Status: implementation plan for the FM1 interface. This is a design/agent handof
 
 ## 1. Design authority and scope
 
+The visual reference is documented in [ORCH UI visual specification](ORCH_UI_VISUAL_SPEC.md), with six 240 × 124 SVG screen previews. These are design assets, not firmware screenshots.
+
 This plan follows the existing simple FM1 interaction contract in `Plieuw/hawk-chua`, branch `orch/first-engine`, file `docs/ORCH_UI_SIMPLE.md`. That document is the starting point for the ORCH interface. The six-page model below deliberately preserves its small control surface and existing FM1 interaction model.
 
 ORCH needs **six musical pages**, not a separate page for every instrument, section, articulation or effect. The existing global MIDI/GLO page remains a platform page and is not counted as an ORCH musical page.
