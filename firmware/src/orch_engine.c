@@ -301,6 +301,25 @@ static const int16_t s_timpani[32] = {
     4200,0,-4200,-7600,-9200,-8600,-6200,-3000
 };
 
+static const int16_t s_bass_drum[32] = {
+    0,5200,10200,14800,18800,22000,24200,25200,
+    24800,23200,20700,17400,13500,9200,4900,700,
+    -3300,-6900,-9900,-12100,-13200,-13000,-11700,-9600,
+    -6900,-4100,-1500,700,2200,2700,2300,1200
+};
+static const int16_t s_triangle[32] = {
+    0,19000,28000,25000,12000,-6000,-22000,-30000,
+    -26000,-9000,14000,29000,27000,8000,-16000,-30000,
+    -24000,2000,24000,30000,19000,-9000,-28000,-27000,
+    -7000,18000,30000,22000,-5000,-26000,-29000,-12000
+};
+static const int16_t s_cymbal[32] = {
+    0,24000,-18000,9000,-27000,15000,-5000,28000,
+    -21000,4000,-30000,19000,-11000,26000,-2000,-25000,
+    17000,-7000,30000,-16000,6000,-28000,13000,-3000,
+    25000,-19000,8000,-29000,21000,-12000,27000,-4000
+};
+
 static const int16_t s_plucked_string[32] = {
     0,12000,21000,27000,30000,29000,26000,22000,
     17000,12000,7000,3000,0,-3000,-7000,-12000,
@@ -334,7 +353,14 @@ static const int16_t *wind_table_for(uint8_t profile)
 
 static const int16_t *percussion_table_for(uint8_t profile)
 {
-    return profile == ORCH_PERCUSSION_PROFILE_TIMPANI ? s_timpani : 0;
+    switch (profile) {
+    case ORCH_PERCUSSION_PROFILE_TIMPANI: return s_timpani;
+    case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return s_bass_drum;
+    case ORCH_PERCUSSION_PROFILE_CYMBAL: return s_cymbal;
+    case ORCH_PERCUSSION_PROFILE_TRIANGLE: return s_triangle;
+    case ORCH_PERCUSSION_PROFILE_SNARE:
+    default: return 0;
+    }
 }
 
 static const int16_t *brass_table_for(uint8_t profile)
@@ -380,14 +406,21 @@ static int16_t voice_sample(orch_voice_t *v)
     }
 
     if (v->family == ORCH_FAMILY_PERCUSSION) {
-        if (v->model_profile == ORCH_PERCUSSION_PROFILE_TIMPANI &&
-            v->wave_table) {
+        if (v->wave_table) {
             uint8_t index = (uint8_t)(v->phase >> 27);
             uint8_t next = (uint8_t)((index + 1u) & 31u);
             int32_t fraction = (int32_t)((v->phase >> 19) & 0xffu);
             int32_t a = v->wave_table[index];
             int32_t b = v->wave_table[next];
-            y = a + (((b - a) * fraction) >> 8);
+            int32_t modal = a + (((b - a) * fraction) >> 8);
+            if (v->model_profile == ORCH_PERCUSSION_PROFILE_CYMBAL) {
+                int32_t n;
+                v->noise += 0x6d2b79f5u;
+                n = s_noise_table[(v->noise >> 26) & 63u];
+                y = (modal + n) >> 1;
+            } else {
+                y = modal;
+            }
         } else {
             int32_t n;
             int32_t body = triangle(v->phase) >> 1;
