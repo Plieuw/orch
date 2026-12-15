@@ -146,7 +146,7 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
             if(i==1u) pitch=(uint8_t)(in->pitch+interval>127u?127u:in->pitch+interval);
             else if(i==3u) pitch=sub_pitch(in->pitch,interval);
         } else if(mode==ORCH_ARP_ARTIC_GRACE && i==0u) {
-            pitch=c->grace_direction?(uint8_t)(in->pitch>interval?in->pitch-interval:0u):
+            pitch=c->grace_direction?sub_pitch(in->pitch,interval):
                   (uint8_t)(in->pitch+interval>127u?127u:in->pitch+interval);
         }
         if(mode==ORCH_ARP_ARTIC_STACCATO) {
