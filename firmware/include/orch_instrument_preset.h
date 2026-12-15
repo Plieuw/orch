@@ -2,6 +2,7 @@
 #ifndef ORCH_INSTRUMENT_PRESET_H
 #define ORCH_INSTRUMENT_PRESET_H
 #include "orch_engine.h"
+#include "orch_tonnetz.h"
 
 typedef enum {
     ORCH_PRESET_VIOLIN = 0, ORCH_PRESET_VIOLA, ORCH_PRESET_CELLO,
@@ -14,16 +15,34 @@ typedef enum {
     ORCH_PRESET_COUNT
 } orch_preset_id_t;
 
+/* Role is descriptive orchestration metadata; it never changes Tonnetz harmony. */
+typedef enum {
+    ORCH_ROLE_UPPER_MELODY = 0,
+    ORCH_ROLE_INNER_HARMONY,
+    ORCH_ROLE_COUNTERLINE,
+    ORCH_ROLE_LOW_FOUNDATION,
+    ORCH_ROLE_BREATHING_LINE,
+    ORCH_ROLE_BRASS_SUPPORT,
+    ORCH_ROLE_PERCUSSIVE_ACCENT
+} orch_part_role_t;
+
 typedef struct {
     const char *name;
     orch_family_t family;
     orch_adsr_t envelope;
     uint8_t default_pan;
     uint8_t default_breath;
+    uint8_t range_low;
+    uint8_t range_high;
+    uint8_t range_center;
+    orch_part_role_t role;
 } orch_instrument_preset_t;
 
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id);
 int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id);
+/* Apply only the preset's playable register to a Tonnetz lane. */
+int orch_preset_apply_tonnetz_range(orch_tonnetz_config_t *config,
+                                    uint8_t lane, orch_preset_id_t id);
 int orch_preset_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
                         uint8_t velocity, uint8_t part, orch_preset_id_t id);
 #endif
