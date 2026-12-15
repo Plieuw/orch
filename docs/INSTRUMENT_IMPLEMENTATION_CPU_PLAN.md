@@ -12,7 +12,7 @@ The first implementation slice is present on the `fm1-integration` branch:
 - The string path uses two shared 32-point excitation tables (bowed and plucked) with inexpensive 8-bit linear interpolation.
 - Pizzicato has its own decaying excitation state; it is not merely the bowed source with a shorter ADSR.
 - Attack, decay and sustain targets are prepared at NOTE_ON; sustain lookup and envelope slope division have been removed from the per-sample envelope path. Release slope is calculated once at NOTE_OFF from the current level.
-- Host tests cover articulation routing, distinct bowed/plucked output and pluck decay state.
+- Host tests cover articulation routing, distinct bowed/plucked output and pluck decay state. GitHub Actions run [49670240766](https://github.com/Plieuw/orch/actions/runs/49670240766) passed, including the host suite and sanitizers.
 
 This is a CPU-oriented first excitation model, not yet a complete realistic string instrument. Violin/viola/cello/contrabass spectral profiles, legato transitions, section resonances and target measurements remain open. No target build or measured CPU claim is implied.
 
