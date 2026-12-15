@@ -203,6 +203,19 @@ The UI must call stable public APIs, not access engine internals. Before wiring 
 
 Any missing API is an engine task, not a reason for UI code to mutate structs.
 
+## 8. Firmware renderer progress
+
+A first native LCD rendering pass is now committed on `Plieuw/hawk-chua`, branch `orch/first-engine`:
+
+- `firmware/src/orch_ui.c` contains the six lightweight screen renderers.
+- `firmware/src/ui.c` routes ORCH builds through that renderer under `#if FELUCCA_ORCH`; the legacy drawing path remains the fallback.
+- Existing page IDs are reused for the initial visual pass: HOME (0), PART via EDIT (11), ENVELOPE (1), PERFORMANCE via LFO (8), TONNETZ via SEQ (9) / ARP (6), SPACE via FX (2). GLO/MIDI remains on its existing page.
+- HOME reads `orch_get_stats()`; ENVELOPE reads `orch_get_part_envelope()`. All rendering stays in the main UI loop.
+
+**Scope warning:** this is a visual renderer milestone, not complete ORCH interaction. The page-specific encoder controls, instrument preset browsing, selected-part/range/pan setters, CC11/CC2 controls, Tonnetz lane/path/ARP focus, shared reverb controls and scene persistence still require public engine APIs and input routing. The renderer's footer labels are not yet wired to those actions. See the [firmware branch UI contract](https://github.com/Plieuw/hawk-chua/blob/orch/first-engine/docs/ORCH_UI_SIMPLE.md).
+
+The host-test workflow passed for the renderer-routing commit, but that workflow does not validate the full JieLi firmware build or LCD behavior. The renderer was subsequently corrected to use the existing rectangular LCD primitive; a fresh full target build is still required. No FM1 hardware test has been performed.
+
 ## 7. Agent work split — avoid overlapping edits
 
 ### Agent A — UI navigation and page shell
