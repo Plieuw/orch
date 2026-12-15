@@ -319,8 +319,9 @@ void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
             e->voices[i].pan = e->part_pan[part];
 }
 
-int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
-                        uint8_t velocity, uint8_t part, orch_family_t family)
+int orch_engine_note_on_player(orch_engine_t *e, uint32_t note_id,
+                               uint8_t pitch, uint8_t velocity, uint8_t part,
+                               uint8_t player, orch_family_t family)
 {
     uint8_t i, slot = ORCH_MAX_VOICES;
     uint32_t oldest = 0xffffffffu;
@@ -367,6 +368,7 @@ int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->pitch = pitch;
     v->velocity = velocity;
     v->part = part;
+    v->player = player;
     if (e->part_family[part] != (uint8_t)family) {
         e->part_family[part] = (uint8_t)family;
         e->part_adsr[part] = e->adsr[family];
@@ -385,6 +387,13 @@ int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->stage = ORCH_ENV_ATTACK;
     v->active = 1u;
     return 1;
+}
+
+int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
+                        uint8_t velocity, uint8_t part, orch_family_t family)
+{
+    return orch_engine_note_on_player(e, note_id, pitch, velocity, part,
+                                      0xffu, family);
 }
 
 void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
