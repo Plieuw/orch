@@ -31,11 +31,11 @@ int main(void)
     orch_performance_update(&performance, &engine, 0u, &cue);
     assert(engine.part_section[0] == 0u);
     assert(engine.part_section[2] == 1u);
-    assert(engine.part_expression[0] == 81u);
-    assert(engine.part_expression[1] == 81u);
-    assert(engine.part_expression[2] == 55u);
-    assert(engine.voices[0].expression == 81u);
-    assert(engine.voices[1].expression == 55u);
+    assert(engine.part_expression[0] == cue.expression[0]);
+    assert(engine.part_expression[1] == cue.expression[0]);
+    assert(engine.part_expression[2] == cue.expression[1]);
+    assert(engine.voices[0].expression == cue.expression[0]);
+    assert(engine.voices[1].expression == cue.expression[1]);
 
     event.type = ORCH_EVENT_NOTE_ON;
     event.part = 2u;
