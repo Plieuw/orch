@@ -10,11 +10,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build and run host tests
+      - name: Build and run engine tests
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c tests/test_orch_engine.c -o test_orch_engine
           ./test_orch_engine
+      - name: Build and run Tonnetz tests
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_tonnetz.c tests/test_orch_tonnetz.c -o test_orch_tonnetz
+          ./test_orch_tonnetz
+      - name: Build and run articulation / ARP tests
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_arp.c tests/test_orch_arp.c -o test_orch_arp
+          ./test_orch_arp
+      - name: Build preset layer
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include -c firmware/src/orch_engine.c -o orch_engine.o
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include -c firmware/src/orch_instrument_preset.c -o orch_instrument_preset.o
       - name: Sanitizers
         run: |
-          cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_engine.c tests/test_orch_engine.c -o test_orch_engine_san
-          ./test_orch_engine_san
+          cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_tonnetz.c tests/test_orch_tonnetz.c -o test_tonnetz_san
+          ./test_tonnetz_san
+          cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_arp.c tests/test_orch_arp.c -o test_arp_san
+          ./test_arp_san
