@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101820">
+<title>ORCH · Installatie voor M-VAVE FM1</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#192631;--ink:#edf3f5;--muted:#a9bac2;--line:#344650;--accent:#9bd7c4;--warn:#f0c77b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(900px,calc(100% - 32px));margin:48px auto 80px}
+header{padding:34px 0 24px;border-bottom:1px solid var(--line)}
+.kicker{color:var(--accent);font-size:.8rem;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:clamp(2rem,7vw,3.8rem);line-height:1.04;margin:.5rem 0 1rem}
+h2{font-size:1.35rem;margin:2rem 0 .6rem}p,li{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin:18px 0}
+.warning{border-left:4px solid var(--warn)}.steps li{padding:5px 0}
+a{color:var(--accent);text-underline-offset:3px}code{color:#fff;background:#263743;padding:2px 6px;border-radius:5px}
+.small{font-size:.9rem}.links{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:18px}
+footer{border-top:1px solid var(--line);padding-top:20px;margin-top:42px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body><main>
+<header><div class="kicker">ORCH · M-VAVE FM1</div><h1>Installatiehandleiding</h1>
+<p>De praktische route om de ORCH-prototypebuild te vinden, te downloaden en op de FM1 te installeren.</p></header>
+<section class="panel warning"><strong>Experimentele build</strong><p>ORCH is nog in ontwikkeling. De hosttests en firmwarebuild zijn geen bewijs van correcte werking op fysieke FM1-hardware. Maak eerst een back-up van je presets. Flashen is op eigen risico; onderbreek het flashproces niet.</p></section>
+<h2>1. Download de firmwarebuild</h2>
+<ol class="steps">
+<li>Open de <a href="https://github.com/Plieuw/hawk-chua/tree/orch/first-engine">HAWK CHUA-branch <code>orch/first-engine</code></a>. De FM1-integratie staat momenteel daar; deze ORCH-repository bevat de architectuur en documentatie.</li>
+<li>Open <a href="https://github.com/Plieuw/hawk-chua/actions">GitHub Actions</a> en kies de meest recente geslaagde <strong>firmware</strong>-workflow-run voor <code>orch/first-engine</code>.</li>
+<li>Scroll naar <strong>Artifacts</strong> en download het firmware-artefact. Pak de ZIP uit; zoek het bestand <code>.fwsc</code>.</li>
+<li>Controleer dat je de ORCH-branchbuild hebt geselecteerd, niet een gewone HAWK CHUA-build van een andere branch.</li>
+</ol>
+<h2>2. Flash de FM1</h2>
+<ol class="steps">
+<li>Open de bestaande <a href="https://plieuw.github.io/hawk-chua/webapp/installer/?beta">HAWK CHUA beta-installer</a>.</li>
+<li>Volg de instructies van de installer en selecteer het gedownloade <code>.fwsc</code>-bestand wanneer daarom wordt gevraagd.</li>
+<li>Wacht tot de installer volledig klaar is voordat je de FM1 loskoppelt of opnieuw opstart.</li>
+</ol>
+<div class="panel"><strong>Als de installer de FM1 niet herkent</strong><p>Stop dan en probeer niet willekeurig andere firmwarebestanden. Gebruik de herstelprocedure uit de <a href="https://github.com/Plieuw/hawk-chua/tree/main">HAWK CHUA-repository</a> en controleer eerst chipset/firmwarevariant.</p></div>
+<h2>3. Wat zit er in deze prototype?</h2>
+<ul><li>Vier orkestpartijen als uitgangspunt: contrabas, cello, altviool en viool.</li><li>Een begrensde voice allocator en instrumentprofielen.</li><li>Tonnetz- en ARP/SEQ-integratie als prototype, met behoud van de bronnotensequentie.</li><li>Instrumentgerichte ADSR/one-shot-enveloppen.</li></ul>
+<p>De interface, presetopslag, gedeelde reverb en volledige hardwarevalidatie zijn nog niet afgerond. Het aantal softwarevoices is geen gegarandeerde hardwarepolyfonie.</p>
+<h2>Projectlinks</h2><div class="links">
+<a href="https://github.com/Plieuw/orch">ORCH-bronrepository</a>
+<a href="https://github.com/Plieuw/orch/tree/main/docs">Technische documentatie</a>
+<a href="https://github.com/Plieuw/hawk-chua/pull/8">FM1-integratie PR</a>
+<a href="https://github.com/Plieuw/hawk-chua/actions">Firmwarebuilds</a>
+</div>
+<footer>ORCH · Experimenteel FM1-project · Deze pagina wordt vanuit de ORCH-repository gepubliceerd.</footer>
+</main></body></html>
