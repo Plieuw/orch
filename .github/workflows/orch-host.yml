@@ -20,6 +20,10 @@ jobs:
           ./orch_tonnetz_test
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/src/orch_arp.c tests/test_orch_arp.c -o orch_arp_test
           ./orch_arp_test
+      - name: Integrated Tonnetz ARP sequence
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/src/orch_event.c firmware/src/orch_tonnetz.c firmware/src/orch_arp.c firmware/src/orch_sequence.c firmware/src/orch_engine.c tests/test_orch_sequence.c -o orch_sequence_test
+          ./orch_sequence_test
       - name: Sanitizers
         run: |
           cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_event.c firmware/src/orch_engine.c firmware/src/orch_tonnetz.c firmware/src/orch_arp.c tests/test_orch_engine.c -o test_orch_engine_san
