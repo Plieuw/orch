@@ -286,6 +286,7 @@ void orch_engine_init(orch_engine_t *e)
         e->part_expression[i] = 127u;
         e->part_breath[i] = 96u;
         e->part_pan[i] = (uint8_t)(16u + (i * 95u) / (ORCH_MAX_PARTS - 1u));
+        e->part_section[i] = (uint8_t)(i / 2u);
     }
 }
 
@@ -297,6 +298,15 @@ void orch_engine_set_adsr(orch_engine_t *e, orch_family_t family,
     if (!e->adsr[family].attack_ms) e->adsr[family].attack_ms = 1u;
     if (!e->adsr[family].decay_ms) e->adsr[family].decay_ms = 1u;
     if (!e->adsr[family].release_ms) e->adsr[family].release_ms = 1u;
+}
+
+int orch_engine_set_part_section(orch_engine_t *e, uint8_t part,
+                                 uint8_t section)
+{
+    if (!e || part >= ORCH_MAX_PARTS || section >= ORCH_REVERB_SECTIONS)
+        return 0;
+    e->part_section[part] = section;
+    return 1;
 }
 
 void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
@@ -317,28 +327,40 @@ int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     orch_voice_t *v;
     if (!e || !note_id || pitch > 127u || part >= ORCH_MAX_PARTS ||
         family >= ORCH_FAMILY_COUNT || !velocity) return 0;
+    /* Prefer a free slot. If full, recycle a release-tail voice from
+     * the same section first, then any release-tail voice. Never steal
+     * a sounding/held note: ensemble parts retain independent ownership. */
     for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
         if (!e->voices[i].active) { slot = i; break; }
-        if (e->voices[i].stage == ORCH_ENV_RELEASE &&
-            e->voices[i].age < oldest) {
-            oldest = e->voices[i].age;
-            slot = i;
+    }
+    if (slot == ORCH_MAX_VOICES) {
+        oldest = 0xffffffffu;
+        for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+            const orch_voice_t *candidate = &e->voices[i];
+            if (candidate->active && candidate->stage == ORCH_ENV_RELEASE &&
+                e->part_section[candidate->part] == e->part_section[part] &&
+                candidate->age < oldest) {
+                oldest = candidate->age;
+                slot = i;
+            }
         }
     }
     if (slot == ORCH_MAX_VOICES) {
         oldest = 0xffffffffu;
         for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
-            if (e->voices[i].age < oldest) {
-                oldest = e->voices[i].age;
+            const orch_voice_t *candidate = &e->voices[i];
+            if (candidate->active && candidate->stage == ORCH_ENV_RELEASE &&
+                candidate->age < oldest) {
+                oldest = candidate->age;
                 slot = i;
             }
         }
-        e->voice_steals++;
     }
     if (slot == ORCH_MAX_VOICES) {
         e->rejected_notes++;
         return 0;
     }
+    if (e->voices[slot].active) e->voice_steals++;
     v = &e->voices[slot];
     memset(v, 0, sizeof(*v));
     v->note_id = note_id;
@@ -432,7 +454,7 @@ static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
             r = mul_q15(sample, rpan);
             left += l;
             right += r;
-            section = (uint8_t)(v->part >> 1);
+            section = e->part_section[v->part];
             if (section < ORCH_REVERB_SECTIONS) {
                 section_l[section] += l;
                 section_r[section] += r;
