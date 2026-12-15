@@ -30,7 +30,7 @@ int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
                                       uint8_t first, uint8_t count)
 {
     uint8_t i;
-    uint16_t end = (uint16_t)first + count;
+    uint16_t player, end = (uint16_t)first + count;
     if (!p || part >= ORCH_MAX_PARTS || !count ||
         end > ORCH_PERFORMANCE_PLAYERS) return 0;
     for (i = 0u; i < ORCH_MAX_PARTS; ++i) {
@@ -40,8 +40,8 @@ int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
         other_end = other_first + p->part_player_count[i];
         if ((uint16_t)first < other_end && end > other_first) return 0;
     }
-    for (i = first; i < end; ++i)
-        if (p->player_active[i]) return 0;
+    for (player = first; player < end; ++player)
+        if (p->player_active[player]) return 0;
     p->part_player_first[part] = first;
     p->part_player_count[part] = count;
     p->player_cursor[part] = 0u;
