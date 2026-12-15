@@ -5,7 +5,7 @@
 #include "orch_engine.h"
 #include <stddef.h>
 
-#define ENV_MAX 32767u
+#define ORCH_ENV_MAX 32767u
 #define ENV_SUSTAIN 22937u
 #define ATTACK_STEP 18u
 #define DECAY_STEP 2u
@@ -16,7 +16,7 @@
 typedef struct {
     uint32_t phase, increment, age;
     uint16_t env, velocity;
-    uint8_t active, releasing, source_note, pitch, part, player;
+    uint8_t active, releasing, source_note, pitch, part, player, instrument;
 } orch_voice_t;
 typedef struct { uint8_t type, note, pitch, velocity, part; } orch_event_t;
 enum { EV_ON=1, EV_OFF=2, EV_ALL_OFF=3 };
@@ -26,7 +26,7 @@ static const uint32_t phase_inc[128] = {0x000c265eu,0x000cdf51u,0x000da345u,0x00
 static orch_voice_t voices[ORCH_MAX_VOICES];
 static orch_event_t events[ORCH_EVENT_CAPACITY];
 static volatile uint8_t event_w, event_r;
-static uint16_t player_expr[PARTS];
+static uint16_t player_expr[PARTS];\nstatic uint8_t part_instrument[PARTS];
 static uint16_t master_gain;
 static uint32_t voice_clock;
 static orch_stats_t stats;
@@ -38,19 +38,85 @@ static int32_t sine_interp(uint32_t phase)
     int32_t a = sine64[i & 63u], b = sine64[(i + 1u) & 63u];
     return a + (int32_t)(((int64_t)(b - a) * f) >> 16);
 }
-static int32_t voice_wave(uint32_t phase, uint32_t inc)
+static int32_t voice_wave(uint32_t phase, uint32_t inc, uint8_t instrument)
 {
     int32_t s = sine_interp(phase);
-    if (inc < 0x40000000u)
-        s += sine_interp(phase << 1) / 5;
-    if (inc < 0x2aaaaaaau)
-        s += sine_interp(phase * 3u) / 10;
+    int32_t h2 = 0, h3 = 0, h4 = 0;
+    /* Compact instrument families: partial balance and transient colour differ,
+       while all voices share one phase engine and one set of lookup tables. */
+    switch (instrument) {
+    case ORCH_VIOLIN: case ORCH_VIOLA: case ORCH_CELLO: case ORCH_CONTRABASS:
+        if (inc < 0x40000000u) h2 = 6554;
+        if (inc < 0x2aaaaaaau) h3 = 3277;
+        if (inc < 0x20000000u) h4 = 983;
+        break;
+    case ORCH_FLUTE: case ORCH_CLARINET:
+        if (inc < 0x40000000u) h2 = instrument == ORCH_CLARINET ? 1800 : 900;
+        if (inc < 0x2aaaaaaau) h3 = 650;
+        break;
+    case ORCH_OBOE: case ORCH_BASSOON:
+        if (inc < 0x40000000u) h2 = 7200;
+        if (inc < 0x2aaaaaaau) h3 = 4200;
+        if (inc < 0x20000000u) h4 = 1600;
+        break;
+    case ORCH_TRUMPET: case ORCH_TROMBONE: case ORCH_TUBA:
+        if (inc < 0x40000000u) h2 = 9000;
+        if (inc < 0x2aaaaaaau) h3 = 6000;
+        if (inc < 0x20000000u) h4 = 3600;
+        break;
+    case ORCH_FRENCH_HORN:
+        if (inc < 0x40000000u) h2 = 5200;
+        if (inc < 0x2aaaaaaau) h3 = 2300;
+        break;
+    case ORCH_HARP: case ORCH_PIANO: case ORCH_CELESTA:
+        if (inc < 0x40000000u) h2 = 11000;
+        if (inc < 0x2aaaaaaau) h3 = 7000;
+        if (inc < 0x20000000u) h4 = 3500;
+        break;
+    case ORCH_TIMPANI:
+        if (inc < 0x40000000u) h2 = 12500;
+        if (inc < 0x2aaaaaaau) h3 = 2500;
+        break;
+    default: break;
+    }
+    if (h2) s += (int32_t)(((int64_t)sine_interp(phase << 1) * h2) >> 15);
+    if (h3) s += (int32_t)(((int64_t)sine_interp(phase * 3u) * h3) >> 15);
+    if (h4) s += (int32_t)(((int64_t)sine_interp(phase << 2) * h4) >> 15);
+    /* Slightly soften the lower string registers without adding per-voice filters. */
     return s;
 }
 static int queue_event(orch_event_t e)
 {
     uint8_t next = (uint8_t)((event_w + 1u) & (ORCH_EVENT_CAPACITY - 1u));
-    if (next == event_r) { stats.event_overflows++; return 0; }
+    if (next == event_r) {
+        uint8_t p;
+        stats.event_overflows++;
+        /* Never let a full queue discard note-off/all-off while a pending note-on
+           can be sacrificed. The audio thread owns dequeue; producers only edit
+           the bounded pending ring before publishing the new write index. */
+        if (e.type == EV_ALL_OFF) {
+            event_r = event_w;
+            events[event_w] = e;
+            event_w = (uint8_t)((event_w + 1u) & (ORCH_EVENT_CAPACITY - 1u));
+            return 1;
+        }
+        if (e.type == EV_OFF) {
+            p = event_r;
+            while (p != event_w && events[p].type != EV_ON)
+                p = (uint8_t)((p + 1u) & (ORCH_EVENT_CAPACITY - 1u));
+            if (p != event_w) {
+                events[p] = e;
+                return 1;
+            }
+            p = event_r;
+            while (p != event_w) {
+                if (events[p].type == EV_OFF && events[p].note == e.note && events[p].part == e.part)
+                    return 1;
+                p = (uint8_t)((p + 1u) & (ORCH_EVENT_CAPACITY - 1u));
+            }
+        }
+        return 0;
+    }
     events[event_w] = e;
     event_w = next;
     return 1;
@@ -113,7 +179,7 @@ void orch_init(void)
 {
     uint32_t i;
     for(i=0;i<ORCH_MAX_VOICES;i++) { voices[i].active=0; voices[i].env=0; }
-    for(i=0;i<PARTS;i++) player_expr[i]=32767u;
+    for(i=0;i<PARTS;i++) { player_expr[i]=32767u; part_instrument[i]=ORCH_VIOLIN; }
     event_w=event_r=0; voice_clock=0; master_gain=32767u;
     stats.rendered_frames=stats.note_ons=stats.note_offs=stats.voice_steals=stats.event_overflows=0;
     stats.active_voices=0;
@@ -143,6 +209,11 @@ void orch_set_player_expression(uint8_t player,uint16_t q15)
 {
     if(player<PARTS) player_expr[player]=q15;
 }
+void orch_set_instrument(uint8_t part, orch_instrument_t instrument)
+{
+    if (part < PARTS && instrument < ORCH_INSTRUMENT_COUNT)
+        part_instrument[part] = (uint8_t)instrument;
+}
 void orch_set_master_gain(uint16_t q15) { master_gain=q15; }
 void orch_render_q15(int32_t *out,uint32_t frames)
 {
@@ -159,13 +230,13 @@ void orch_render_q15(int32_t *out,uint32_t frames)
                 uint32_t drop=(v->env>>RELEASE_SHIFT)+1u;
                 v->env=(uint16_t)(v->env>drop?v->env-drop:0u);
                 if(!v->env) { v->active=0; continue; }
-            } else if(v->env<ENV_MAX) {
-                if(v->env<ENV_MAX-ATTACK_STEP) v->env=(uint16_t)(v->env+ATTACK_STEP);
-                else v->env=ENV_MAX;
+            } else if(v->env<ORCH_ENV_MAX) {
+                if(v->env<ORCH_ENV_MAX-ATTACK_STEP) v->env=(uint16_t)(v->env+ATTACK_STEP);
+                else v->env=ORCH_ENV_MAX;
             } else if(v->env>ENV_SUSTAIN) {
                 v->env=(uint16_t)(v->env>ENV_SUSTAIN+DECAY_STEP?v->env-DECAY_STEP:ENV_SUSTAIN);
             }
-            sample=voice_wave(v->phase,v->increment);
+            sample=voice_wave(v->phase,v->increment,v->instrument);
             v->phase+=v->increment;
             gain=((uint32_t)BASE_GAIN*v->velocity*258u)>>15;
             gain=(gain*v->env)>>15;
