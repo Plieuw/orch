@@ -4,6 +4,8 @@ A CPU-conscious, human-directed virtual orchestra for the M-VAVE FM1.
 
 The user is the composer and conductor. ORCH provides intelligent virtual players that interpret written/generated parts with coordinated ensemble timing, phrasing, dynamics and instrument-specific articulation. It does **not** autonomously rewrite the composition.
 
+- [Branch consolidation and FM1 firmware integration](docs/BRANCH_CONSOLIDATION.md)
+
 ## Design principles
 
 1. **Human-directed:** notes, harmony, form and musical intent remain under the user's control.
