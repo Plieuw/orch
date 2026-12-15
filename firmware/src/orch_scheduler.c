@@ -97,10 +97,11 @@ static uint8_t scheduler_dispatch_internal(orch_scheduler_t *s,
                 uint8_t family = e->part_family[event.part];
                 int started;
                 if (family >= ORCH_FAMILY_COUNT) family = ORCH_FAMILY_STRINGS;
-                started = orch_engine_note_on_player(e, event.note_id, event.pitch,
-                                                      event.velocity, event.part,
-                                                      event.player,
-                                                      (orch_family_t)family);
+                started = orch_engine_note_on_articulated(e, event.note_id, event.pitch,
+                                                           event.velocity, event.part,
+                                                           event.player,
+                                                           (orch_family_t)family,
+                                                           (orch_articulation_t)event.articulation);
                 /* A rejected audio voice must not permanently occupy a player. */
                 if (!started && p) {
                     orch_event_t release = event;
