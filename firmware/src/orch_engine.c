@@ -274,6 +274,31 @@ static const int16_t s_wind_clarinet[32] = {
     1700,-1800,-4200,-5100,-4200,-2300,-300,900
 };
 
+static const int16_t s_brass_horn[32] = {
+    0,8600,15800,21000,23000,21100,16500,10300,
+    3600,-2500,-7300,-9600,-9000,-6500,-3000,500,
+    3400,5100,5200,3900,1700,-600,-2500,-3300,
+    -2900,-1700,-200,1100,1900,2100,1600,700
+};
+static const int16_t s_brass_trumpet[32] = {
+    0,13200,23000,27000,21300,9400,-3200,-13200,
+    -17700,-15100,-7000,2700,10800,14300,11900,5400,
+    -2200,-8500,-10800,-8800,-4200,1300,5800,7600,
+    6500,3500,0,-2600,-3900,-3400,-1800,0
+};
+static const int16_t s_brass_trombone[32] = {
+    0,10400,19000,24200,24000,18400,9000,-200,
+    -7900,-12500,-12500,-8400,-2100,3900,7800,9000,
+    7000,2700,-2100,-6200,-8000,-6900,-3500,700,
+    4200,6000,5400,2900,-200,-2700,-3700,-2500
+};
+static const int16_t s_brass_tuba[32] = {
+    0,11800,20500,23800,20000,11200,1000,-7800,
+    -12700,-12600,-7700,-400,6200,9400,8300,4100,
+    -1000,-5200,-7000,-6300,-3600,0,2900,4700,
+    5000,3600,1100,-1400,-3100,-3500,-2600,-900
+};
+
 static const int16_t s_plucked_string[32] = {
     0,12000,21000,27000,30000,29000,26000,22000,
     17000,12000,7000,3000,0,-3000,-7000,-12000,
@@ -305,11 +330,23 @@ static const int16_t *wind_table_for(uint8_t profile)
     }
 }
 
+static const int16_t *brass_table_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_BRASS_PROFILE_TRUMPET: return s_brass_trumpet;
+    case ORCH_BRASS_PROFILE_TROMBONE: return s_brass_trombone;
+    case ORCH_BRASS_PROFILE_TUBA: return s_brass_tuba;
+    case ORCH_BRASS_PROFILE_HORN:
+    default: return s_brass_horn;
+    }
+}
+
 static int16_t voice_sample(orch_voice_t *v)
 {
     int32_t y;
     if (v->family == ORCH_FAMILY_STRINGS ||
-        v->family == ORCH_FAMILY_WOODWINDS) {
+        v->family == ORCH_FAMILY_WOODWINDS ||
+        v->family == ORCH_FAMILY_BRASS) {
         uint8_t index = (uint8_t)(v->phase >> 27);
         uint8_t next = (uint8_t)((index + 1u) & 31u);
         int32_t fraction = (int32_t)((v->phase >> 19) & 0xffu);
@@ -324,6 +361,8 @@ static int16_t voice_sample(orch_voice_t *v)
             v->noise += 0x9e3779b9u;
             n = s_noise_table[(v->noise >> 26) & 63u];
             y = mul_q15(y, breath * 258) + ((n * breath) >> 9);
+        } else if (v->family == ORCH_FAMILY_BRASS) {
+            y = mul_q15(y, (int32_t)v->breath * 258);
         } else if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
             y = mul_q15(y, v->excitation);
             v->excitation = (uint16_t)mul_q15(v->excitation,
@@ -485,6 +524,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         v->wave_table = string_table_for(v->model_profile, v->articulation);
     else if (family == ORCH_FAMILY_WOODWINDS)
         v->wave_table = wind_table_for(v->model_profile);
+    else if (family == ORCH_FAMILY_BRASS)
+        v->wave_table = brass_table_for(v->model_profile);
     v->excitation = 32767u;
     v->excitation_decay = 32766u;
     v->phase_inc = s_note_inc[pitch];
