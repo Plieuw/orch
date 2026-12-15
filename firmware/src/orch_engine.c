@@ -466,9 +466,15 @@ static int16_t voice_sample(orch_voice_t *v)
         } else if (v->family == ORCH_FAMILY_BRASS) {
             y = mul_q15(y, (int32_t)v->breath * 258);
         } else if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
+            /* Pluck strength is set by the note event; CC2 is bow pressure,
+             * so it must not continuously reshape a plucked transient. */
             y = mul_q15(y, v->excitation);
             v->excitation = (uint16_t)mul_q15(v->excitation,
                                                v->excitation_decay);
+        } else {
+            /* CC2 is bow energy for sustained strings. This is a single
+             * fixed-point gain; no added oscillator, filter or FX stage. */
+            y = mul_q15(y, (int32_t)v->breath * 258);
         }
         v->phase += v->phase_inc;
         return sat16(y);
