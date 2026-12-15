@@ -1,0 +1,277 @@
+# ORCH instrument implementation plan — full orchestra, minimum CPU
+
+**Status:** implementation specification for the next DSP phase. This document does not claim that the models below are already implemented or measured on an FM1.
+
+**Objective:** a complete, playable orchestra within the FM1 real-time budget. Spend CPU on audible instrument identity, not on running a separate expensive synthesizer for every virtual player.
+
+## 1. Core decision: one engine, four family renderers
+
+Do not build 30 independent synths. Build one bounded voice renderer with four family engines: strings, woodwinds, brass and percussion. Each instrument preset selects a compact profile inside its family engine. A violin and cello must sound different, but should not require unrelated DSP implementations. Differences come from register, excitation, spectral balance, resonance, articulation and performance response.
+
+A virtual player is a musical identity and controller state, not automatically a continuously-running DSP instance. Only active notes consume per-note audio work. Shared section resources are calculated once per section, not once per player.
+
+The current triangle/saw/pulse blend is a temporary test renderer. Remove it from the production path; adding more waveform blends is not an acceptable substitute for instrument models.
+
+## 2. CPU-first architecture
+
+    MIDI / Tonnetz / sequence / ARP
+                  |
+          bounded event scheduler
+                  |
+        part + instrument profile
+                  |
+    conductor and player state (control rate)
+                  |
+        articulation / excitation
+                  |
+         active-note allocator
+                  |
+      STRINGS / WINDS / BRASS / PERCUSSION
+                  |
+       shared section tone and mix buses
+                  |
+          ONE shared stereo room
+                  |
+                output
+
+The audio callback performs only bounded work: dispatch prepared events, render active notes, update inexpensive envelope/interpolation state, accumulate four section buses, process the single shared reverb, saturate and write the output buffer.
+
+The callback must not perform score analysis, range searches, string-based instrument lookup, per-sample random decisions, memory allocation, table generation, UI drawing, logging or blocking synchronization.
+
+### Rate separation
+
+| Work | Rate | Rule |
+|---|---|---|
+| Score and phrase interpretation | Event or phrase boundary | Never per sample |
+| Player and conductor decisions | Initially 100–250 Hz | Update targets only when needed |
+| Vibrato, breath and bow controls | Control-rate targets, smoothed in audio loop | No expensive modulation calculation per sample |
+| Envelope coefficients | Note event or control block | Precompute increments |
+| Pitch and wavetable increment | Note event | No division in sample loop |
+| Excitation and resonator | Audio rate only where essential | Fixed, short, bounded operations |
+| Section tone/common modulation | Shared per section | Never duplicate for every virtual player |
+| Reverb | One shared processor | Never per voice or per part |
+
+These control rates are starting points; verify zippering and CPU on the target.
+
+## 3. Instrument-family models
+
+### 3.1 Strings — first implementation
+
+Profiles: violin, viola, cello, contrabass and pizzicato variants.
+
+**Economy model (default):**
+- Band-limited periodic source or compact wavetable as the harmonic foundation.
+- Bow excitation represented by a low-cost nonlinear energy/brightness control, not a full friction simulation per sample.
+- A small number of shared section resonances shape body colour.
+- Per-note state contains pitch phase, amplitude envelope, bow-energy target, articulation and compact vibrato state.
+- Pizzicato uses a short pluck excitation and damped modal decay. It is not a bowed patch with a shorter ADSR.
+
+**Optional expressive additions:**
+- One short, bounded waveguide/resonator for exposed solo notes only, subject to measured CPU headroom.
+- More detailed bow-change and legato transitions.
+- Controlled player timing and intonation offsets calculated at event/control rate.
+
+Do not run a long independent string delay line, body convolution or multi-mode physical model for every note in a full ensemble. A full waveguide may be an optional solo quality tier after measurement, not the baseline for all strings.
+
+### 3.2 Woodwinds
+
+Profiles: flute, piccolo, oboe, clarinet and bassoon.
+
+Use two low-cost excitation families:
+- **Flute-like:** rounded fundamental, breath-noise component and register-dependent harmonic balance.
+- **Reed-like:** compact reed/nonlinear waveshaping table or bounded lookup curve, with profile-specific odd/even harmonic balance.
+
+Shared section tone shaping may provide a small number of resonances. CC2 controls breath energy only for profiles that declare breath support. Tongued attacks are short excitation events; legato is a transition rule, not a second oscillator.
+
+Avoid per-note noise generation when breath/noise amount is zero. Use a shared deterministic noise source with per-note decorrelation only when required.
+
+### 3.3 Brass
+
+Profiles: French horn, trumpet, trombone and tuba.
+
+Use a compact pressure-controlled excitation table:
+- Pressure/CC2 controls excitation strength and spectral brightness.
+- Register changes harmonic balance.
+- Attack profile selects soft, normal or accented onset.
+- Legato transition avoids restarting the entire sound when notes connect.
+- Profile data sets range, brightness ceiling and section balance.
+
+Do not implement a full lip/bore physical simulation for every active brass note in the first version. Keep one optional richer brass model for solo/foreground use only if profiling proves it affordable.
+
+### 3.4 Percussion
+
+Initial profiles: timpani and concert snare; extend later to bass drum, cymbals, triangle and orchestral accessories.
+
+- Timpani: pitched modal bank with short mallet excitation and pitch-dependent decay.
+- Snare: deterministic noise burst plus a small resonant shell/body component.
+- Other percussion: compact transient tables and small modal sets selected by profile.
+
+Percussion is event-driven. Do not spend CPU rendering inactive percussion instruments. Repeated rolls are bounded event trains with a maximum event rate and the shared scheduler.
+
+## 4. Shared DSP resources
+
+Share where musically valid:
+- Band-limited wavetable bank, read-only and common to all voices.
+- Small excitation/attack tables shared by family.
+- Harmonic/resonance coefficient tables, precomputed outside the callback.
+- One shared noise generator per family or section, advanced only when needed.
+- Section-level resonators/tone shaping, not one full filter bank per virtual player.
+- One shared stereo orchestral reverb with four section sends.
+- Common tempo, phrase clock and conductor cues.
+
+Per active note, retain only independent state: pitch/phase, envelope, note ID, part/player ownership, articulation, expression target and small transition state. Never share oscillator phase, note envelope or note-off state between simultaneous notes.
+
+## 5. Instrument profile contract
+
+Each profile is data, not a separate DSP branch. Required fields:
+- Stable instrument ID and family.
+- Playable and preferred register; transposition if applicable.
+- Excitation model ID and wavetable/table-bank ID.
+- Spectral balance and register curve.
+- Attack/release behavior and articulation capability flags.
+- CC2 meaning: none, breath, bow energy or pressure.
+- Vibrato range/default.
+- Section bus and default pan.
+- CPU cost tier: economy, standard or solo.
+- Optional-model eligibility.
+
+The current 16 presets are only a starting catalogue. Extend the roster through profile data after the four family renderers exist. A preset is not complete merely because it has a name, range and ADSR.
+
+### Articulation is not just ADSR
+
+Keep amplitude envelope as a safety/shaping layer. The sound source must respond to connected legato notes, détaché or tongued re-attack, short/staccato gate, pizzicato/pluck, marcato/accent, and tremolo or measured repeated stroke where supported.
+
+Apply duration/gate modification exactly once in event preparation. Preserve source-event identity and ensure generated NOTE_OFF belongs to the same note instance.
+
+## 6. Voice and ensemble budgeting
+
+The current 16 audio voice slots are a prototype limit, not a proven hardware maximum. The 32 virtual-player allocator is not 32 audio voices.
+
+Do not promise a final voice count before the real FM1 target is profiled. Implement a cost-aware allocator with:
+- Per-section minimum reservations where configured.
+- A shared pool for remaining active notes.
+- Priority based on user-selected part importance and musical role.
+- Release-tail recycling before any held note can be interrupted.
+- Explicit rejected-note and overload telemetry.
+- Predictable reduction of optional model detail under load.
+
+A practical first acceptance target is **eight active parts with simultaneous notes distributed across sections**. The exact simultaneous note count is decided by measured worst-case CPU and RAM. Eight parts does not mean eight notes: parts may be polyphonic, but the active-note budget is finite.
+
+### Graceful quality tiers
+
+| Tier | Use | DSP |
+|---|---|---|
+| Economy | Dense full-orchestra passages | Wavetable/excitation tables, minimal shared resonances, no optional per-note waveguide |
+| Standard | Normal playing | Full family shaping, section tone, normal articulation and player cues |
+| Solo | Exposed foreground part | Optional richer model for a small capped number of notes; other parts remain Economy/Standard |
+
+Quality changes must be deterministic and smoothed. The allocator must never change pitch, lose note-off ownership or starve a section to preserve an optional resonance.
+
+## 7. CPU and memory guardrails
+
+The inspected reference configuration uses 44.1 kHz audio, 32-frame render/control blocks and 128-frame DMA halves: approximately 0.73 ms per 32-frame block and 2.90 ms per DMA half at nominal rate. These are platform reference timings, not measured ORCH capacity.
+
+1. Measure worst-case block time, not average CPU.
+2. Keep at least 30% of the measured audio deadline unused in the first target build; revise only with real stability data.
+3. Protect the existing 64 KiB shared-reverb memory reservation.
+4. Avoid per-note delay arrays in default full-ensemble mode.
+5. Precompute pitch increments, coefficients and table selections on note events.
+6. No floating-point transcendental functions, division, allocation or unbounded loops inside the sample loop.
+7. Use fixed-point or bounded integer operations in the hot path unless target profiling proves a specific alternative faster.
+8. Do not run two full synthesis engines in parallel as a transition technique.
+9. Keep dry audio independent from the shared reverb.
+10. Add load telemetry and an overload counter before expanding the roster.
+
+The 30% headroom is a design acceptance target, not a claim that current code meets it. CPU ceiling, voice count, stack use and memory use must be confirmed from an AC79 target build and physical FM1 measurements.
+
+## 8. Implementation sequence
+
+### Phase 1 — Profile contract and hot-path cleanup
+- Add profile fields and capability flags.
+- Remove unnecessary per-sample noise advancement.
+- Move pitch increment, model selection and coefficients out of the sample loop.
+- Add per-family CPU counters in host/target diagnostics where available.
+- Keep the existing renderer only as a temporary test fallback.
+
+**Exit:** host tests prove deterministic profiles and no unnecessary family work; target profiling baseline recorded.
+
+### Phase 2 — Strings
+- Implement shared string-family tables and economy bowed model.
+- Implement pizzicato as a distinct excitation and decay path.
+- Add register curves and section body colour.
+- Add articulation transitions and CC11/CC2 semantics.
+- Add A/B audio tests for violin, viola, cello, bass and pizzicato.
+
+**Exit:** family profiles are audibly distinct; full-section stress test passes CPU/RAM limits.
+
+### Phase 3 — Woodwinds and brass
+- Implement flute-like and reed-like wind excitation.
+- Implement pressure-driven brass excitation.
+- Add family-specific attacks, legato and register response.
+- Share section tone shaping and table data.
+
+**Exit:** wind/brass profiles have distinct timbre and controllable expression within measured budget.
+
+### Phase 4 — Percussion
+- Implement timpani modal model and snare transient/body model.
+- Add other instruments using compact event-driven profile tables.
+- Bound rolls and dense repeated events.
+
+**Exit:** percussion transients remain clear in a dense ensemble and event queues remain bounded.
+
+### Phase 5 — Full-orchestra mix and adaptive load
+- Implement section buses and equal-power seating/pan law.
+- Add profile-aware section balance and conductor cues.
+- Add economy/standard/solo allocation.
+- Validate one shared reverb with all sections active.
+
+**Exit:** full ensemble remains stable, balanced and within worst-case deadline with headroom.
+
+### Phase 6 — FM1 integration and listening
+- Wire the portable engine to the HAWK CHUA platform audio boundary only after APIs are reconciled.
+- Build the actual AC79 target.
+- Inspect linker map, data, bss, pool, stack and DMA buffers.
+- Measure 1/2/4/8/12/16 active-note cases where supported, all sections, dense note-offs, long reverb tails and optional solo model.
+- Listen on a physical FM1 and revise based on musical evidence.
+
+**Exit:** target build, timing, memory, underrun and physical listening criteria pass. Only then publish a voice-count claim.
+
+## 9. Required tests
+
+**Functional**
+- Same-pitch overlapping notes retain independent note IDs.
+- Note-off releases only its own note/player.
+- All instrument profiles select valid family models and register limits.
+- CC11 shapes continuous expression without replacing velocity.
+- CC2 affects only profiles that declare its meaning.
+- Bowed and pizzicato strings are distinct excitation modes.
+- Flute/reed and brass pressure models respond differently.
+- Percussion is event-driven and inactive instruments cost no render time.
+- Divisi and section routing remain consistent through the shared mixer/reverb.
+
+**DSP**
+- Bounded peak level for every model and parameter extreme.
+- Stable sustained notes and clean release tails.
+- Deterministic output for a fixed event stream and seed.
+- No zippering on control-rate changes.
+- Anti-aliasing/band-limit tests for wavetable selection across the full pitch range.
+
+**Real-time**
+- Worst-case render-block duration and DMA deadline.
+- CPU by family, quality tier and active-note count.
+- RAM per active note and shared family state.
+- Stack high-water marks and linker map.
+- Event queue high-water/overflow and rejected-note counters.
+- Reverb-only and complete-orchestra CPU cost.
+- No underruns during dense full-ensemble passages.
+
+## 10. Explicit non-goals for the first full-orchestra build
+
+- Full finite-element or fluid simulation of every instrument.
+- A separate long waveguide or convolution engine per player.
+- Sample-library playback as the default architecture.
+- Per-instrument insert effects or additional FX layers.
+- Autonomous note generation outside the user's Tonnetz/ARP/sequence choices.
+- A claimed 32-voice or 32-player audio engine based only on the virtual-player allocator.
+
+**Definition of done:** all orchestra sections can play simultaneously with recognizably different instrument-family behavior, independent note ownership, musical articulation and conductor expression, while worst-case FM1 audio blocks stay within measured deadline and memory budgets. The only FX processor is the single shared stereo orchestral reverb.
