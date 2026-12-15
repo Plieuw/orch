@@ -65,7 +65,7 @@ These are modulation links, not hidden composition edits. A matrix route may alt
 
 Tonnetz note IDs occupy a reserved range distinct from legacy keyboard/MIDI note IDs; ARP-generated subevents occupy a second reserved range. Every note-on has a matching note-off with the same note ID, part and event identity. Every ARP subevent references its Tonnetz parent through `parent_event_id`.
 
-The Tonnetz module runs at event/control rate and returns note intents. ARP converts those intents into a sorted bounded event list. A single ingress scheduler merges those events with live MIDI and external sequence events before submitting them to the canonical SPSC audio queue. The audio callback does no graph traversal, random selection, articulation planning or allocation.
+The Tonnetz module runs at event/control rate and returns note intents. ARP converts those intents into a sorted bounded event list. The sequence scheduler merges the four lane streams; the canonical timestamp min-heap then orders Tonnetz/ARP, live MIDI and external sequence events by target frame. The audio callback does no graph traversal, random selection, articulation planning or allocation.
 
 A note's duration intent is explicit in the canonical event record. The ARP layer may articulate within that duration, but the parent Tonnetz event remains intact and inspectable.
 
