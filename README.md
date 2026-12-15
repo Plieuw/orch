@@ -47,6 +47,7 @@ Shared mix / effects / audio output
 ## Documentation
 
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
+- [Base engine source review and architecture decision](docs/ENGINE_BASE_REVIEW.md)
 - [Shared orchestral reverb design](docs/REVERB_DESIGN.md)
 - [External reverb source review and cherry-pick plan](docs/REVERB_SOURCE_REVIEW.md)
 - [DSP and memory budget](docs/DSP_BUDGET.md)
