@@ -1,48 +1,42 @@
 # Instrument families
 
-ORCH uses a shared event scheduler, voice allocator, fixed-point oscillator core and shared stereo room. Each instrument is a profile over that shared engine, with its own excitation, spectrum, register behavior, envelope and articulation model.
+ORCH now exposes 38 first-pass instrument profiles across five families. The profiles are data-driven and fixed in flash: each profile supplies a small harmonic balance, attack/decay/sustain/release response, transient-noise level and approximate playable MIDI range. All instruments share the same phase accumulator, sine table, four-partial additive renderer and optional deterministic transient-noise path.
 
-## Bowed strings
+This is deliberately a CPU-conscious first pass. The profiles are timbral sketches, not recordings, full physical models or a claim of finished acoustic realism. Later work should add selective excitation models only where the sound benefits enough to justify the cost.
 
-- Violin: upper register, bow pressure/speed, legato, détaché, spiccato, tremolo and harmonics.
-- Viola: darker middle register, slower bow response and distinct formant balance.
-- Cello: broad sustained register, bow contact and expressive portamento.
-- Contrabass: low-register response, slower articulation and controlled transient energy.
+## Catalogue
 
-The first pass exposes all four as separate instrument IDs and distinct harmonic profiles. It is not yet a physical bow model. Future work adds shared bow/excitation curves with per-player state, rather than a full expensive waveguide per voice.
+| Family | Instruments |
+|---|---|
+| Bowed strings | Violin, viola, cello, contrabass |
+| Woodwinds | Piccolo, flute, alto flute, oboe, English horn, E-flat clarinet, clarinet, bass clarinet, bassoon, contrabassoon |
+| Brass | Trumpet, cornet, flugelhorn, French horn, trombone, bass trombone, euphonium, tuba |
+| Plucked / keyboard | Harp, piano, celesta, organ |
+| Tuned / orchestral percussion | Timpani, glockenspiel, xylophone, marimba, vibraphone, tubular bells, triangle, cymbals, snare drum, bass drum, tam-tam, woodblock |
 
-## Woodwinds
+## Instrument behavior
 
-- Piccolo and flute: air-noise component, breath onset, register-dependent partials.
-- Oboe: reed excitation and strong spectral core.
-- Clarinet and bass clarinet: register-dependent odd/even harmonic balance.
-- Bassoon and contrabassoon: reed excitation, lower-register response and breath phrasing.
+- **Strings:** slower attacks, sustained envelopes, modest bow-like transient noise and register-specific lane limits. Future bow pressure, bow position, vibrato and legato transitions should be control-rate player parameters.
+- **Woodwinds:** softer flute spectra, brighter double-reed profiles and odd-partial emphasis for clarinets. Future breath/reed excitation and tongued attacks should remain selective.
+- **Brass:** stronger upper partials and sustained envelopes. Future lip excitation, breath pressure and mute states should be modeled only on active voices.
+- **Harp / piano / celesta:** fast attacks and shorter decay/sustain settings with bright partial balances. Piano and harp still need key-strike/pluck transient refinements.
+- **Organ:** fast stable onset and high sustain, distinct from struck keyboard profiles.
+- **Percussion:** short pitched resonant profiles for timpani and mallet instruments; deterministic decaying noise mixed with partials for snare, cymbals, triangle and tam-tam. These are currently simplified pitched/noise hybrids, not multi-mode membrane or plate models.
 
-## Brass
+## Approximate playable ranges
 
-- Trumpet: bright lip excitation, tongued attacks and upper partial emphasis.
-- French horn: softer onset and rounded spectral balance.
-- Trombone and bass trombone: broader low-mid spectrum and slide/legato transitions.
-- Euphonium and tuba: low-register breath envelope and controlled harmonic density.
+The engine exposes a practical low/high MIDI range for every profile. These are orchestration constraints, not immutable physical limits; tuning systems, instrument variants and advanced techniques may extend them. Tonnetz lanes are constrained to the selected part's range while preserving user-selected lane roles.
 
-## Plucked, keyboard and percussion
+## Allocation and CPU policy
 
-- Harp: pluck transient and natural decay.
-- Piano: hammer transient, velocity-dependent brightness and decaying partials.
-- Celesta: short, bright inharmonic-like transient profile.
-- Timpani: tuned percussion with pitch envelope and resonant decay.
-- Later: orchestral percussion and mallet instruments.
+- Profile data is shared in flash; no per-note heap allocation.
+- One shared sine table and phase engine serves all instrument families.
+- Four partials maximum per voice; upper partials are skipped above their Nyquist limits.
+- Transient noise is enabled only for profiles that need it and uses per-voice deterministic state.
+- Instrument attack/decay/release values are loaded from profile data rather than switching on instrument identity inside the audio loop.
+- The conductor and orchestration decisions run at control/event rate; audio-rate DSP only renders active voices.
+- Voice count, sample deadlines and RAM must still be measured on the actual FM1. No hardware polyphony or CPU claim is made from host tests.
 
-## CPU strategy
+## Validation boundary
 
-- Share phase, pitch, interpolation and envelope primitives.
-- Use small read-only profile tables and only partials below Nyquist.
-- Model bow/reed/lip/hammer excitation with compact control-rate state and low-cost event-rate updates.
-- Keep one shared reverb with section sends; never instantiate a reverb per player.
-- Scale optional articulation detail before reducing event reliability or audio deadline margin.
-
-## Current implementation status
-
-The first C99 prototype has separate IDs and compact harmonic profiles for violin, viola, cello, contrabass, piccolo, flute, oboe, clarinet, bass clarinet, bassoon, contrabassoon, trumpet, French horn, trombone, bass trombone, euphonium, tuba, harp, piano, celesta and timpani. The FM1 integration maps MIDI Program Change values to those profiles for its two currently exposed parts.
-
-These profiles are initial timbral sketches, not yet realistic acoustic instruments. Bowing, breath/lip/reed excitation, register-specific behavior, articulation libraries, player individuality and conductor coordination remain subsequent implementation stages.
+Host tests verify catalogue size, representative ranges, nonzero output for pitched and noise-rich profiles, note ownership and release behavior. Physical listening, spectral comparison, CPU profiling, RAM measurement and DMA deadline validation remain required.
