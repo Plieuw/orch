@@ -24,7 +24,11 @@ int main(void)
         assert(e[i].duration_frames==800u && e[i].duration_ticks==19u);
         assert(e[i].note_id>=0x4000u && e[i].note_id<0x8000u);
         assert(e[i].source_event_id>=0x10000000u);
-        if(i) assert(e[i-1u].pitch<e[i].pitch);
+        if(i) assert((uint8_t)(e[i].pitch-e[i-1u].pitch)>=3u);
+        if(i==0u) assert(e[i].pitch>=40u && e[i].pitch<=55u);
+        if(i==1u) assert(e[i].pitch>=48u && e[i].pitch<=67u);
+        if(i==2u) assert(e[i].pitch>=55u && e[i].pitch<=74u);
+        if(i==3u) assert(e[i].pitch>=62u && e[i].pitch<=84u);
     }
     n=orch_tonnetz_next_step(&s,&c,2000u,24u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==4u && s.root_pc==4u && s.minor==1u);
@@ -32,6 +36,16 @@ int main(void)
     assert(d==4u && t==72u);
     n=orch_tonnetz_next_step(&s,&c,3000u,48u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==4u && s.root_pc==7u && s.minor==0u);
+    /* HOLD preserves a stable voicing; no needless octave/register jumps. */
+    {
+        uint8_t prior[ORCH_TONNETZ_LANES];
+        for(i=0u;i<ORCH_TONNETZ_LANES;i++) prior[i]=e[i].pitch;
+        c.steps[0].transform=ORCH_TONNETZ_HOLD;
+        s.step_index=0u;
+        n=orch_tonnetz_next_step(&s,&c,3500u,60u,1000u,24u,e,ORCH_TONNETZ_LANES);
+        assert(n==4u);
+        for(i=0u;i<4u;i++) assert(e[i].pitch==prior[i]);
+    }
     c.lane_mask=0x05u;
     n=orch_tonnetz_next_step(&s,&c,4000u,72u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==2u);
