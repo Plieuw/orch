@@ -27,8 +27,8 @@ void orch_tonnetz_init(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c)
     memset(s,0,sizeof(*s));
     s->root_pc=c?pc12(c->root_pc):0u;
     s->minor=c?(uint8_t)(c->minor!=0u):0u;
-    s->next_note_id=1u;
-    s->next_source_event_id=1u;
+    s->next_note_id=0x4000u;
+    s->next_source_event_id=0x10000000u;
     for(i=0u;i<ORCH_TONNETZ_LANES;i++) s->last_pitch[i]=-1;
 }
 static void apply_transform(orch_tonnetz_state_t *s,uint8_t tr)
@@ -146,7 +146,7 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
         e->duration_ticks=(uint32_t)(((uint64_t)step_ticks*gate)/100u);
         e->source_event_id=s->next_source_event_id++;
         e->note_id=s->next_note_id++;
-        if(!s->next_note_id) s->next_note_id=1u;
+        if(s->next_note_id<0x4000u || s->next_note_id>=0x8000u) s->next_note_id=0x4000u;
         e->type=ORCH_EVENT_NOTE_ON; e->source=ORCH_EVENT_SOURCE_TONNETZ;
         e->pitch=(uint8_t)pitch[i]; e->velocity=vel; e->part=c->part[i]<4u?c->part[i]:i;
         e->section=i; e->player=i; e->articulation=0u; e->priority=128u;
