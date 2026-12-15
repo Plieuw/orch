@@ -13,7 +13,7 @@ void orch_arp_config_init(orch_arp_config_t *c)
  if(!c) return;
  memset(c,0,sizeof(*c));
  c->probability=64u;
- c->ornament_density=0u; c->segments=4u; c->neighbor_interval=2u;
+ c->ornament_density=0u; c->segments=4u; c->neighbor_interval=2u; c->gate=90u;
 }
 uint8_t orch_arp_family_capabilities(orch_arp_family_t f)
 {
@@ -68,7 +68,8 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
  for(i=0u;i<segments;i++) {
   uint32_t start=in->target_frame+(uint32_t)i*duration;
   uint32_t len=(i==(uint8_t)(segments-1u)) ?
-    (in->target_frame+in->duration_frames-start) : duration;
+    (in->target_frame+in->duration_frames-start) :
+    (duration*(uint32_t)(c->gate>100u?100u:c->gate))/100u;
   uint8_t p=(art==ORCH_ARP_ARTIC_TRILL && (i&1u))?neighbor:pitch;
   uint8_t source=(i==0u)?in->source:ORCH_EVENT_SOURCE_ARP;
   id=(i==0u)?in->note_id:s->next_note_id++;
