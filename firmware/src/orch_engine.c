@@ -155,7 +155,6 @@ static int32_t mul_q15(int32_t a, int32_t b)
 
 static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
 {
-    uint32_t n;
     if (!v->active || v->stage == ORCH_ENV_RELEASE) return;
     v->env_step = v->release_step;
     if (!v->env_step) v->env_step = 1u;
