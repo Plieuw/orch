@@ -3,6 +3,7 @@
 #define ORCH_ENGINE_H
 #include <stdint.h>
 #include "orch_event.h"
+#include "orch_performance.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -45,6 +46,9 @@ void orch_enqueue_all_off(void);
 void orch_kill(void);
 void orch_set_event_source(orch_source_t source);
 void orch_set_player_expression(uint8_t player, uint16_t q15);
+/* Map MIDI CC2 to excitation and CC11 to post-envelope expression per part. */
+int orch_set_cc(uint8_t part, uint8_t controller, uint8_t value);
+void orch_set_section_gain(uint8_t part, uint16_t q15);
 void orch_set_instrument(uint8_t part, orch_instrument_t instrument);
 void orch_get_instrument_range(orch_instrument_t instrument, uint8_t *low_note, uint8_t *high_note);
 void orch_set_master_gain(uint16_t q15);
