@@ -60,3 +60,24 @@ A user may bypass the arp pattern and play the four lanes directly. Ornament pro
 ## 7. Implementation status
 
 The repository now has first-pass P/L/R state transformation, four-lane event generation with continuity-aware register/inversion placement, a separate Tonnetz chord arpeggiator, and an instrument-aware ornament transformer. Host tests exercise lane ranges, non-crossing and stable HOLD voicings. A robust event queue/note-off scheduler, tempo-map integration and FM1 runtime integration remain follow-up work. Hardware polyphony and sound quality are not yet measured.
+
+
+## Instrument preset roles and playable registers
+
+Instrument presets carry orchestration metadata in addition to their sound-family,
+envelope, pan and CC2 defaults. Each preset defines a practical MIDI register
+(low, high and preferred centre) and a descriptive role such as low foundation,
+inner harmony, counterline, upper melody, breathing line, brass support or
+percussive accent.
+
+Use `orch_preset_apply_tonnetz_range(config, lane, preset_id)` to copy a
+preset's playable register into one Tonnetz lane. This is deliberately separate
+from `orch_preset_apply()`: changing an instrument's sound preset need not
+silently rewrite a global harmony configuration. The caller decides when the
+part's Tonnetz lane should follow the selected instrument.
+
+The role field is orchestration metadata, not an autonomous composer. It does
+not change P/L/R transforms, chord membership or Tonnetz harmony. It provides
+a stable basis for later role-aware voicing and articulation decisions. The
+range values are practical starting registers for the current FM1 instrument
+profiles, not claims about the absolute limits of every real instrument.
