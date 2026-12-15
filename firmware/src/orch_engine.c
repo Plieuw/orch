@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Compact first ORCH string-section engine.
  * Fixed storage, bounded event queue, no allocation and no floating point in render.
- * The conductor currently supplies shared expression only; it never edits note events. */
+ * Performance controls shape excitation/expression only; source note events are immutable. */
 #include "orch_engine.h"
 #include "orch_event.h"
 #include "orch_sequence.h"
+#include "orch_performance.h"
 #include <stddef.h>
 
 #define ORCH_ENV_MAX 32767u
@@ -26,7 +27,7 @@ static orch_voice_t voices[ORCH_MAX_VOICES];
 static orch_event_queue_t event_queue;
 static volatile uint32_t render_frame;
 static uint32_t next_source_event_id;
-static uint16_t player_expr[PARTS];
+static orch_performance_t performance;
 static uint8_t part_instrument[PARTS];
 static uint8_t event_source;
 static uint16_t master_gain;
@@ -89,24 +90,24 @@ static const orch_instrument_profile_t instrument_profile[ORCH_INSTRUMENT_COUNT]
     PROF(10000,3000,500,180,6,3000,4500,12,10,60,96) /* woodblock */
 };
 #undef PROF
-static int32_t voice_wave(orch_voice_t *v)
+static int32_t voice_wave(orch_voice_t *v, uint16_t excitation)
 {
     const orch_instrument_profile_t *p=&instrument_profile[v->instrument];
     uint32_t inc=v->increment;
     int32_t sample=sine_interp(v->phase);
     if(p->h2 && inc<0x40000000u)
-        sample+=(int32_t)(((int64_t)sine_interp(v->phase*2u)*p->h2)>>15);
+        sample+=(int32_t)((((int64_t)sine_interp(v->phase*2u)*p->h2)>>15)*excitation>>15);
     if(p->h3 && inc<0x2AAAAAAAu)
-        sample+=(int32_t)(((int64_t)sine_interp(v->phase*3u)*p->h3)>>15);
+        sample+=(int32_t)((((int64_t)sine_interp(v->phase*3u)*p->h3)>>15)*excitation>>15);
     if(p->h4 && inc<0x20000000u)
-        sample+=(int32_t)(((int64_t)sine_interp(v->phase*4u)*p->h4)>>15);
+        sample+=(int32_t)((((int64_t)sine_interp(v->phase*4u)*p->h4)>>15)*excitation>>15);
     if(p->noise && v->transient_env) {
         uint32_t x=v->noise_state;
         int32_t noise;
         x^=x<<13; x^=x>>17; x^=x<<5; v->noise_state=x;
         noise=(int32_t)(x>>16)-32768;
         noise=(int32_t)(((int64_t)noise*p->noise)>>15);
-        sample+=(int32_t)(((int64_t)noise*v->transient_env)>>15);
+        sample+=(int32_t)((((int64_t)noise*v->transient_env)>>15)*excitation>>15);
         v->transient_env=(uint16_t)(v->transient_env>((v->transient_env>>p->noise_decay_shift)+1u)?
             v->transient_env-((v->transient_env>>p->noise_decay_shift)+1u):0u);
     }
@@ -181,7 +182,8 @@ void orch_init(void)
 {
     uint32_t i;
     for(i=0;i<ORCH_MAX_VOICES;i++) { voices[i].active=0; voices[i].env=0; }
-    for(i=0;i<PARTS;i++) { player_expr[i]=32767u; part_instrument[i]=0u; }
+    for(i=0;i<PARTS;i++) { part_instrument[i]=0u; }
+    orch_performance_init(&performance);
     orch_event_queue_init(&event_queue);
     orch_sequence_init();
     orch_set_instrument(0u,ORCH_CONTRABASS);
@@ -243,7 +245,15 @@ void orch_kill(void)
 void orch_set_event_source(orch_source_t source) { event_source=(uint8_t)(source<=ORCH_SOURCE_SEQ?source:ORCH_SOURCE_MANUAL); }
 void orch_set_player_expression(uint8_t player,uint16_t q15)
 {
-    if(player<PARTS) player_expr[player]=q15;
+    orch_performance_set_expression(&performance,player,q15);
+}
+int orch_set_cc(uint8_t part,uint8_t controller,uint8_t value)
+{
+    return orch_performance_set_cc(&performance,part,controller,value);
+}
+void orch_set_section_gain(uint8_t part,uint16_t q15)
+{
+    orch_performance_set_section_gain(&performance,part,q15);
 }
 static uint8_t orch_instrument_family(orch_instrument_t instrument)
 {
@@ -295,11 +305,11 @@ void orch_render_q15(int32_t *out,uint32_t frames)
                 uint16_t decay=instrument_profile[v->instrument].decay;
                 v->env=(uint16_t)(v->env>sustain+decay?v->env-decay:sustain);
             }
-            sample=voice_wave(v);
+            sample=voice_wave(v,orch_performance_excitation(&performance,v->part));
             v->phase+=v->increment;
             gain=((uint32_t)BASE_GAIN*v->velocity*258u)>>15;
             gain=(gain*v->env)>>15;
-            gain=(gain*player_expr[v->part])>>15;
+            gain=(gain*orch_performance_mix_gain(&performance,v->part))>>15;
             gain=(gain*master_gain)>>15;
             sample=(int32_t)(((int64_t)sample*gain)>>15);
             /* Four stable player positions create a coherent but non-identical section spread. */
