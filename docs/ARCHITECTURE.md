@@ -172,7 +172,7 @@ Do not share oscillator phase or amplitude envelope across simultaneous notes. S
 
 ### Profile-aware envelopes
 
-Sustained strings, winds, brass and organ should use attack / optional hold / decay / sustain / release. Plucked and struck instruments should use a one-shot attack/decay contour, with note-off able to damp the remaining tail. CC2 is excitation pressure (breath/bow/strike); CC11 is expression level after excitation. They are independent controls and neither is a duplicate ADSR control.
+Sustained strings, winds, brass and organ should use attack / optional hold / decay / sustain / release. Plucked and struck instruments should use a one-shot attack/decay contour, with note-off able to damp the remaining tail. CC2 is excitation pressure (breath/bow/strike); CC11 is expression level after excitation. They are independent controls and neither is a duplicate ADSR control. The current implementation maps MIDI values 0–127 to Q15 and keeps the two controls independent; it does not yet implement breath-dependent pitch, vibrato or timing behavior.
 
 ## 9. Shared stereo orchestral reverb
 
