@@ -21,6 +21,14 @@ int main(void)
     c.steps[2].transform=ORCH_TONNETZ_R;
     for(i=0u;i<3u;i++) { c.steps[i].velocity=100u; c.steps[i].gate=80u; }
     orch_tonnetz_init(&s,&c);
+    /* Insufficient capacity must not emit a partial chord or advance state. */
+    {
+        orch_tonnetz_state_t before;
+        orch_tonnetz_init(&before,&c);
+        assert(orch_tonnetz_next_step(&before,&c,1000u,0u,1000u,24u,e,3u)==0u);
+        assert(before.step_index==0u && before.root_pc==c.root_pc);
+        assert(before.has_voicing==0u);
+    }
     n=orch_tonnetz_next_step(&s,&c,1000u,0u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==4u && s.root_pc==0u && s.minor==0u);
     for(i=0u;i<n;i++) {
