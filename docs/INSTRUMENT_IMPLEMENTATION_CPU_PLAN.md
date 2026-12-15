@@ -13,11 +13,11 @@ The first implementation slice is present on the `fm1-integration` branch:
 - The selected string-table pointer is cached at NOTE_ON, so there is no profile switch or table-selection branch in the per-sample string path. The voice stores only a pointer to shared data, not a private table.
 - Woodwinds now use shared 32-point flute, piccolo, reed and clarinet excitation tables; preset profile selects the read-only table at NOTE_ON. CC2 scales breath energy and a small noise component without building a separate oscillator per instrument.
 - Brass now uses four shared 32-point horn, trumpet, trombone and tuba spectra. The profile pointer is cached at NOTE_ON; CC2 scales pressure with one Q15 multiply, and brass no longer advances a noise generator in its sample path.
-- Percussion now has a dedicated bounded path: timpani uses a shared pitched 32-point decay table without noise work; concert snare uses the shared noise table plus a low-cost body component. No unused wind/brass waveform calculations remain in this path.
+- Percussion now has a dedicated bounded path: timpani and bass drum use shared pitched 32-point tables; suspended cymbal combines a shared metallic table with the deterministic noise table; concert snare uses the noise table plus a low-cost body component; orchestral triangle uses a compact ring table. No unused wind/brass waveform calculations remain in this path.
 - Fixed a renderer defect found during review: the bowed path previously calculated interpolation and then overwrote it with a non-interpolated table sample. Bowed profiles now use the same bounded 8-bit interpolation as pizzicato.
 - Pizzicato has its own decaying excitation state; it is not merely the bowed source with a shorter ADSR.
 - Attack, decay and sustain targets are prepared at NOTE_ON; sustain lookup and envelope slope division have been removed from the per-sample envelope path. Release slope is calculated once at NOTE_OFF from the current level.
-- Host tests cover articulation routing, distinct bowed/plucked output, pluck decay, violin/cello, flute/oboe and horn/trumpet and timpani/snare profile output, preset-to-profile mapping and cached table selection. Earlier GitHub Actions run [49670240766](https://github.com/Plieuw/orch/actions/runs/49670240766) passed before the current profile extension; the new commit requires its own CI result.
+- Host tests cover articulation routing, distinct bowed/plucked output, pluck decay, violin/cello, flute/oboe and horn/trumpet, timpani/snare and bass-drum/cymbal/triangle profile output, preset-to-profile mapping and cached table selection. Earlier GitHub Actions run [49670240766](https://github.com/Plieuw/orch/actions/runs/49670240766) passed before the current profile extension; the new commit requires its own CI result.
 
 This is a CPU-oriented first excitation model, not yet a complete realistic string instrument. Legato transitions, section resonances, calibrated instrument spectra and target measurements remain open. No target build or measured CPU claim is implied.
 
@@ -117,7 +117,7 @@ Do not implement a full lip/bore physical simulation for every active brass note
 
 ### 3.4 Percussion
 
-Initial profiles: timpani and concert snare; extend later to bass drum, cymbals, triangle and orchestral accessories.
+Initial profiles: timpani, concert snare, bass drum, suspended cymbal and orchestral triangle.
 
 - Timpani: pitched modal bank with short mallet excitation and pitch-dependent decay.
 - Snare: deterministic noise burst plus a small resonant shell/body component.
