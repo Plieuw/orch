@@ -1,8 +1,20 @@
 # ORCH instrument implementation plan — full orchestra, minimum CPU
 
-**Status:** implementation specification for the next DSP phase. This document does not claim that the models below are already implemented or measured on an FM1.
+**Status:** active implementation specification. The first low-cost string excitation slice is now in the portable engine; it has not yet been target-profiled or validated on an FM1.
 
 **Objective:** a complete, playable orchestra within the FM1 real-time budget. Spend CPU on audible instrument identity, not on running a separate expensive synthesizer for every virtual player.
+
+
+## 0. Implementation progress
+
+The first implementation slice is present on the `fm1-integration` branch:
+- The scheduler now passes each NOTE_ON articulation into the voice renderer.
+- The string path uses two shared 32-point excitation tables (bowed and plucked) with inexpensive 8-bit linear interpolation.
+- Pizzicato has its own decaying excitation state; it is not merely the bowed source with a shorter ADSR.
+- Attack, decay and sustain targets are prepared at NOTE_ON; sustain lookup and envelope slope division have been removed from the per-sample envelope path. Release slope is calculated once at NOTE_OFF from the current level.
+- Host tests cover articulation routing, distinct bowed/plucked output and pluck decay state.
+
+This is a CPU-oriented first excitation model, not yet a complete realistic string instrument. Violin/viola/cello/contrabass spectral profiles, legato transitions, section resonances and target measurements remain open. No target build or measured CPU claim is implied.
 
 ## 1. Core decision: one engine, four family renderers
 
