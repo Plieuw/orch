@@ -156,7 +156,8 @@ static int32_t mul_q15(int32_t a, int32_t b)
 static void env_begin_release(orch_voice_t *v)
 {
     if (!v->active || v->stage == ORCH_ENV_RELEASE) return;
-    v->env_step = v->release_step;
+    v->env_step = (v->env_level + v->release_samples - 1u) /
+                  v->release_samples;
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_RELEASE;
 }
@@ -412,7 +413,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         uint32_t sustain = (uint32_t)a->sustain * 32767u / 127u;
         v->env_step = (32767u + attack_samples - 1u) / attack_samples;
         v->decay_step = (32767u - sustain + decay_samples - 1u) / decay_samples;
-        v->release_step = (32767u + release_samples - 1u) / release_samples;
+        v->release_step = 0u; /* Computed from the current level at NOTE_OFF. */
+        v->release_samples = release_samples;
         v->sustain_level = sustain;
     }
     if (!v->env_step) v->env_step = 1u;
