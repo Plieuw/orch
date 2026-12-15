@@ -15,17 +15,6 @@ typedef enum {
     ORCH_PRESET_COUNT
 } orch_preset_id_t;
 
-/* Role is descriptive orchestration metadata; it never changes Tonnetz harmony. */
-typedef enum {
-    ORCH_ROLE_UPPER_MELODY = 0,
-    ORCH_ROLE_INNER_HARMONY,
-    ORCH_ROLE_COUNTERLINE,
-    ORCH_ROLE_LOW_FOUNDATION,
-    ORCH_ROLE_BREATHING_LINE,
-    ORCH_ROLE_BRASS_SUPPORT,
-    ORCH_ROLE_PERCUSSIVE_ACCENT
-} orch_part_role_t;
-
 typedef struct {
     const char *name;
     orch_family_t family;
