@@ -46,6 +46,10 @@ jobs:
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_reverb.c tests/test_orch_reverb.c -o test_orch_reverb
           ./test_orch_reverb
+      - name: Build and run SPACE page control tests
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_reverb.c firmware/src/orch_space_control.c tests/test_orch_space_control.c -o test_orch_space_control
+          ./test_orch_space_control
       - name: Sanitizers
         run: |
           cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_tonnetz.c tests/test_orch_tonnetz.c -o test_tonnetz_san
