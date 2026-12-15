@@ -81,3 +81,18 @@ not change P/L/R transforms, chord membership or Tonnetz harmony. It provides
 a stable basis for later role-aware voicing and articulation decisions. The
 range values are practical starting registers for the current FM1 instrument
 profiles, not claims about the absolute limits of every real instrument.
+
+
+### Role-aware chord voicing
+
+Each Tonnetz lane carries a part role: bass foundation, cello counterline,
+viola inner harmony and violin upper melody by default. Applying an instrument
+preset to a lane sets both its practical register and its role. The voicing
+search adds a deterministic chord-tone preference cost: foundation favors
+the root, counterline the fifth, inner harmony the third/fifth, and upper
+melody the third/fifth. Register, continuity, chord membership and
+non-crossing constraints remain active.
+
+These are soft preferences within the chord already selected by P/L/R. The
+system does not add outside notes, rewrite the Tonnetz path or autonomously
+compose a counter-melody.
