@@ -96,3 +96,34 @@ Repeat with the second core enabled and disabled. A result from one configuratio
 - Reverb feedback must be bounded and stable.
 - Keep enough pool and CPU margin for the complete orchestra, not just the first string prototype.
 - Do not claim a voice count or CPU percentage until the actual ORCH build has been measured on the target hardware.
+
+## Parameter processing budget and legacy migration
+
+The HAWK CHUA control inventory is mapped for ORCH in `Plieuw/hawk-chua/docs/ORCH_PARAMETER_MIGRATION.md`. This is a migration contract, not a claim that every destination is wired yet.
+
+Parameter handling is split by cost and ownership:
+
+| Layer | Work allowed | Work excluded |
+|---|---|---|
+| UI/control loop | 0–127 decoding, preset migration, range validation, coefficient target calculation, smoothing target updates | Audio rendering, per-sample curves |
+| Event/control boundary | MIDI CC routing, part/channel resolution, articulation decisions, Tonnetz metrics, bounded event scheduling | Heap allocation, blocking locks |
+| Audio block boundary | Apply smoothed gain/mix/parameter targets; update inexpensive coefficients | Delay-memory clearing/resizing, expensive analysis |
+| Per sample | Fixed-point phase, envelope, excitation/expression gain, bounded voice sum, shared effect recurrence | Floating point, string/table lookup by name, random orchestration decisions |
+
+### Parameter ownership
+
+- **CC11 expression** is the musical level after excitation.
+- **CC2 breath** is instrument-family excitation pressure (bow energy, breath pressure or strike/excitation), not a duplicate volume control.
+- **CC7** is channel/part volume; **CC10** is part position.
+- **Velocity** remains the note-on dynamic input and may optionally influence profile-aware timbre/attack through explicit user mapping.
+- **Part profile** owns baseline envelope, register and articulation capabilities. Optional ADSR macros are offsets over that baseline, not a global replacement.
+- **Tonnetz** owns source pitches and harmonic path. ARP only articulates those source events. The conductor owns bounded performance shaping, never note/harmony edits.
+- **Space/reverb** is shared after section mixing. Section sends feed one stereo bus; no per-player reverb instances.
+
+### Smoothing and overload
+
+Reuse the firmware's existing block-ramped gain/mix approach for master gain, CC7, CC11, CC2, section sends and wet level. Smooth slowly changing filter/damping/decay coefficients at control/block rate. Never smooth event timestamps, pitch identity or note-off ownership.
+
+When the measured budget is exceeded, shed in this order: optional ornaments, player micro-variation, optional transient/noise detail, secondary resonators, optional modulation FX. Never shed source notes, note-offs, event ordering, pitch correctness, dry signal or reverb stability.
+
+No new numeric CPU allowance is assigned to these parameters until profiling measures the actual worst-case cost on the FM1 target. The existing 64 KiB reverb reserve remains protected.
