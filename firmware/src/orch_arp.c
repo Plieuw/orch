@@ -62,7 +62,7 @@ static uint8_t choose_articulation(orch_arp_state_t *s,const orch_arp_config_t *
                         ((uint32_t)x->voice_movement<<8)^s->decisions++);
     uint32_t chance=(uint32_t)c->probability*c->ornament_density/127u;
     uint8_t list[8],n=0u,i,selected;
-    if(!mask||!chance||(seed&127u)>=chance) return ORCH_ARP_ARTIC_NONE;
+    if(!mask||!chance||(seed&127u)>chance) return ORCH_ARP_ARTIC_NONE;
     for(i=1u;i<=ORCH_ARP_ARTIC_TREMOLO;i++)
         if(mask&ORCH_ARP_MASK(i)) list[n++]=i;
     if(!n) return ORCH_ARP_ARTIC_NONE;
