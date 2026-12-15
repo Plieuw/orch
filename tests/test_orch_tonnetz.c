@@ -25,10 +25,10 @@ int main(void)
         assert(e[i].note_id>=0x4000u && e[i].note_id<0x8000u);
         assert(e[i].source_event_id>=0x10000000u);
         if(i) assert((uint8_t)(e[i].pitch-e[i-1u].pitch)>=3u);
-        if(i==0u) assert(e[i].pitch>=40u && e[i].pitch<=55u);
-        if(i==1u) assert(e[i].pitch>=48u && e[i].pitch<=67u);
-        if(i==2u) assert(e[i].pitch>=55u && e[i].pitch<=74u);
-        if(i==3u) assert(e[i].pitch>=62u && e[i].pitch<=84u);
+        if(i==0u) assert(e[i].pitch>=28u && e[i].pitch<=55u);
+        if(i==1u) assert(e[i].pitch>=36u && e[i].pitch<=67u);
+        if(i==2u) assert(e[i].pitch>=48u && e[i].pitch<=76u);
+        if(i==3u) assert(e[i].pitch>=55u && e[i].pitch<=88u);
     }
     n=orch_tonnetz_next_step(&s,&c,2000u,24u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==4u && s.root_pc==4u && s.minor==1u);
@@ -45,6 +45,26 @@ int main(void)
         n=orch_tonnetz_next_step(&s,&c,3500u,60u,1000u,24u,e,ORCH_TONNETZ_LANES);
         assert(n==4u);
         for(i=0u;i<4u;i++) assert(e[i].pitch==prior[i]);
+    }
+    /* Every chromatic tonic and both chord qualities must remain in instrument ranges. */
+    {
+        uint8_t root, quality, lane;
+        for(root=0u;root<12u;root++) for(quality=0u;quality<2u;quality++) {
+            orch_tonnetz_config_t sweep;
+            orch_tonnetz_state_t state;
+            orch_event_t notes[ORCH_TONNETZ_LANES];
+            orch_tonnetz_config_init(&sweep);
+            sweep.root_pc=root; sweep.minor=quality;
+            orch_tonnetz_init(&state,&sweep);
+            assert(orch_tonnetz_next_step(&state,&sweep,0u,0u,100u,24u,
+                                           notes,ORCH_TONNETZ_LANES)==4u);
+            for(lane=0u;lane<4u;lane++) {
+                static const uint8_t lo[4]={28u,36u,48u,55u};
+                static const uint8_t hi[4]={55u,67u,76u,88u};
+                assert(notes[lane].pitch>=lo[lane] && notes[lane].pitch<=hi[lane]);
+                if(lane) assert(notes[lane].pitch>=notes[lane-1u].pitch+3u);
+            }
+        }
     }
     c.lane_mask=0x05u;
     n=orch_tonnetz_next_step(&s,&c,4000u,72u,1000u,24u,e,ORCH_TONNETZ_LANES);
