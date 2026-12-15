@@ -1,0 +1,20 @@
+name: ORCH event model
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  event-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict C99 host test
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -Ifirmware/include firmware/src/orch_event.c tests/test_orch_event.c -o test_orch_event
+          ./test_orch_event
+      - name: Address and undefined behavior sanitizers
+        run: |
+          cc -std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -Ifirmware/include firmware/src/orch_event.c tests/test_orch_event.c -o test_orch_event_san
+          ./test_orch_event_san

@@ -1,0 +1,99 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "orch_engine.h"
+static int nonzero(const int32_t *x,unsigned n){unsigned i;for(i=0;i<n;i++)if(x[i])return 1;return 0;}
+int main(void)
+{
+    int32_t audio[256*2], violin_audio[128], trumpet_audio[128];
+    orch_stats_t s;
+    unsigned i;
+    orch_init();
+    assert(orch_enqueue_note_on(60,60,110,0));
+    orch_render_q15(audio,256);
+    assert(nonzero(audio,512));
+    orch_get_stats(&s); assert(s.note_ons==1 && s.active_voices==1);
+    assert(orch_enqueue_note_on(60,64,100,0));
+    orch_render_q15(audio,64);
+    orch_get_stats(&s); assert(s.active_voices==2);
+    assert(orch_enqueue_note_off(60,0));
+    orch_render_q15(audio,128);
+    orch_get_stats(&s); assert(s.note_offs==1 && s.active_voices==2);
+    orch_enqueue_all_off();
+    orch_render_q15(audio,256);
+    orch_get_stats(&s);
+    for(i=0;i<120000 && s.active_voices;i+=256) {
+        orch_render_q15(audio,256);
+        orch_get_stats(&s);
+    }
+    assert(s.active_voices==0);
+    for(i=0;i<12;i++) assert(orch_enqueue_note_on((uint8_t)(48+i),(uint8_t)(48+i),100,(uint8_t)(i&3)));
+    orch_render_q15(audio,256);
+    orch_get_stats(&s); assert(s.active_voices==8 && s.voice_steals==4);
+    orch_init();
+    for(i=0;i<ORCH_EVENT_CAPACITY;i++) (void)orch_enqueue_note_on(60,60,100,0);
+    orch_get_stats(&s); assert(s.event_overflows>0);
+    /* A note-off must survive a saturated queue and release an already sounding note. */
+    orch_init();
+    assert(orch_enqueue_note_on(60,60,110,0));
+    orch_render_q15(audio,64);
+    for(i=0;i<ORCH_EVENT_CAPACITY-1u;i++)
+        assert(orch_enqueue_note_on((uint8_t)(70u+i),(uint8_t)(70u+i),90,0));
+    assert(orch_enqueue_note_off(60,0));
+    orch_render_q15(audio,64);
+    orch_get_stats(&s);
+    assert(s.event_overflows==1 && s.note_offs==0 && s.active_voices==1);
+    for(i=0;i<120000 && s.active_voices;i+=256) {
+        orch_render_q15(audio,256);
+        orch_get_stats(&s);
+    }
+    assert(s.active_voices==0);
+    /* Instrument profiles are selected per part without allocating a new engine. */
+    orch_init();
+    orch_set_instrument(0,ORCH_TRUMPET);
+    assert(orch_enqueue_note_on(60,60,100,0));
+    orch_render_q15(audio,64);
+    orch_get_stats(&s); assert(s.active_voices==1);
+    /* If only note-offs fill the queue, the next unique off escalates to all-off. */
+    orch_init();
+    assert(orch_enqueue_note_on(60,60,100,0));
+    orch_render_q15(audio,64);
+    for(i=0;i<ORCH_EVENT_CAPACITY-1u;i++)
+        assert(orch_enqueue_note_off((uint8_t)(1u+i),0));
+    assert(orch_enqueue_note_off(60,0));
+    orch_render_q15(audio,256);
+    orch_get_stats(&s);
+    for(i=0;i<120000 && s.active_voices;i+=256) {
+        orch_render_q15(audio,256);
+        orch_get_stats(&s);
+    }
+    assert(s.event_overflows==1 && s.active_voices==0);
+    /* Instrument profiles must produce different spectra from the same note. */
+    orch_init();
+    orch_set_instrument(0,ORCH_VIOLIN);
+    assert(orch_enqueue_note_on(60,60,100,0));
+    orch_render_q15(audio,64);
+    memcpy(violin_audio,audio,sizeof violin_audio);
+    orch_init();
+    orch_set_instrument(0,ORCH_TRUMPET);
+    assert(orch_enqueue_note_on(60,60,100,0));
+    orch_render_q15(audio,64);
+    memcpy(trumpet_audio,audio,sizeof trumpet_audio);
+    assert(memcmp(violin_audio,trumpet_audio,sizeof violin_audio)!=0);
+    /* ARP and SEQ events retain their origin at the instrument engine boundary. */
+    orch_init();
+    orch_set_instrument(0,ORCH_VIOLIN);
+    orch_set_event_source(ORCH_SOURCE_ARP);
+    assert(orch_enqueue_note_on(60,60,92,0));
+    orch_set_event_source(ORCH_SOURCE_MANUAL);
+    orch_set_event_source(ORCH_SOURCE_SEQ);
+    assert(orch_enqueue_note_on(64,64,118,0));
+    orch_set_event_source(ORCH_SOURCE_MANUAL);
+    orch_render_q15(audio,64);
+    orch_get_stats(&s);
+    assert(s.note_ons==2 && s.arp_note_ons==1 && s.seq_note_ons==1);
+    puts("ORCH engine: events, overlap note-off, release tails, allocator, queue overflow: ok");
+    return 0;
+}

@@ -1,0 +1,42 @@
+# ORCH validation plan
+
+Tests are separated into portable host tests, firmware-build checks and physical FM1 measurements. Passing one layer does not imply the others passed.
+
+## M0 — platform baseline
+- Record exact FM1 board/chip revision, firmware commit, toolchain and build configuration.
+- Confirm callback ownership, sample rate, render block, DMA half-buffer and memory map from the selected build.
+- Measure idle load and a minimal render callback; retain linker map and stack high-water marks.
+
+## M1 — canonical event model
+Host tests cover stable same-frame order, due/future events, frame wrap, source-event and note ownership metadata, rejection of out-of-order submissions, queue saturation and note-off escalation to all-off. Verify no heap allocation and no unbounded queue traversal.
+Concurrency tests must exercise the documented SPSC contract on the target compiler. Multi-source ingress must be serialized before the queue.
+
+## M2 — conductor
+- With expressive controls neutral, event frames and note identities match input exactly.
+- Timing correction is bounded and cannot reorder adjacent events.
+- Dynamics and phrase cues change expression only; never pitch or note identity.
+- Output is deterministic for a fixed event stream and seed.
+
+## M3 — player state
+- Multiple player states remain independent while sharing read-only tables.
+- Player differences are bounded and correlated within a section.
+- Precision mode disables humanization without changing source events.
+
+## M4 — articulation
+- Principal notes and durations remain traceable.
+- Ornaments are opt-in, range-safe, budget-limited and deterministic for a fixed seed.
+- Dense passages cannot break note-off pairing.
+
+## M5 — Tonnetz / sequencer integration
+- Live MIDI, Tonnetz, user sequence, external sequence, ARP and SEQ share the event model.
+- Velocity, timing, gate, swing and source ownership are preserved.
+- Harmonic context is metadata unless the user explicitly asks the composition tool to generate notes.
+
+## M6/M7 — sound and hardware
+- Compare dry signal, section balance, articulation and shared reverb by listening tests.
+- Measure worst-case render time with dense chords, transitions, all active sections and long reverb tails.
+- Record CPU load, DMA late/underrun counters, `.data`, `.bss`, `.pool`, stack and flash use.
+- Repeat with optional second-core configuration enabled and disabled where supported.
+- Test overload behavior and verify optional detail degrades before event correctness or audio deadlines.
+
+No maximum polyphony, final CPU percentage or acoustic realism claim is accepted without reproducible target measurements.

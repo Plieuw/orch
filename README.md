@@ -44,6 +44,14 @@ Shared mix / effects / audio output
 - [ ] M6 — First playable string-section prototype.
 - [ ] M7 — CPU profiling, stress tests and graceful quality scaling.
 
+## Prototype
+
+- [Portable string-section engine](firmware/src/orch_engine.c) — experimental audio prototype, not yet the completed orchestra architecture.
+- [Engine API](firmware/include/orch_engine.h)
+- [Host regression tests](tests/test_orch_engine.c)
+- [Canonical event contract](firmware/include/orch_event.h) and [queue implementation](firmware/src/orch_event.c) — M1 host-tested foundation; not yet wired into the FM1 renderer.
+- [Event model design](docs/EVENT_MODEL.md) and [milestone test plan](docs/TEST_PLAN.md)
+
 ## Documentation
 
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)

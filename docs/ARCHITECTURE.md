@@ -415,3 +415,12 @@ A feature is not complete because it compiles. It must:
 - have a musical A/B test demonstrating its benefit.
 
 The guiding rule: **the user directs the music; ORCH makes the players perform it convincingly.**
+
+
+## 11. Current implementation alignment
+
+The canonical event record and fixed-storage SPSC queue are defined in [EVENT_MODEL.md](EVENT_MODEL.md) and implemented in `firmware/src/orch_event.c`. This is a host-tested M1 foundation, not yet the active FM1 renderer path. The current experimental voice prototype still uses its earlier compact note-on/note-off API; do not treat that API as the completed canonical event architecture.
+
+M1 remains **in progress** until the platform adapter and renderer consume the canonical event record, source streams are merged by one ingress scheduler, event-frame timing is honored inside rendering, and note ownership is tested end-to-end for live MIDI, ARP, SEQ and generated/user-authored parts. Only then should M2 conductor work become the next implementation milestone.
+
+The 21 first-pass timbral profiles and source-dependent attack adjustment in the prototype are provisional experiments. They do not complete M3 player models or M4 articulation. In particular, ARP must not receive a hard-coded faster attack merely because of its source; articulation should be selected from instrument capability, event intent and user settings while preserving the original velocity and gate.
