@@ -117,6 +117,21 @@ int main(void)
         assert(memcmp(violin, cello, sizeof(violin)) != 0);
     }
 
+    /* Flute and reed profiles select distinct shared wind tables. */
+    {
+        static int16_t flute[512], oboe[512];
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_WIND_PROFILE_FLUTE;
+        assert(orch_engine_note_on(&e, 26u, 72u, 110u, 0u, ORCH_FAMILY_WOODWINDS));
+        assert(e.voices[0].wave_table != 0);
+        orch_engine_render(&e, flute, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_WIND_PROFILE_OBOE;
+        assert(orch_engine_note_on(&e, 27u, 72u, 110u, 0u, ORCH_FAMILY_WOODWINDS));
+        orch_engine_render(&e, oboe, 256u);
+        assert(memcmp(flute, oboe, sizeof(flute)) != 0);
+    }
+
     /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
