@@ -1,0 +1,186 @@
+# ORCH whole-code orchestral implementation audit
+
+**Audit target:** `fm1-integration` at `dda2d462503f88d8079b39763d469f8e19838c31`  
+**Purpose:** compare every current portable source module and governing document with the original product definition: a playable, human-directed virtual orchestra for FM1.
+
+## Executive finding
+
+The repository has a coherent musical-control prototype, but its current audio renderer is still a small subtractive-style synth voice with four family-labelled waveform blends. It is not yet a playable orchestral sound engine. The conductor, Tonnetz, event scheduler and preset metadata are useful foundations; they do not make the audio output an orchestra.
+
+The next development phase must be an orchestral-engine redesign, not a synth parameter expansion. Keep the platform shell, canonical event lifecycle and human-directed musical tools. Replace the generic voice renderer and reorganize ownership around instrument, player, section and divisi.
+
+## 1. Code-level findings
+
+### Critical — generic synth renderer is the current sound source
+
+File: `firmware/src/orch_engine.c`, function `voice_sample()`.
+
+- Every active note uses one phase accumulator and a generic waveform generator.
+- The source is selected from triangle, saw and pulse; family differences are arithmetic blends of those same shapes.
+- Noise is advanced for every voice on every sample, even when it is not meaningfully needed.
+- CC2 changes a noise/air blend for winds and brass; it is not a family-specific breath/pressure model.
+- There is no bow-energy process, reed/air column behavior, brass lip/pressure response, percussion instrument body, attack sample/transient model, register-dependent behavior or legato transition renderer.
+
+**Decision:** treat this renderer as a temporary test tone/prototype only. Do not extend its waveform menu or add synth filters/LFOs to disguise the gap. Replace it with instrument-family excitation and tone-formation modules whose behavior is controlled by player state and articulation.
+
+### Critical — voice and part ownership are not yet orchestral
+
+Files: `orch_engine.h/.c`.
+
+- The engine has 16 generic voice slots and 8 part IDs, but no explicit instrument instance, player identity, section roster, divisi group or allocation policy per part.
+- Voice stealing is global oldest-release/oldest-active. A busy part can consume slots needed by another section.
+- The engine changes a part's family and ADSR when a note arrives with a different family. This makes family identity mutable at note time rather than an invariant of an assigned instrument.
+- There is no distinction between a written part, a divisi subdivision and an individual virtual player.
+- The 16-slot count is a prototype cap, not a measured FM1 polyphony target.
+
+**Decision:** add a stable orchestra configuration: part → instrument definition → section → player pool. Allocate notes within each part/section first, then apply a documented global fallback policy. Keep note IDs and source-event traceability through divisi. Polyphony must be measured, not inferred from the current array size.
+
+### High — envelopes are generic amplitude gates, not complete performance behavior
+
+Files: `orch_engine.c`, `orch_engine.h`, `orch_instrument_preset.c`.
+
+- One ADSR controls all families and instruments. Preset differences mostly change ADSR values.
+- The same envelope is used for bow sustain, breath sustain, brass sustain and percussion decay.
+- Note transitions do not currently invoke instrument-specific legato, bow change, tonguing, breath re-attack, brass articulation or percussion stroke behavior.
+- Preset articulation currently modifies event duration by a gate percentage. This is a useful short-note mechanism, but it is not a full articulation engine and must not shorten durations twice in both preset preparation and scheduler logic.
+- The current preset list is a partial instrument catalogue, not a full orchestral roster.
+
+**Decision:** preserve ADSR as an optional amplitude contour, but make articulation state and excitation behavior primary. Each instrument profile defines supported articulations, transition rules, dynamic response and register behavior. Separate note gate from acoustic release/tail.
+
+### High — conductor currently shapes a simple phrase arc
+
+Files: `orch_conductor.c`, `orch_performance.c`.
+
+- The conductor computes a deterministic phrase arc and section CC11 values.
+- It scales note-on velocity by phrase dynamics. This conflates initial attack energy with continuous phrase expression.
+- It does not yet coordinate player breathing/bowing, section attack/release cohesion, articulation, phrase hand-off or ensemble balance.
+- The section-to-part map is configurable in performance state, but the audio engine's reverb send grouping is hard-coded separately.
+
+**Decision:** retain the deterministic conductor foundation. Separate attack velocity from continuous expression. Produce bounded performance cues for section dynamics, attack/release shaping, bow/breath energy, vibrato and articulation. Make the audio mix and reverb consume the same canonical section assignment.
+
+### High — reverb section routing has inconsistent ownership
+
+Files: `orch_engine.c`, `orch_engine.h`, `orch_performance.c`, `orch_reverb.c`.
+
+- The engine currently maps reverb sends with `part >> 1`.
+- The performance module separately maps parts 0–1, 2–3, 4–5 and 6–7 to four sections by default.
+- The engine header describes those same pairs as bass/cello/viola/violin, while performance defaults describe them as strings/woodwinds/brass/percussion.
+- These two meanings cannot both be correct. A custom `orch_performance_set_part_section()` does not update the renderer's hard-coded reverb grouping.
+
+**Decision:** one authoritative section assignment must be stored in the orchestra configuration and used by conductor, section mixer, voice allocator, UI and reverb sends. Use section names consistently. Do not let the reverb infer section identity from a part number.
+
+### Medium — panning and mix are prototype quality
+
+File: `orch_engine.c`.
+
+- Pan uses a linear left/right split rather than a documented equal-power or orchestral seating law.
+- Voices are summed directly to stereo; there is no explicit section bus gain/headroom stage or orchestral balance model.
+- Wet and dry are added directly; saturation is only applied at final output.
+- There is no measured headroom strategy for dense chords and full-ensemble passages.
+
+**Decision:** introduce fixed-point section buses with defined headroom, section balance, seating/pan law and a single master output. Preserve a continuously available dry path. Measure worst-case clipping and CPU.
+
+### Medium — musical event tools are useful but need orchestral integration
+
+Files: `orch_scheduler.c`, `orch_tonnetz.c`, `orch_arp_pattern.c`, `orch_arp.c`, `orch_instrument_preset.c`.
+
+- The bounded scheduler and note IDs are a sound foundation for deterministic event ownership.
+- Tonnetz P/L/R/HOLD and four role-aware registers are composition/voicing tools, not an orchestration or sound engine.
+- The separate ARP pattern and ornament transformer is the correct conceptual separation; however, ornament behavior is currently limited to basic trill/tremolo-like segmentation and family capability flags.
+- Preset ranges and roles are useful metadata but are not yet linked to a complete instrument roster, player model or allocator.
+- The pipeline needs one explicit contract for event preparation order so duration, articulation, conductor cues and note-off generation cannot be applied twice.
+
+**Decision:** retain Tonnetz as a user-directed harmonic source. Keep ARP pattern distinct from instrument articulation. Route live MIDI, sequence, Tonnetz and ARP through the same scheduler, orchestration, player-performance and instrument-rendering pipeline.
+
+### Medium — shared reverb is the only FX layer
+
+Files: `orch_reverb.c`, `orch_space_control.c`.
+
+- The shared stereo reverb and section sends fit the product definition.
+- The reverb is a master orchestral space processor, not an instrument insert or synth FX rack.
+- The SPACE controller is only a portable control contract; it is not wired to the FM1 physical controls yet.
+- Do not add per-voice FX, per-part FX chains, chorus/delay racks or a general-purpose FX page.
+
+**Decision:** keep one central reverb as the only FX layer. All other tone shaping belongs inside instrument models or section acoustics, not a general FX bus.
+
+## 2. Module disposition
+
+| Current module | Decision |
+|---|---|
+| `orch_event`, `orch_scheduler` | Keep; strengthen lifecycle/overflow and exact note-off tests. |
+| `orch_tonnetz` | Keep as user-directed harmony/voicing input. |
+| `orch_arp_pattern` | Keep as optional note-order/pattern tool. |
+| `orch_arp` | Reframe as articulation/ornament event preparation; expand only from instrument capabilities. |
+| `orch_conductor` | Keep the deterministic base; redesign outputs as performance cues, not just velocity scaling. |
+| `orch_performance` | Keep concept; make section mapping canonical and add player state. |
+| `orch_instrument_preset` | Evolve into instrument definitions and playable profiles, not synth presets. |
+| `orch_engine` | Major redesign; remove generic waveform voice as the production sound source. |
+| `orch_reverb` | Keep as the sole shared FX processor; fix section-routing ownership and profile on target. |
+| `orch_space_control` | Keep; connect to the single shared reverb and FM1 UI. |
+| UI documentation | Rework labels and page responsibilities around score, sections, players, conductor, performance and room. Avoid synth-oriented envelope-centric framing. |
+| HAWK CHUA integration | Keep only boot/audio/MIDI/display/control/platform services; do not import its synth voice architecture. |
+
+## 3. Target ORCH architecture
+
+```text
+Live MIDI / user sequence / Tonnetz / external clock
+                    |
+          Canonical event timeline
+                    |
+      Score parts and orchestral assignment
+                    |
+     Conductor + section performance cues
+                    |
+        Divisi and player allocation
+                    |
+      Instrument-specific articulation
+                    |
+   Family excitation + body/tone formation
+                    |
+          Section mix / seating
+                    |
+       ONE shared stereo orchestral room
+                    |
+             FM1 stereo output
+```
+
+The audio callback performs only bounded player rendering, section accumulation, shared reverb and output. Composition, score interpretation, player planning, UI and event generation remain outside the per-sample loop.
+
+## 4. Instrument implementation order
+
+1. **String section first:** bowed sustain, bow-energy/dynamic response, controlled vibrato, legato transition, détaché/staccato and pizzicato as a distinct excitation mode.
+2. **Woodwinds:** breath-energy response, family-specific attack/noise, register-dependent tone, tongued and legato behavior.
+3. **Brass:** pressure/energy response, register-dependent brightness, soft/firm attacks and supported legato transitions.
+4. **Percussion:** instrument-specific transient/body/decay, with bounded repeated strokes where appropriate.
+5. Expand the roster only when each instrument has a meaningful profile and listening-test evidence.
+
+Use economical hybrid models and shared read-only tables. Do not promise full acoustic realism or a fixed polyphony number before listening and FM1 profiling.
+
+## 5. Required tests before calling it a playable orchestra
+
+- Two or more overlapping notes retain independent note IDs and correct note-off behavior.
+- Divisi can distribute a part among configured players without losing source-event identity.
+- One part cannot silently steal another section's protected capacity.
+- Section assignment is identical in conductor, allocator, mixer and reverb.
+- CC11 controls continuous phrase expression without being reduced to note-on velocity.
+- CC2 affects only instruments whose profile supports breath/pressure semantics.
+- Instrument profiles produce audibly distinct family behavior and articulation.
+- Live MIDI, Tonnetz, sequence and ARP all traverse the same event pipeline.
+- Full-ensemble dry mix remains stable; shared reverb adds a controlled stereo tail.
+- Host stress tests cover event bursts, note-off storms, voice exhaustion and bounded render work.
+- AC79 target build, linker map, DMA deadline, CPU/RAM and physical FM1 listening tests pass.
+
+## 6. Work plan and status truth
+
+This audit is a code/design review, not a claim that the redesign is already implemented. The current host-tested code remains an early orchestral-control prototype with a generic waveform renderer.
+
+Next implementation phases:
+- **A — Correct ownership:** canonical orchestra/section/part/player data model; unify section routing; define allocator policy.
+- **B — First real instrument:** replace generic renderer with a distinctive string-player model and articulation lifecycle.
+- **C — Ensemble performance:** conductor cues, CC11/CC2 semantics, divisi and player coordination.
+- **D — Additional families:** woodwinds, brass, percussion.
+- **E — Mix and room:** section buses, one shared reverb, measured headroom.
+- **F — UI and FM1:** map six pages to orchestral concepts and wire platform controls.
+- **G — Validation:** host regression, target build, DMA/CPU/RAM measurements and physical listening.
+
+Until these pass, describe ORCH as a host-tested orchestral control prototype, not a working FM1 orchestra or flashable release.
