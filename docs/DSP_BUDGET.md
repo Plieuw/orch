@@ -1,0 +1,90 @@
+# ORCH DSP and Memory Budget
+
+## Purpose
+
+This document records the verified M-VAVE FM1 reference configuration and the initial resource reservations for ORCH. It separates source-code facts from planning targets and from measurements that still need to be made on hardware.
+
+## Verified FM1 reference baseline
+
+The inspected `Plieuw/fm1pokoe` and `Plieuw/hawk-chua` sources use the JieLi AC79 platform and the following audio architecture.
+
+| Item | Source-backed value | Notes |
+|---|---:|---|
+| Audio output | Stereo I2S / ALNK0 to external codec | Double-buffered DMA |
+| Internal render format | Q15 stereo | Interleaved L/R in the reference renderer |
+| I2S output format | 24-bit left-justified | Converted from Q15 before DMA |
+| Nominal sample rate | 44,100 Hz | Reference comments note an actual I2S clock near 44,117.6 Hz |
+| DMA half-buffer | 128 frames | Approximately 2.9 ms per half at nominal rate |
+| Render/control block | 32 frames | Approximately 0.73 ms per block |
+| Reference synth voice count | 4 | Project setting, not a measured silicon limit |
+| Main memory region | 72 KiB RAM for .data/.bss | Interrupt-touched small state |
+| Large buffer pool | 360 KiB | Delay lines, engine memory and other large buffers |
+| Second core | Present on AC79 | Must be treated as guarded/optional; do not assume it is always available |
+
+The audio ISR measures render time and load. The reference firmware also contains overload handling and quality-lightening behavior. ORCH must preserve the DMA deadline and never depend on an unverified second-core scheduling assumption.
+
+## Initial memory reservation
+
+The existing `hawk-chua` shimmer/reverb implementation provides a useful concrete reference. Its delay storage is:
+
+- 4 delay lines × 4,800 samples maximum;
+- 142 + 379 samples for diffusion allpasses;
+- 4,096 samples for pitch-shift storage;
+- 4,096 samples for early reflections;
+- total: 27,913 16-bit samples = 55,826 bytes (about 54.5 KiB).
+
+It runs its delay network at a quarter of the nominal audio rate (11.025 kHz). This is an existing implementation's storage size, not a claim about ORCH CPU use or final sound quality.
+
+### ORCH planning reserve
+
+| Subsystem | Initial pool reservation | Status |
+|---|---:|---|
+| Shared stereo reverb | 64 KiB | Reserved design allowance, based on the existing ~54.5 KiB delay storage plus margin |
+| Remaining large pool | 296 KiB | Must cover voices, synthesis state, section buffers, other effects and safety margin |
+
+The 64 KiB reserve is not to be consumed by additional voices or unrelated effects. Confirm the final linker map and actual `.pool` usage before fixing polyphony. If the selected reverb topology needs more memory, revise the budget explicitly rather than silently taking memory from note/event correctness.
+
+## Processing-time budget
+
+At 44.1 kHz:
+
+- 128 frames per DMA half-buffer gives approximately 2.90 ms to complete the half.
+- 32 frames per render/control block gives approximately 0.73 ms per block.
+- A quarter-rate reverb network processes approximately 11.025k samples per second, but its CPU cost still needs measurement on the target build.
+
+The first performance target is to keep worst-case rendering comfortably below the DMA deadline, including dense chords, articulation changes, stereo mixing and reverb tails. Do not set maximum player count from the idle or average-load result alone.
+
+### CPU priority
+
+1. Correct event ordering, pitch, note-off and voice lifecycle.
+2. Finish the audio half-buffer before DMA needs it.
+3. Preserve a usable dry signal and stable shared reverb tail.
+4. Maintain core instrument tone and section balance.
+5. Spend remaining headroom on optional player micro-variation, ornaments, secondary resonances and extra diffusion.
+
+When load rises, reduce optional detail before sacrificing note correctness or the shared room. Reverb's reserved memory is protected, but its optional shimmer/modulation/diffusion detail may be reduced in an explicitly defined quality tier.
+
+## Measurement plan
+
+Record these values from a real FM1 build:
+
+- maximum and average audio ISR execution time;
+- CPU load at 1, 2, 4, 6 and 8 active voices (only if those counts are implemented);
+- load with all sections active and with the reverb at short and long decay;
+- reverb-only CPU cost and memory footprint;
+- worst-case load while moving reverb parameters;
+- DMA late/underrun counters;
+- stack high-water marks for both cores;
+- linker map: `.data`, `.bss`, `.pool`, stack and reserved regions.
+
+Repeat with the second core enabled and disabled. A result from one configuration must not be generalized to all FM1 units.
+
+## Rules
+
+- No dynamic allocation, blocking locks, file I/O or synchronous logging in the audio callback.
+- Allocate and clear delay memory outside time-critical rendering, or clear it incrementally with bounded work.
+- Smooth parameters; never clear or resize live delay buffers when a knob moves.
+- Keep the dry signal independent from the wet processor.
+- Reverb feedback must be bounded and stable.
+- Keep enough pool and CPU margin for the complete orchestra, not just the first string prototype.
+- Do not claim a voice count or CPU percentage until the actual ORCH build has been measured on the target hardware.
