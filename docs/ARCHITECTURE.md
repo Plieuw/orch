@@ -380,6 +380,10 @@ Musical:
 - ornaments respect instrument range and phrase context;
 - bypass restores the original unembellished performance.
 
+### Platform audit note
+
+The inspected `Plieuw/fm1orkestpm` default branch currently contains only its license file, so it does not provide an audio-engine baseline to port. The related `Plieuw/himalias` repository is a separate Eurorack project documented for an ATSAMD51J20A Cortex-M4. Its source uses a timer callback at approximately 47.619 kHz and a DAC-oriented audio path. This is useful as a DSP reference, but it is **not evidence of the M-VAVE FM1 chipset, clock, audio callback, memory layout or output path**. Do not copy its sample-rate or memory assumptions into ORCH.
+
 ## 11. Open engineering questions
 
 These must be answered by repository/firmware inspection before implementation:
