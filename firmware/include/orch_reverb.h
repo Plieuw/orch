@@ -44,6 +44,25 @@ void orch_reverb_init(orch_reverb_t *reverb,
 void orch_reverb_set_config(orch_reverb_t *reverb,
                             const orch_reverb_config_t *config);
 void orch_reverb_clear(orch_reverb_t *reverb);
+void orch_reverb_get_config(const orch_reverb_t *reverb,
+                            orch_reverb_config_t *config);
+
+typedef enum {
+    ORCH_REVERB_PARAM_ROOM = 0,
+    ORCH_REVERB_PARAM_DECAY,
+    ORCH_REVERB_PARAM_DAMPING,
+    ORCH_REVERB_PARAM_WET,
+    ORCH_REVERB_PARAM_SEND_BASS,
+    ORCH_REVERB_PARAM_SEND_CELLO,
+    ORCH_REVERB_PARAM_SEND_VIOLA,
+    ORCH_REVERB_PARAM_SEND_VIOLIN
+} orch_reverb_param_t;
+
+/* UI-safe bounded control API. Values are clamped to 0..127. */
+void orch_reverb_set_parameter(orch_reverb_t *reverb,
+                               orch_reverb_param_t parameter, uint8_t value);
+uint8_t orch_reverb_get_parameter(const orch_reverb_t *reverb,
+                                  orch_reverb_param_t parameter);
 
 /* One sample per section per call. Inputs are signed Q15 stereo section buses.
  * Call once per audio frame; no allocation, locks, or floating point. */
