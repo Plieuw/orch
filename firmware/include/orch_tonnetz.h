@@ -8,6 +8,9 @@ typedef enum { ORCH_TONNETZ_HOLD=0, ORCH_TONNETZ_P, ORCH_TONNETZ_L, ORCH_TONNETZ
 typedef struct { uint8_t transform, velocity, gate; } orch_tonnetz_step_t;
 typedef struct {
  uint8_t root_pc, minor, step_count, lane_mask;
+ uint8_t lane_low[ORCH_TONNETZ_LANES];
+ uint8_t lane_high[ORCH_TONNETZ_LANES];
+ uint8_t lane_center[ORCH_TONNETZ_LANES];
  orch_tonnetz_step_t steps[ORCH_TONNETZ_MAX_STEPS];
 } orch_tonnetz_config_t;
 typedef struct {
@@ -18,6 +21,9 @@ typedef struct {
 } orch_tonnetz_state_t;
 void orch_tonnetz_config_init(orch_tonnetz_config_t *config);
 void orch_tonnetz_init(orch_tonnetz_state_t *state, const orch_tonnetz_config_t *config);
+/* Set a preset-specific MIDI register for one orchestral lane. */
+int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *config, uint8_t lane,
+                                uint8_t low, uint8_t high, uint8_t center);
 uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *state,const orch_tonnetz_config_t *config,
  uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
  orch_event_t *out,uint8_t capacity);
