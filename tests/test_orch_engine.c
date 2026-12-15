@@ -103,6 +103,20 @@ int main(void)
         assert(memcmp(bowed, plucked, sizeof(bowed)) != 0);
     }
 
+    /* Violin and cello profiles use distinct shared spectra. */
+    {
+        static int16_t violin[512], cello[512];
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on(&e, 24u, 48u, 110u, 0u, ORCH_FAMILY_STRINGS));
+        orch_engine_render(&e, violin, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_CELLO;
+        assert(orch_engine_note_on(&e, 25u, 48u, 110u, 0u, ORCH_FAMILY_STRINGS));
+        orch_engine_render(&e, cello, 256u);
+        assert(memcmp(violin, cello, sizeof(violin)) != 0);
+    }
+
     /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
