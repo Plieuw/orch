@@ -163,6 +163,28 @@ int main(void)
         assert(memcmp(timpani, snare, sizeof(timpani)) != 0);
     }
 
+    /* Added event-driven orchestral percussion profiles stay in the shared path. */
+    {
+        static int16_t bass_drum[512], cymbal[512], triangle_hit[512];
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_BASS_DRUM;
+        assert(orch_engine_note_on(&e, 32u, 36u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        assert(e.voices[0].wave_table != 0);
+        orch_engine_render(&e, bass_drum, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_CYMBAL;
+        assert(orch_engine_note_on(&e, 33u, 72u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        assert(e.voices[0].wave_table != 0);
+        orch_engine_render(&e, cymbal, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_TRIANGLE;
+        assert(orch_engine_note_on(&e, 34u, 84u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        assert(e.voices[0].wave_table != 0);
+        orch_engine_render(&e, triangle_hit, 256u);
+        assert(memcmp(bass_drum, cymbal, sizeof(bass_drum)) != 0);
+        assert(memcmp(cymbal, triangle_hit, sizeof(cymbal)) != 0);
+    }
+
     /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
