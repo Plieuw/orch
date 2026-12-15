@@ -15,21 +15,25 @@ int main(void)
     assert(orch_preset_apply_tonnetz_range(&config, 3u, ORCH_PRESET_VIOLIN));
     assert(config.lane_low[3] == 55u && config.lane_high[3] == 96u);
     assert(config.lane_center[3] == 74u);
+    assert(config.lane_role[3] == ORCH_ROLE_UPPER_MELODY);
 
     p = orch_preset_get(ORCH_PRESET_VIOLA);
     assert(p && p->role == ORCH_ROLE_INNER_HARMONY);
     assert(orch_preset_apply_tonnetz_range(&config, 2u, ORCH_PRESET_VIOLA));
     assert(config.lane_low[2] == 48u && config.lane_high[2] == 84u);
+    assert(config.lane_role[2] == ORCH_ROLE_INNER_HARMONY);
 
     p = orch_preset_get(ORCH_PRESET_CELLO);
     assert(p && p->role == ORCH_ROLE_COUNTERLINE);
     assert(orch_preset_apply_tonnetz_range(&config, 1u, ORCH_PRESET_CELLO));
     assert(config.lane_low[1] == 36u && config.lane_high[1] == 72u);
+    assert(config.lane_role[1] == ORCH_ROLE_COUNTERLINE);
 
     p = orch_preset_get(ORCH_PRESET_CONTRABASS);
     assert(p && p->role == ORCH_ROLE_LOW_FOUNDATION);
     assert(orch_preset_apply_tonnetz_range(&config, 0u, ORCH_PRESET_CONTRABASS));
     assert(config.lane_low[0] == 28u && config.lane_high[0] == 60u);
+    assert(config.lane_role[0] == ORCH_ROLE_LOW_FOUNDATION);
 
     assert(!orch_preset_apply_tonnetz_range(&config, 4u, ORCH_PRESET_VIOLIN));
     assert(!orch_preset_apply_tonnetz_range(&config, 0u, ORCH_PRESET_COUNT));
