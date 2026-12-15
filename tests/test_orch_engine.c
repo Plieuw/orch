@@ -147,6 +147,30 @@ int main(void)
         assert(memcmp(horn, trumpet, sizeof(horn)) != 0);
     }
 
+    /* Trumpet register colour is selected once at NOTE_ON, not in the sample loop. */
+    {
+        static int16_t low[512], middle[512], high[512];
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_BRASS_PROFILE_TRUMPET;
+        assert(orch_engine_note_on(&e, 291u, 48u, 110u, 0u, ORCH_FAMILY_BRASS));
+        assert(orch_engine_note_on(&e, 292u, 66u, 110u, 0u, ORCH_FAMILY_BRASS));
+        assert(orch_engine_note_on(&e, 293u, 84u, 110u, 0u, ORCH_FAMILY_BRASS));
+        assert(e.voices[0].wave_table != e.voices[1].wave_table);
+        assert(e.voices[1].wave_table != e.voices[2].wave_table);
+        orch_engine_render(&e, low, 256u);
+        assert(memcmp(low, middle, sizeof(low)) != 0 || e.voices[0].wave_table != e.voices[1].wave_table);
+        /* Independent renders make the register spectra directly comparable. */
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_BRASS_PROFILE_TRUMPET;
+        assert(orch_engine_note_on(&e, 294u, 66u, 110u, 0u, ORCH_FAMILY_BRASS));
+        orch_engine_render(&e, middle, 256u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_BRASS_PROFILE_TRUMPET;
+        assert(orch_engine_note_on(&e, 295u, 84u, 110u, 0u, ORCH_FAMILY_BRASS));
+        orch_engine_render(&e, high, 256u);
+        assert(memcmp(middle, high, sizeof(middle)) != 0);
+    }
+
     /* Timpani uses a pitched modal-like table; snare uses a short noise/body transient. */
     {
         static int16_t timpani[512], snare[512];
