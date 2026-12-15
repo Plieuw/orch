@@ -139,3 +139,15 @@ The first HAWK CHUA ORCH engine now uses per-instrument envelope defaults and pe
 - Per-sample envelope cost is bounded integer ramp arithmetic and stage transitions. No floating point, division, allocation, locks or lookup by instrument name.
 - User overrides are per part and resettable to the instrument profile. A profile change updates the baseline only when no override is active.
 - FM1 UI/preset persistence and target timing/CPU validation remain open. No target load claim is made before hardware profiling.
+
+
+## Repository / firmware capacity distinction (2026-12-15)
+
+Do not conflate compile-time capacities across the two repositories:
+
+- The portable renderer in this ORCH repository currently declares `ORCH_MAX_VOICES=8`.
+- The separate HAWK CHUA integration branch has a 16-slot firmware-side configuration with a four-voice per-part policy in that integration branch.
+- Neither value is a measured stable FM1 polyphony result. The target must be profiled with the actual reverb, all active sections, worst-case note transitions and the final linker map.
+- Profile-aware A-H-D-S-R / one-shot A-D envelope controls are documented in the HAWK CHUA integration notes. Do not assume the same public UI/control API is already wired in this portable ORCH repository.
+
+The 64 KiB shared stereo reverb reservation applies to the complete orchestra, regardless of which repository contains the current integration code. It is not a per-part or per-voice allowance.
