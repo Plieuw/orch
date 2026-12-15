@@ -6,8 +6,10 @@
 int main(void)
 {
     orch_tonnetz_config_t config;
+    orch_engine_t engine;
     const orch_instrument_preset_t *p;
     orch_tonnetz_config_init(&config);
+    orch_engine_init(&engine);
 
     p = orch_preset_get(ORCH_PRESET_VIOLIN);
     assert(p && p->role == ORCH_ROLE_UPPER_MELODY);
@@ -28,6 +30,10 @@ int main(void)
     p = orch_preset_get(ORCH_PRESET_CELLO);
     assert(p && p->role == ORCH_ROLE_COUNTERLINE);
     assert(p->model_profile == ORCH_STRING_PROFILE_CELLO);
+    assert(orch_preset_apply(&engine, 3u, ORCH_PRESET_CELLO));
+    assert(engine.part_model_profile[3] == ORCH_STRING_PROFILE_CELLO);
+    assert(orch_engine_note_on(&engine, 88u, 48u, 100u, 3u, ORCH_FAMILY_STRINGS));
+    assert(engine.voices[0].wave_table != 0);
     assert(orch_preset_apply_tonnetz_range(&config, 1u, ORCH_PRESET_CELLO));
     assert(config.lane_low[1] == 36u && config.lane_high[1] == 72u);
     assert(config.lane_role[1] == ORCH_ROLE_COUNTERLINE);
