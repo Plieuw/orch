@@ -40,9 +40,14 @@ int main(void)
     assert(c.queue_count==6u);
 
     orch_conductor_init(&c);
+    orch_conductor_set_phrasing(&c,1u,8u);
+    assert(c.phrase_length_steps==8u && c.phrase_enabled);
     orch_conductor_set_sequence(&c,1u,100u,24u);
     orch_conductor_render(&c,audio,1u);
     assert(c.tonnetz.step_index==1u && orch_engine_active_voices(&c.engine)==4u);
+    assert(c.phrase_position==0u && c.phrase_gain[ORCH_FAMILY_STRINGS]<127u);
+    orch_conductor_set_phrasing(&c,0u,8u);
+    assert(c.phrase_gain[ORCH_FAMILY_STRINGS]==127u);
     orch_conductor_render(&c,audio,99u);
     assert(c.frame==100u && c.tonnetz.step_index==1u);
     orch_conductor_render(&c,audio,1u);
@@ -113,6 +118,10 @@ int main(void)
             uint8_t part=c.engine.voices[v].part;
             assert(part<4u);
             seen|=(uint8_t)(1u<<part);
+            if(part==0u) assert(c.engine.voices[v].pitch==85u);
+            if(part==1u) assert(c.engine.voices[v].pitch==70u);
+            if(part==2u) assert(c.engine.voices[v].pitch==55u);
+            if(part==3u) assert(c.engine.voices[v].pitch==35u);
             assert(c.engine.voices[v].articulation==ORCH_ARTICULATION_MARCATO);
             if(part==0u) assert(c.engine.voices[v].velocity<=26u);
             else assert(c.engine.voices[v].velocity<=51u);
