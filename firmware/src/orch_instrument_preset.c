@@ -48,6 +48,59 @@ static const orch_instrument_preset_t s_presets[ORCH_PRESET_COUNT] = {
     P("Woodblock", ORCH_FAMILY_PERCUSSION, ORCH_TONE_WOODBLOCK, 1u,120u,0u,180u,54u,96u,60u,84u,ORCH_CC2_STRIKE_ENERGY)
 };
 
+
+/* GM1 channel-10 keys 35-81 where available; 82-86 are ORCH extensions
+   for the orchestral pitched-percussion section. */
+static const orch_drum_map_entry_t s_drum_map[] = {
+    {35u, ORCH_PRESET_BASS_DRUM}, {36u, ORCH_PRESET_BASS_DRUM},
+    {37u, ORCH_PRESET_CONCERT_SNARE}, {38u, ORCH_PRESET_CONCERT_SNARE},
+    {40u, ORCH_PRESET_CONCERT_SNARE},
+    {41u, ORCH_PRESET_TIMPANI}, {43u, ORCH_PRESET_TIMPANI},
+    {45u, ORCH_PRESET_TIMPANI}, {47u, ORCH_PRESET_TIMPANI},
+    {48u, ORCH_PRESET_TIMPANI}, {50u, ORCH_PRESET_TIMPANI},
+    {49u, ORCH_PRESET_CYMBALS}, {51u, ORCH_PRESET_CYMBALS},
+    {52u, ORCH_PRESET_TAMTAM}, {55u, ORCH_PRESET_TAMTAM},
+    {57u, ORCH_PRESET_CYMBALS}, {59u, ORCH_PRESET_CYMBALS},
+    {54u, ORCH_PRESET_TAMBOURINE},
+    {76u, ORCH_PRESET_WOODBLOCK}, {77u, ORCH_PRESET_WOODBLOCK},
+    {80u, ORCH_PRESET_TRIANGLE}, {81u, ORCH_PRESET_TRIANGLE},
+    {82u, ORCH_PRESET_GLOCKENSPIEL}, {83u, ORCH_PRESET_XYLOPHONE},
+    {84u, ORCH_PRESET_MARIMBA}, {85u, ORCH_PRESET_VIBRAPHONE},
+    {86u, ORCH_PRESET_TUBULAR_BELLS}
+};
+
+const orch_drum_map_entry_t *orch_drum_map_find(uint8_t midi_note)
+{
+    unsigned i;
+    for (i = 0u; i < sizeof(s_drum_map) / sizeof(s_drum_map[0]); ++i)
+        if (s_drum_map[i].midi_note == midi_note) return &s_drum_map[i];
+    return 0;
+}
+
+int orch_drum_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t midi_note,
+                      uint8_t velocity, uint8_t part)
+{
+    const orch_drum_map_entry_t *entry = orch_drum_map_find(midi_note);
+    const orch_instrument_preset_t *p;
+    if (!engine || !entry || !velocity || part >= ORCH_MAX_PARTS) return 0;
+    p = orch_preset_get(entry->preset);
+    if (!p) return 0;
+    if (!orch_preset_apply(engine, part, entry->preset)) return 0;
+    /* MIDI key selects the kit piece; it also supplies the pitched excitation
+       point to the compact resonator/source model. */
+    return orch_engine_note_on_tone(engine, note_id, midi_note, velocity, part,
+                                    p->family, p->tone_model);
+}
+
+int orch_midi_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t midi_channel,
+                      uint8_t pitch, uint8_t velocity, uint8_t part,
+                      orch_preset_id_t melodic_preset)
+{
+    if (midi_channel == ORCH_MIDI_CHANNEL_DRUMS)
+        return orch_drum_note_on(engine, note_id, pitch, velocity, part);
+    return orch_preset_note_on(engine, note_id, pitch, velocity, part, melodic_preset);
+}
+
 #undef P
 
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id)
