@@ -65,7 +65,7 @@ typedef struct {
     uint8_t percussion_body;
     uint8_t percussion_noise;
     uint8_t percussion_brightness;
-    int32_t noise_color_state;
+    uint32_t scan_phase_inc;
     uint8_t pan;
     uint8_t expression;
     uint8_t breath;
