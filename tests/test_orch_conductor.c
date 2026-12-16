@@ -134,6 +134,45 @@ int main(void)
     assert(!orch_conductor_schedule(&c,&event));
     assert(c.queue_count==0u);
 
+    /* Channel-10 preset selection switches the conductor to drum-kit patterns. */
+    orch_conductor_init(&c);
+    assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_BASS_DRUM));
+    assert(orch_conductor_get_part_midi_channel(&c,0u)==ORCH_MIDI_CHANNEL_DRUMS);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==3u);
+    assert(c.queue_count==6u);
+    orch_conductor_render(&c,audio,1u);
+    assert(orch_engine_active_voices(&c.engine)==3u);
+    {
+        uint8_t seen36=0u,seen48=0u,seen49=0u;
+        for(uint8_t v=0u;v<ORCH_MAX_VOICES;v++) if(c.engine.voices[v].active) {
+            assert(c.engine.voices[v].family==ORCH_FAMILY_PERCUSSION);
+            if(c.engine.voices[v].pitch==36u) seen36=1u;
+            if(c.engine.voices[v].pitch==48u) seen48=1u;
+            if(c.engine.voices[v].pitch==49u) seen49=1u;
+        }
+        assert(seen36 && seen48 && seen49);
+    }
+    orch_conductor_init(&c);
+    assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_CONCERT_SNARE));
+    orch_conductor_set_drum_pattern(&c,ORCH_DRUM_PATTERN_MARCH);
+    orch_arp_pattern_config_init(&arp);
+    arp.step_frames=100u; arp.step_ticks=4u; arp.gate=85u;
+    orch_conductor_set_arp(&c,1u,&arp);
+    orch_conductor_set_arp_steps(&c,4u);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==2u);
+    assert(c.queue_count==16u);
+    for(uint8_t q=0u;q<c.queue_count;q+=2u) {
+        assert(c.queue[q].type==ORCH_EVENT_NOTE_ON);
+        assert(c.queue[q].pitch==36u || c.queue[q].pitch==51u ||
+               c.queue[q].pitch==38u);
+        assert(c.queue[q].source==ORCH_EVENT_SOURCE_ARP);
+    }
+    orch_conductor_init(&c);
+    assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_TIMPANI));
+    orch_conductor_set_drum_pattern(&c,ORCH_DRUM_PATTERN_TEXTURE);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==1u);
+    assert(c.queue_count==2u && c.queue[0].pitch==76u);
+
     puts("ORCH conductor: Tonnetz, ARP, note lifecycle, MIDI scheduling, CC and sample-accurate render: ok");
     return 0;
 }
