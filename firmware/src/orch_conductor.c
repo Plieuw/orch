@@ -29,8 +29,16 @@ static void update_phrase(orch_conductor_t *c,uint8_t previous_root,
     uint8_t i,pos,len,base,change=0u;
     if(!c->phrase_enabled) return;
     len=c->phrase_length_steps?c->phrase_length_steps:16u;
-    pos=(uint8_t)((c->tonnetz.step_index-1u)%len);
+    {
+        uint32_t absolute_step=c->tonnetz.step_index-1u;
+        uint8_t measure_steps=c->steps_per_measure?c->steps_per_measure:4u;
+        pos=(uint8_t)(absolute_step%len);
+        c->measure_position=(uint8_t)(absolute_step%measure_steps);
+        c->measure_index=(uint16_t)(absolute_step/measure_steps);
+    }
     c->phrase_position=pos;
+    c->phrase_start=(uint8_t)(pos==0u);
+    c->phrase_end=(uint8_t)(pos==(uint8_t)(len-1u));
     if(c->tonnetz.root_pc!=previous_root || c->tonnetz.minor!=previous_minor)
         change=20u;
     c->phrase_tension=(uint8_t)(c->phrase_tension>4u?c->phrase_tension-4u:0u);
@@ -456,6 +464,7 @@ void orch_conductor_init(orch_conductor_t *c)
     c->arp_steps=4u;
     c->phrase_enabled=1u;
     c->phrase_length_steps=16u;
+    c->steps_per_measure=4u;
     for(i=0u;i<ORCH_FAMILY_COUNT;i++) c->phrase_gain[i]=127u;
     c->drum_pattern=ORCH_DRUM_PATTERN_ORCHESTRAL;
     c->next_drum_note_id=0x50000000u;
@@ -558,9 +567,18 @@ void orch_conductor_set_phrasing(orch_conductor_t *c,uint8_t enabled,
     c->phrase_enabled=(uint8_t)(enabled!=0u);
     c->phrase_length_steps=phrase_length_steps?phrase_length_steps:16u;
     c->phrase_position=0u;
+    c->phrase_start=0u;
+    c->phrase_end=0u;
     c->phrase_tension=0u;
     for(i=0u;i<ORCH_FAMILY_COUNT;i++) c->phrase_gain[i]=127u;
     for(i=0u;i<ORCH_MAX_PARTS;i++) refresh_player_expression(c,i);
+}
+void orch_conductor_set_meter(orch_conductor_t *c,uint8_t steps_per_measure)
+{
+    if(!c) return;
+    c->steps_per_measure=steps_per_measure?steps_per_measure:4u;
+    c->measure_position=0u;
+    c->measure_index=0u;
 }
 void orch_conductor_set_arp_steps(orch_conductor_t *c,uint8_t steps)
 {
