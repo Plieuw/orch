@@ -187,7 +187,7 @@ void orch_conductor_set_section_enabled(orch_conductor_t *c,uint8_t section,uint
     if(!c || section>=ORCH_FAMILY_COUNT) return;
     c->sections[section].enabled=(uint8_t)(enabled!=0u);
     if(!enabled) for(i=0u;i<ORCH_MAX_PARTS;i++)
-        if(c->players[i].section==section) orch_engine_all_notes_off(&c->engine,i);
+        if(c->players[i].section==section) orch_conductor_all_notes_off(c,i);
 }
 void orch_conductor_set_section_divisi(orch_conductor_t *c,uint8_t section,uint8_t enabled)
 {
@@ -200,7 +200,7 @@ void orch_conductor_set_player_enabled(orch_conductor_t *c,uint8_t part,uint8_t 
 {
     if(!c || part>=ORCH_MAX_PARTS) return;
     c->players[part].enabled=(uint8_t)(enabled!=0u);
-    if(!enabled) orch_engine_all_notes_off(&c->engine,part);
+    if(!enabled) orch_conductor_all_notes_off(c,part);
 }
 void orch_conductor_set_player_expression(orch_conductor_t *c,uint8_t part,uint8_t value)
 {
