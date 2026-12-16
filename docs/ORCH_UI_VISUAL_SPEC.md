@@ -187,3 +187,85 @@ The control vocabulary must be wired only where the corresponding public
 control API exists. Until then, the role remains a design contract and must not
 be drawn as a functioning slider or encoder value. The renderer remains
 main-loop-only and must preserve the existing CHUA UI when ORCH mode is off.
+
+
+## Authoritative composition correction — match the supplied six-panel artwork
+
+The supplied six-panel image is the authoritative visual reference. The prior
+wide 480 × 248 SVG studies are not an acceptable final interpretation: they
+compress the page vertically and turn the rich square instrument panels into
+generic landscape widgets. Do not use that composition as the target.
+
+### Shared geometry and visual language
+
+- Each page is a near-square panel, matching the reference's roughly 1:1 cards.
+- Keep the lyre emblem, two-digit page number, large serif page title and a
+  small page-specific pictogram in the narrow top bar.
+- Directly beneath the title bar, give the page a large, immersive visual:
+  conductor and hall, overhead orchestra, envelope graph, stage/phrase arc,
+  Tonnetz network, or concert-hall space image.
+- Put the functional controls in the lower part of the panel, not in detached
+  generic cards. Use the same dark lacquer surface, thin warm-gold rules,
+  ivory serif labels, gold numeric values and restrained family colours.
+- Use subtle borders, engraved divider lines and ornamental footer flourishes.
+  Avoid modern dashboard chrome, bright gradients, pill buttons and unnecessary
+  labels.
+- Preserve the supplied image's hierarchy, density and generous typography.
+  New content should look engraved into the instrument panel.
+
+### Page composition and musical content
+
+1. HOME: large rear-view conductor in the concert hall. Beneath it, four
+   compact section rows (Bass, Cello, Viola, Violin), each with family colour,
+   orchestral instrument name, practical register, activity/voice indication
+   and a small level/participation trace. Bottom strip: active voice count,
+   orchestra preset and settings symbol. This is the orchestra overview, not
+   an all-parameters page.
+
+2. PART: overhead ensemble image as the dominant visual. A restrained title
+   identifies the selected family and instrument (for example Strings —
+   Violins). The bottom keyboard/register strip is central: visible range,
+   active register and a clear selected-range marker. Player/divisi selection
+   is represented by the stage/seat focus and compact labels, not a long list.
+
+3. ENVELOPE: a large, clean ADSR curve with four visible control points and
+   subtle grid. The lower band gives Attack, Decay, Sustain and Release as
+   four equal columns with values and units. Keep the expressive contour
+   prominent. Instrument profile may change the contour and labels where a
+   one-shot or plucked instrument does not use a conventional sustain.
+
+4. PERFORMANCE: orchestral stage image with the phrase/expression arc as the
+   main visual. Below it, two side-by-side controls for CC11 Expression and
+   CC2 Excitation with bars and numeric values. The bottom is split between
+   articulation (e.g. Legato) and realism/playing character. Phrase role and
+   transition memory can appear as subtle secondary cues, never replacing
+   the two primary performance controls.
+
+5. TONNETZ: preserve the reference's split composition: four coloured voice
+   labels at left, harmonic Tonnetz path in the centre, and P/L/R/HOLD
+   transform controls at right. The lower area is a compact musical staff /
+   step display with velocity and gate. For ARP, use the same page identity
+   and replace the lower step/staff region with an ARP pattern/traversal strip
+   and subdivision/gate controls. Do not add a seventh page. Keep sequence
+   and ARP visually related but distinct enough to prevent accidental edits.
+
+6. SPACE: concert hall image with a visible stereo-space canopy/field. Beneath
+   it, a single stereo-width slider. The lower control line shows shared Room
+   Decay, Damping and Wet values, followed by four small section send indicators
+   for Strings, Winds, Brass and Percussion. This is one shared reverb stage,
+   not per-section reverb instances or an added FX rack.
+
+### Interaction principles
+
+- The image's compact visual controls are readouts of actual ORCH state.
+  Never invent static values such as 78% or 3.8 s as if they were live state.
+- Keep page changes on the existing six-page navigation.
+- Encoder focus should follow the selected visual region. On TONNETZ only,
+  a deliberate focus action switches between sequence and ARP control sets.
+- The four encoder roles are contextual. They must match the visible region
+  and never imply an unsupported parameter.
+- Preserve the existing CHUA UI when ORCH mode is disabled.
+- The FM1's small physical display requires a faithful reduction of each
+  composition, not a redesigned landscape dashboard. If a detailed region
+  cannot remain legible, simplify its contents while retaining its visual
+  hierarchy and musical meaning.
