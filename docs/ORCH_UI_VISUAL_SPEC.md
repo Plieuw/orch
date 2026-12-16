@@ -152,3 +152,38 @@ keyboard; ENVELOPE uses an instrument response curve; PERFORMANCE places the
 phrase arc over the concert stage; TONNETZ combines the harmonic route with
 the four score lanes; SPACE depicts one shared concert hall and its section
 sends. The visual treatment must never imply extra DSP voices or effects.
+
+
+## Complete page identity and encoder language
+
+The six scenes use a stable page identity and four fixed encoder roles. The
+roles are a UI contract for the control-loop integration; they are labels, not
+claims that every parameter is already connected to a setter.
+
+| Page | Encoder 1 | Encoder 2 | Encoder 3 | Encoder 4 |
+|---|---|---|---|---|
+| HOME | Section | Player | Voices | Preset |
+| PART | Player | Register | Divisi | Enable |
+| ENVELOPE | Attack | Decay | Sustain | Release |
+| PERFORMANCE | Expression | Excitation | Phrase | Memory |
+| TONNETZ / SEQ | Root | Transform | Step | Gate |
+| TONNETZ / ARP | Pattern | Direction | Rate | Gate |
+| SPACE | Width | Decay | Damping | Wet |
+
+The C UI model exposes these page identities through
+`orch_ui_get_page_info()`. The ARP focus has its own encoder labels while
+remaining inside TONNETZ. This keeps the physical page count at six and avoids
+a misleading extra ARP screen.
+
+### Complete screen impression / gallery
+
+The gallery at `docs/ui/index.html` presents the six panels together in the
+reference's three-column / two-row composition. Each panel opens a larger
+inspection view with its purpose and encoder vocabulary; keyboard left/right
+navigation works while the inspection view is open. The gallery is a design
+preview, not a live FM1 connection or a substitute for the native LCD renderer.
+
+The control vocabulary must be wired only where the corresponding public
+control API exists. Until then, the role remains a design contract and must not
+be drawn as a functioning slider or encoder value. The renderer remains
+main-loop-only and must preserve the existing CHUA UI when ORCH mode is off.
