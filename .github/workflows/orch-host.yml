@@ -30,6 +30,8 @@ jobs:
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include -c firmware/src/orch_engine.c -o orch_engine.o
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include -c firmware/src/orch_instrument_preset.c -o orch_instrument_preset.o
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_instrument_preset.c tests/test_instrument_presets.c -o test_instrument_presets
+          ./test_instrument_presets
       - name: Sanitizers
         run: |
           cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_tonnetz.c tests/test_orch_tonnetz.c -o test_tonnetz_san
