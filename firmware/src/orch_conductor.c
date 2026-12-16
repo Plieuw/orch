@@ -15,7 +15,92 @@ static void refresh_player_expression(orch_conductor_t *c,uint8_t part)
 {
     orch_player_state_t *p=&c->players[part];
     orch_section_state_t *s=&c->sections[p->section];
-    orch_engine_control_change(&c->engine,part,11u,scaled_midi(p->expression,s->expression));
+    uint8_t value=scaled_midi(p->expression,s->expression);
+    if(c->phrase_enabled && p->section<ORCH_FAMILY_COUNT)
+        value=scaled_midi(value,c->phrase_gain[p->section]);
+    orch_engine_control_change(&c->engine,part,11u,value);
+}
+
+/* A compact phrase envelope: gather energy through the phrase, then release
+   toward its close. Family offsets preserve each section's natural response. */
+static void update_phrase(orch_conductor_t *c,uint8_t previous_root,
+                          uint8_t previous_minor,uint8_t step_velocity)
+{
+    uint8_t i,pos,len,base,change=0u;
+    if(!c->phrase_enabled) return;
+    len=c->phrase_length_steps?c->phrase_length_steps:16u;
+    pos=(uint8_t)((c->tonnetz.step_index-1u)%len);
+    c->phrase_position=pos;
+    if(c->tonnetz.root_pc!=previous_root || c->tonnetz.minor!=previous_minor)
+        change=20u;
+    c->phrase_tension=(uint8_t)(c->phrase_tension>4u?c->phrase_tension-4u:0u);
+    if(change>c->phrase_tension) c->phrase_tension=change;
+    if(step_velocity>100u) {
+        uint8_t accent=(uint8_t)((step_velocity-100u)/2u);
+        if((uint16_t)c->phrase_tension+accent>40u) c->phrase_tension=40u;
+        else c->phrase_tension=(uint8_t)(c->phrase_tension+accent);
+    }
+    if(len<=1u) base=112u;
+    else if(pos<=((len*2u)/3u))
+        base=(uint8_t)(92u+(35u*pos)/((len*2u)/3u?((len*2u)/3u):1u));
+    else {
+        uint8_t tail=(uint8_t)(len-1u-(uint8_t)((len*2u)/3u));
+        uint8_t into=(uint8_t)(pos-(uint8_t)((len*2u)/3u));
+        base=(uint8_t)(127u-(25u*into)/(tail?tail:1u));
+    }
+    for(i=0u;i<ORCH_FAMILY_COUNT;i++) {
+        uint16_t gain=base;
+        switch((orch_family_t)i) {
+        case ORCH_FAMILY_STRINGS: /* long bow: smooth, broad phrase arc */
+            gain+=c->phrase_tension/5u;
+            break;
+        case ORCH_FAMILY_WOODWINDS: /* breath leads the swell slightly */
+            if(pos<len/3u) gain+=3u;
+            break;
+        case ORCH_FAMILY_BRASS: /* reserve weight for high-tension moments */
+            gain+=(uint16_t)(c->phrase_tension/2u);
+            break;
+        case ORCH_FAMILY_CONTINUO: /* plucked continuo stays comparatively even */
+            gain=(gain+108u)/2u;
+            break;
+        default: break;
+        }
+        c->phrase_gain[i]=(uint8_t)(gain>127u?127u:gain);
+    }
+    for(i=0u;i<ORCH_MAX_PARTS;i++) refresh_player_expression(c,i);
+}
+
+static uint8_t divisi_target_for_pitch(orch_conductor_t *c,uint8_t section,
+                                       uint8_t pitch)
+{
+    uint8_t i,count=0u,best_count=0u,best=0u;
+    uint16_t best_score=0xffffu;
+    uint8_t ties[ORCH_MAX_PARTS];
+    for(i=0u;i<ORCH_MAX_PARTS;i++) {
+        const orch_instrument_preset_t *preset;
+        uint16_t center,score=0u;
+        if(!(c->sections[section].player_mask&(uint8_t)(1u<<i)) ||
+           !c->players[i].enabled) continue;
+        preset=orch_preset_get(c->part_preset[i]);
+        if(preset) {
+            center=(uint16_t)(preset->range_low+preset->range_high)/2u;
+            score=(uint16_t)(pitch>center?pitch-center:center-pitch);
+            if(pitch<preset->range_low)
+                score=(uint16_t)(score+24u+(preset->range_low-pitch)*2u);
+            else if(pitch>preset->range_high)
+                score=(uint16_t)(score+24u+(pitch-preset->range_high)*2u);
+        } else score=(uint16_t)(pitch>64u?pitch-64u:64u-pitch);
+        if(score<best_score) {
+            best_score=score; best_count=0u;
+        }
+        if(score==best_score && best_count<ORCH_MAX_PARTS)
+            ties[best_count++]=i;
+    }
+    if(!best_count) return 0xffu;
+    best=ties[c->sections[section].divisi_cursor%best_count];
+    c->sections[section].divisi_cursor=(uint8_t)(c->sections[section].divisi_cursor+1u);
+    (void)count;
+    return best;
 }
 
 static int queue_note_pair(orch_conductor_t *c,const orch_event_t *on);
@@ -282,15 +367,8 @@ static int route_event(orch_conductor_t *c,const orch_event_t *input,orch_event_
         output->player=input->part;
         return 1;
     }
-    {
-        uint8_t available[ORCH_MAX_PARTS];
-        for(i=0u;i<ORCH_MAX_PARTS;i++)
-            if((c->sections[section].player_mask&(uint8_t)(1u<<i)) && c->players[i].enabled)
-                available[count++]=i;
-        if(!count) return 0;
-        target=available[c->sections[section].divisi_cursor%count];
-        c->sections[section].divisi_cursor=(uint8_t)((c->sections[section].divisi_cursor+1u)%count);
-    }
+    target=divisi_target_for_pitch(c,section,(uint8_t)input->pitch);
+    if(target>=ORCH_MAX_PARTS) return 0;
     for(i=0u;i<ORCH_CONDUCTOR_ROUTE_CAPACITY;i++)
         if(!c->note_routes[i].active) break;
     if(i>=ORCH_CONDUCTOR_ROUTE_CAPACITY) { c->dropped_events++; return 0; }
@@ -376,6 +454,9 @@ void orch_conductor_init(orch_conductor_t *c)
         c->sections[ORCH_FAMILY_STRINGS].player_mask|=(uint8_t)(1u<<i);
     }
     c->arp_steps=4u;
+    c->phrase_enabled=1u;
+    c->phrase_length_steps=16u;
+    for(i=0u;i<ORCH_FAMILY_COUNT;i++) c->phrase_gain[i]=127u;
     c->drum_pattern=ORCH_DRUM_PATTERN_ORCHESTRAL;
     c->next_drum_note_id=0x50000000u;
 }
@@ -469,6 +550,18 @@ void orch_conductor_set_sequence(orch_conductor_t *c,uint8_t enabled,
     c->next_sequence_frame=c->frame;
     c->sequence_tick=0u;
 }
+void orch_conductor_set_phrasing(orch_conductor_t *c,uint8_t enabled,
+                                 uint8_t phrase_length_steps)
+{
+    uint8_t i;
+    if(!c) return;
+    c->phrase_enabled=(uint8_t)(enabled!=0u);
+    c->phrase_length_steps=phrase_length_steps?phrase_length_steps:16u;
+    c->phrase_position=0u;
+    c->phrase_tension=0u;
+    for(i=0u;i<ORCH_FAMILY_COUNT;i++) c->phrase_gain[i]=127u;
+    for(i=0u;i<ORCH_MAX_PARTS;i++) refresh_player_expression(c,i);
+}
 void orch_conductor_set_arp_steps(orch_conductor_t *c,uint8_t steps)
 {
     if(!c) return;
@@ -520,9 +613,16 @@ uint8_t orch_conductor_sequence_step(orch_conductor_t *c,uint32_t frame,
     uint8_t n,drum_hits=0u,i,pitched_count=0u;
     int drum_part;
     if(!c) return 0u;
-    n=orch_tonnetz_next_step(&c->tonnetz,&c->tonnetz_config,frame,tick,
-                             step_frames,step_ticks,chord,ORCH_TONNETZ_LANES);
-    if(!n) return 0u;
+    {
+        uint8_t old_root=c->tonnetz.root_pc,old_minor=c->tonnetz.minor;
+        uint8_t step=(uint8_t)(c->tonnetz.step_index%
+            (c->tonnetz_config.step_count?c->tonnetz_config.step_count:1u));
+        uint8_t velocity=c->tonnetz_config.steps[step].velocity;
+        n=orch_tonnetz_next_step(&c->tonnetz,&c->tonnetz_config,frame,tick,
+                                 step_frames,step_ticks,chord,ORCH_TONNETZ_LANES);
+        if(!n) return 0u;
+        update_phrase(c,old_root,old_minor,velocity);
+    }
     drum_part=percussion_part(c);
     if(drum_part>=0) {
         /* Percussion is an additional section, not a mode that silences the orchestra. */
