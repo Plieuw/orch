@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "orch_conductor.h"
+
+int main(void)
+{
+    orch_conductor_t c;
+    orch_arp_pattern_config_t arp;
+    orch_event_t event;
+    int16_t audio[256u*2u];
+    orch_conductor_init(&c);
+    assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_VIOLIN));
+    assert(orch_conductor_set_part_preset(&c,1u,ORCH_PRESET_FLUTE));
+    c.tonnetz_config.root_pc=0u;
+    c.tonnetz_config.minor=0u;
+    c.tonnetz_config.step_count=1u;
+    c.tonnetz_config.steps[0].gate=80u;
+    assert(orch_conductor_sequence_step(&c,0u,0u,1000u,24u)==4u);
+    assert(c.queue_count==8u);
+    orch_conductor_render(&c,audio,1u);
+    assert(orch_engine_active_voices(&c.engine)==4u);
+
+    orch_conductor_init(&c);
+    orch_arp_pattern_config_init(&arp);
+    arp.mode=ORCH_ARP_PATTERN_UP_DOWN;
+    arp.step_frames=100u;
+    arp.step_ticks=2u;
+    arp.gate=90u;
+    orch_conductor_set_arp(&c,1u,&arp);
+    orch_conductor_set_arp_steps(&c,4u);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,8u)==4u);
+    assert(c.queue_count==8u);
+    orch_conductor_render(&c,audio,1u);
+    assert(orch_engine_active_voices(&c.engine)==1u);
+    orch_conductor_render(&c,audio,89u);
+    assert(c.frame==90u);
+    assert(c.queue_count==6u);
+
+    orch_conductor_init(&c);
+    memset(&event,0,sizeof(event));
+    event.type=ORCH_EVENT_NOTE_ON;
+    event.source=ORCH_EVENT_SOURCE_MIDI;
+    event.pitch=60u;
+    event.velocity=100u;
+    event.part=0u;
+    event.note_id=1234u;
+    event.target_frame=4u;
+    event.duration_frames=8u;
+    assert(orch_conductor_schedule(&c,&event));
+    orch_conductor_control_change(&c,0u,11u,90u);
+    orch_conductor_control_change(&c,0u,2u,110u);
+    orch_conductor_render(&c,audio,5u);
+    assert(c.frame==5u && orch_engine_active_voices(&c.engine)==1u);
+    orch_conductor_render(&c,audio,8u);
+    assert(c.frame==13u && c.queue_count==0u);
+    puts("ORCH conductor: Tonnetz, ARP, note lifecycle, MIDI scheduling, CC and sample-accurate render: ok");
+    return 0;
+}
