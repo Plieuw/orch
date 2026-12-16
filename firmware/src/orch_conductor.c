@@ -26,6 +26,7 @@ static void queue_note_pair(orch_conductor_t *c,const orch_event_t *on)
 {
     orch_event_t off;
     if(!queue_insert(c,on)) return;
+    if(!on->duration_frames) return;
     off=*on;
     off.type=ORCH_EVENT_NOTE_OFF;
     off.target_frame=on->target_frame+on->duration_frames;
