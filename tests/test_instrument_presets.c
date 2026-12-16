@@ -137,6 +137,22 @@ int main(void)
         }
     }
 
+    /* Articulation state changes the shared dual-scan performance layer. */
+    {
+        orch_engine_t strings;
+        orch_engine_init(&strings);
+        orch_engine_set_part_articulation(&strings, 0u, ORCH_ARTICULATION_PIZZICATO);
+        assert(orch_engine_note_on_tone(&strings, 401u, 60u, 100u, 0u,
+                                        ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED));
+        assert(strings.voices[0].articulation == ORCH_ARTICULATION_PIZZICATO);
+        orch_engine_set_part_articulation(&strings, 0u, ORCH_ARTICULATION_TREMOLO);
+        assert(strings.voices[0].articulation == ORCH_ARTICULATION_TREMOLO);
+        orch_engine_set_part_articulation(&strings, 0u, ORCH_ARTICULATION_MARCATO);
+        assert(strings.voices[0].articulation == ORCH_ARTICULATION_MARCATO);
+        orch_engine_set_part_articulation(&strings, 0u, ORCH_ARTICULATION_DETACHE);
+        assert(strings.voices[0].articulation == ORCH_ARTICULATION_DETACHE);
+    }
+
     puts("ORCH presets: 32 instruments, channel-10 drum map, tone models and ranges: ok");
     return 0;
 }
