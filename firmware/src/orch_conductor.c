@@ -20,39 +20,52 @@ static void refresh_player_expression(orch_conductor_t *c,uint8_t part)
 
 static int queue_note_pair(orch_conductor_t *c,const orch_event_t *on);
 static void schedule_generated(orch_conductor_t *c,const orch_event_t *events,uint8_t count,uint8_t include_offs);
-typedef struct { uint8_t note[3]; } orch_drum_step_t;
+typedef struct {
+    uint8_t note[3];
+    uint8_t velocity[3];
+    uint8_t gate[3];
+} orch_drum_step_t;
+#define D0 { {0u,0u,0u}, {0u,0u,0u}, {0u,0u,0u} }
+#define D1(a,av,ag) { {a,0u,0u}, {av,0u,0u}, {ag,0u,0u} }
+#define D2(a,b,av,bv,ag,bg) { {a,b,0u}, {av,bv,0u}, {ag,bg,0u} }
+#define D3(a,b,d,av,bv,dv,ag,bg,dg) { {a,b,d}, {av,bv,dv}, {ag,bg,dg} }
+/* Every hit owns its velocity and gate. Empty cells cost only a zero test. */
 static const orch_drum_step_t s_drum_patterns[ORCH_DRUM_PATTERN_COUNT][16] = {
-    { /* orchestral punctuation: timpani, bass drum, cymbal, snare */
-      {{48u,36u,49u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{38u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{45u,36u,51u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{38u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}}
+    { /* orchestral: sparse punctuation, low drum and cymbal bookends */
+      D3(48u,36u,49u,112u,104u,96u,82u,78u,72u),
+      D0,D0,D0,D1(38u,78u,62u),D0,D0,D0,
+      D3(45u,36u,51u,108u,96u,88u,80u,76u,68u),
+      D0,D0,D0,D1(38u,82u,62u),D0,D0,D0
     },
-    { /* march: bass drum on strong beats, snare on alternate beats */
-      {{36u,51u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{38u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{36u,51u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{38u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}}
+    { /* march: strong-beat bass/cymbal, backbeat snare */
+      D2(36u,51u,112u,94u,76u,68u),D0,D0,D0,
+      D1(38u,88u,58u),D0,D0,D0,
+      D2(36u,51u,108u,92u,74u,66u),D0,D0,D0,
+      D1(38u,92u,58u),D0,D0,D0
     },
-    { /* timpani / tam-tam harmonic punctuation */
-      {{41u,52u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{43u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{45u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
-      {{48u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}}
+    { /* timpani: measured rising/falling phrase */
+      D2(41u,52u,112u,88u,92u,72u),D0,D0,D0,
+      D1(43u,84u,78u),D0,D0,D0,
+      D1(45u,92u,78u),D0,D0,D0,
+      D1(48u,108u,84u),D0,D0,D0
     },
-    { /* light texture: woodblock, tambourine and triangle */
-      {{76u,0u,0u}},{{0u,0u,0u}},{{54u,0u,0u}},{{0u,0u,0u}},
-      {{77u,0u,0u}},{{0u,0u,0u}},{{54u,0u,0u}},{{0u,0u,0u}},
-      {{76u,0u,0u}},{{0u,0u,0u}},{{54u,0u,0u}},{{0u,0u,0u}},
-      {{77u,0u,0u}},{{0u,0u,0u}},{{80u,0u,0u}},{{0u,0u,0u}}
+    { /* texture: alternating woodblock/tambourine with triangle pickup */
+      D1(76u,76u,48u),D0,D1(54u,58u,36u),D0,
+      D1(77u,82u,48u),D0,D1(54u,62u,36u),D0,
+      D1(76u,78u,48u),D0,D1(54u,58u,36u),D0,
+      D1(77u,86u,48u),D0,D1(80u,92u,58u),D0
     },
-    { /* snare roll; ARP can subdivide each hit further */
-      {{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},
-      {{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},
-      {{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},
-      {{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}}
+    { /* roll: explicit crescendo and shorter gates toward the cadence */
+      D1(38u,48u,48u),D1(38u,52u,46u),D1(38u,56u,44u),D1(38u,60u,42u),
+      D1(38u,64u,40u),D1(38u,68u,38u),D1(38u,72u,36u),D1(38u,76u,34u),
+      D1(38u,80u,32u),D1(38u,84u,30u),D1(38u,88u,28u),D1(38u,92u,26u),
+      D1(38u,98u,24u),D1(38u,104u,22u),D1(38u,112u,20u),D1(38u,120u,18u)
     }
 };
+#undef D0
+#undef D1
+#undef D2
+#undef D3
 static int percussion_part(const orch_conductor_t *c)
 {
     uint8_t i;
@@ -70,13 +83,9 @@ static uint8_t schedule_drum_step(orch_conductor_t *c,uint8_t part,uint8_t step,
     const orch_drum_step_t *pattern=&s_drum_patterns[c->drum_pattern][step&15u];
     for(slot=0u;slot<3u;slot++) {
         orch_event_t base,generated[ORCH_ARP_PATTERN_MAX_STEPS*2u];
-        uint8_t note=pattern->note[slot],velocity,n;
-        if(!note) continue;
+        uint8_t note=pattern->note[slot],velocity=pattern->velocity[slot],n;
+        if(!note || !velocity) continue;
         memset(&base,0,sizeof(base));
-        velocity=(uint8_t)((step&3u)==0u?112u:82u);
-        if(c->drum_pattern==ORCH_DRUM_PATTERN_ROLL)
-            velocity=(uint8_t)(52u+(uint16_t)(step&15u)*4u);
-        if(c->drum_pattern==ORCH_DRUM_PATTERN_TEXTURE) velocity=72u;
         base.type=ORCH_EVENT_NOTE_ON;
         base.source=ORCH_EVENT_SOURCE_SEQUENCE;
         base.pitch=note;
@@ -84,7 +93,7 @@ static uint8_t schedule_drum_step(orch_conductor_t *c,uint8_t part,uint8_t step,
         base.part=part;
         base.target_frame=frame;
         base.musical_tick=tick;
-        base.duration_frames=step_frames?((step_frames*3u)/4u):1u;
+        base.duration_frames=step_frames?((step_frames*(uint32_t)pattern->gate[slot])/100u):1u;
         base.note_id=c->next_drum_note_id++;
         base.source_event_id=base.note_id ^ 0x01000000u;
         if(c->arp_enabled) {
