@@ -48,7 +48,13 @@ static const char *articulation_name(uint8_t articulation)
     return articulation<ORCH_ARTICULATION_COUNT?names[articulation]:"----";
 }
 
-static const char *transform_name(uint8_t transform)\n{\n    static const char *const names[4]={"HOLD","P","L","R"};\n    return transform<4u?names[transform]:"?";\n}\n\nstatic const char *pitch_name(uint8_t pitch)
+static const char *transform_name(uint8_t transform)
+{
+    static const char *const names[4]={"HOLD","P","L","R"};
+    return transform<4u?names[transform]:"?";
+}
+
+static const char *pitch_name(uint8_t pitch)
 {
     static const char *const names[12] = {
         "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
