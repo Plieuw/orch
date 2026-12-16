@@ -66,6 +66,13 @@ static const orch_drum_step_t s_drum_patterns[ORCH_DRUM_PATTERN_COUNT][16] = {
 #undef D1
 #undef D2
 #undef D3
+static const char *const s_drum_pattern_names[ORCH_DRUM_PATTERN_COUNT] = {
+    "Orchestral", "March", "Timpani", "Texture", "Roll"
+};
+const char *orch_conductor_get_drum_pattern_name(orch_drum_pattern_t pattern)
+{
+    return pattern<ORCH_DRUM_PATTERN_COUNT?s_drum_pattern_names[pattern]:"";
+}
 static int percussion_part(const orch_conductor_t *c)
 {
     uint8_t i;
