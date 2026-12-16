@@ -21,7 +21,8 @@ void orch_tonnetz_config_init(orch_tonnetz_config_t *c)
  c->step_count=1u; c->lane_mask=0x0fu;
  for(i=0u;i<ORCH_TONNETZ_MAX_STEPS;i++) {
   c->steps[i].transform=ORCH_TONNETZ_HOLD;
-  c->steps[i].velocity=100u; c->steps[i].gate=80u;\n  c->steps[i].articulation=ORCH_EVENT_ARTIC_NONE;
+  c->steps[i].velocity=100u; c->steps[i].gate=80u;
+  c->steps[i].articulation=ORCH_EVENT_ARTIC_NONE;
  }
 }
 void orch_tonnetz_init(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c)
@@ -61,7 +62,8 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
   out[n].target_frame=frame; out[n].musical_tick=tick;
   out[n].duration_frames=duration_frames; out[n].duration_ticks=duration_ticks;
   out[n].source_event_id=s->next_event_id++; out[n].note_id=id;
-  out[n].pitch=pitches[i]; out[n].velocity=vel; out[n].part=i;\n  out[n].articulation=c->steps[step].articulation;
+  out[n].pitch=pitches[i]; out[n].velocity=vel; out[n].part=i;
+  out[n].articulation=c->steps[step].articulation;
   n++;
  }
  s->last_degree=root;
