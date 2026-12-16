@@ -50,7 +50,14 @@ static int route_event(orch_conductor_t *c,const orch_event_t *input,orch_event_
     if(input->type!=ORCH_EVENT_NOTE_ON || input->part>=ORCH_MAX_PARTS) return 0;
     section=c->players[input->part].section;
     if(section>=ORCH_FAMILY_COUNT || !c->sections[section].enabled) return 0;
-    if(c->sections[section].divisi_enabled) {
+    if(!c->players[input->part].enabled) return 0;
+    if(!c->sections[section].divisi_enabled) {
+        *output=*input;
+        output->section=section;
+        output->player=input->part;
+        return 1;
+    }
+    {
         uint8_t available[ORCH_MAX_PARTS];
         for(i=0u;i<ORCH_MAX_PARTS;i++)
             if((c->sections[section].player_mask&(uint8_t)(1u<<i)) && c->players[i].enabled)
@@ -58,9 +65,6 @@ static int route_event(orch_conductor_t *c,const orch_event_t *input,orch_event_
         if(!count) return 0;
         target=available[c->sections[section].divisi_cursor%count];
         c->sections[section].divisi_cursor=(uint8_t)((c->sections[section].divisi_cursor+1u)%count);
-    } else {
-        target=input->part;
-        if(!c->players[target].enabled) return 0;
     }
     for(i=0u;i<ORCH_CONDUCTOR_ROUTE_CAPACITY;i++)
         if(!c->note_routes[i].active) break;
@@ -347,7 +351,13 @@ static void apply_event(orch_conductor_t *c,const orch_event_t *event)
                 c->note_routes[i].active=0u;
         return;
     }
-    if(!player->enabled || !section->enabled) return;
+    if(!player->enabled || !section->enabled) {
+        uint8_t i;
+        for(i=0u;i<ORCH_CONDUCTOR_ROUTE_CAPACITY;i++)
+            if(c->note_routes[i].active && c->note_routes[i].note_id==e.note_id)
+                c->note_routes[i].active=0u;
+        return;
+    }
     e.velocity=scaled_midi(scaled_midi(clamp_midi(e.velocity),section->velocity_scale),
                            player->velocity_scale);
     if(!e.velocity) return;
