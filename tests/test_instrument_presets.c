@@ -89,7 +89,7 @@ int main(void)
     assert(engine.voices[2].family == ORCH_FAMILY_PERCUSSION);
     assert(engine.voices[2].tone_model == ORCH_TONE_PERCUSSION);
     assert(engine.voices[2].percussion_body == 112u);
-    assert(engine.voices[2].percussion_noise == 0u);
+    assert(engine.voices[2].percussion_noise == 18u);
     assert(engine.voices[2].pitch == 36u);
     assert(orch_midi_note_on(&engine, 7u, 0u, 60u, 100u, 4u,
                              ORCH_PRESET_VIOLIN));
