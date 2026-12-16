@@ -229,8 +229,6 @@ static int16_t percussion_sample(orch_voice_t *v)
     int32_t body;
     int32_t colored;
     int32_t y;
-    if (v->tone_model == ORCH_TONE_PERCUSSION)
-        return percussion_sample(v);
     v->noise = noise_next(v->noise);
     raw = (int16_t)(v->noise >> 16);
     /* One-pole noise colour shared by every kit piece. */
@@ -251,6 +249,8 @@ static int16_t voice_sample(orch_voice_t *v)
     int32_t pulse = (v->phase & 0x80000000u) ? 24575 : -24576;
     int32_t n;
     int32_t y;
+    if (v->tone_model == ORCH_TONE_PERCUSSION)
+        return percussion_sample(v);
     v->noise = noise_next(v->noise);
     n = (int16_t)(v->noise >> 16);
     switch ((orch_tone_model_t)v->tone_model) {
