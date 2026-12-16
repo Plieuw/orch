@@ -46,11 +46,24 @@ static void update_phrase(orch_conductor_t *c,uint8_t previous_root,
         c->phrase_harmonic_change=1u;
     } else c->phrase_harmonic_change=0u;
     if(c->phrase_start) {
+        /* Carry only a bounded memory of the previous phrase, never its notes. */
+        c->phrase_memory_tension=c->phrase_peak_tension;
+        if(c->phrase_memory_tension>=28u && change)
+            c->phrase_transition=ORCH_PHRASE_TRANSITION_ANSWER;
+        else if(c->phrase_memory_tension>=28u)
+            c->phrase_transition=ORCH_PHRASE_TRANSITION_CARRY;
+        else if(change)
+            c->phrase_transition=ORCH_PHRASE_TRANSITION_TURN;
+        else if(c->phrase_memory_tension)
+            c->phrase_transition=ORCH_PHRASE_TRANSITION_RELEASE;
+        else c->phrase_transition=ORCH_PHRASE_TRANSITION_REST;
         c->phrase_peak_tension=0u;
         c->phrase_harmonic_change=0u;
         c->phrase_role=ORCH_PHRASE_OPENING;
+        c->phrase_tension=(uint8_t)(c->phrase_memory_tension/4u);
+    } else {
+        c->phrase_tension=(uint8_t)(c->phrase_tension>4u?c->phrase_tension-4u:0u);
     }
-    c->phrase_tension=(uint8_t)(c->phrase_tension>4u?c->phrase_tension-4u:0u);
     if(change>c->phrase_tension) c->phrase_tension=change;
     if(step_velocity>100u) {
         uint8_t accent=(uint8_t)((step_velocity-100u)/2u);
@@ -77,17 +90,24 @@ static void update_phrase(orch_conductor_t *c,uint8_t previous_root,
     for(i=0u;i<ORCH_FAMILY_COUNT;i++) {
         uint16_t gain=base;
         switch((orch_family_t)i) {
-        case ORCH_FAMILY_STRINGS: /* broad bow arc; anchor the phrase */
+        case ORCH_FAMILY_STRINGS: /* bow arc carries unresolved energy */
             gain+=c->phrase_tension/5u;
             if(c->phrase_role==ORCH_PHRASE_CLOSE) gain+=2u;
+            if(c->phrase_transition==ORCH_PHRASE_TRANSITION_CARRY && pos<len/3u)
+                gain+=3u;
             break;
-        case ORCH_FAMILY_WOODWINDS: /* answer after a harmonic turn */
+        case ORCH_FAMILY_WOODWINDS: /* answer a previous phrase's harmonic turn */
             if(pos<len/3u) gain+=3u;
-            if(c->phrase_role==ORCH_PHRASE_RESPONSE) gain+=5u;
+            if(c->phrase_role==ORCH_PHRASE_RESPONSE ||
+               c->phrase_transition==ORCH_PHRASE_TRANSITION_ANSWER)
+                gain+=5u;
             break;
-        case ORCH_FAMILY_BRASS: /* reserve weight for the phrase climax */
+        case ORCH_FAMILY_BRASS: /* hold back after release; join carried climax */
             gain+=(uint16_t)(c->phrase_tension/2u);
-            if(c->phrase_role!=ORCH_PHRASE_CLIMAX) gain=gain>4u?gain-4u:0u;
+            if(c->phrase_role!=ORCH_PHRASE_CLIMAX &&
+               c->phrase_transition!=ORCH_PHRASE_TRANSITION_CARRY &&
+               c->phrase_transition!=ORCH_PHRASE_TRANSITION_ANSWER)
+                gain=gain>4u?gain-4u:0u;
             break;
         case ORCH_FAMILY_CONTINUO: /* keep plucked attacks transparent */
             gain=(gain+108u)/2u;
@@ -593,6 +613,8 @@ void orch_conductor_set_phrasing(orch_conductor_t *c,uint8_t enabled,
     c->phrase_tension=0u;
     c->phrase_peak_tension=0u;
     c->phrase_harmonic_change=0u;
+    c->phrase_memory_tension=0u;
+    c->phrase_transition=ORCH_PHRASE_TRANSITION_REST;
     c->phrase_role=ORCH_PHRASE_OPENING;
     c->previous_phrase_role=ORCH_PHRASE_OPENING;
     for(i=0u;i<ORCH_FAMILY_COUNT;i++) c->phrase_gain[i]=127u;
