@@ -144,3 +144,26 @@ orch_conductor_get_part_midi_channel(). The external FM1 MIDI callback still
 needs to pass its incoming channel-10 events into the conductor's part/event
 adapter; host CI verifies the conductor behavior, not the physical FM1 MIDI
 wiring or sound.
+
+
+### Table-driven pattern data
+
+The drum patterns are now data rather than special-case code. Each of the 16
+steps stores up to three independent hits; each hit has its own MIDI kit key,
+velocity and gate percentage. A zero key/velocity is an empty cell. The
+scheduler reads the same compact structure for every pattern, so adding a
+new orchestral groove does not require adding another branch to the audio or
+event code.
+
+This also makes accents and note lengths musical data:
+- Orchestral hits have individually tuned timpani, bass-drum and cymbal
+  velocities and gates.
+- March has separate downbeat and backbeat strengths.
+- Timpani uses a measured phrase with longer resonant gates.
+- Texture uses quiet short percussion details and a stronger triangle pickup.
+- Roll has a written crescendo and progressively shorter gates.
+
+Pattern names are available through
+orch_conductor_get_drum_pattern_name() for UI labels. Pattern lookup and
+scheduling remain control/event-rate operations; there is no per-sample table
+lookup.
