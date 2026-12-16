@@ -19,6 +19,7 @@ Pizzicato is an articulation of the string instruments, not a separate instrumen
 
 Every preset currently provides:
 - family / DSP routing class;
+- a compact tone-model selection (bowed, flute, reed, brass, harp, harpsichord, membrane, metal, mallet or woodblock);
 - default ADSR;
 - default stage pan and CC2 initial value;
 - approximate playable MIDI range in concert pitch;
@@ -29,10 +30,12 @@ The MIDI ranges are conservative initial orchestration limits, not definitive in
 ## Engine behavior in this milestone
 
 - Continuo is a distinct engine family, rather than being incorrectly classified as strings or percussion.
-- Harp and harpsichord use a short plucked-family envelope and a low-cost plucked source proxy.
+- Harp and harpsichord have separate low-cost tone models and short plucked-family envelopes.
+- Flute and reed instruments no longer share the exact same source blend; brass, bowed strings, membranes, metal percussion, mallet percussion and woodblock also have distinct source blends.
+- Tone selection is stored per active voice, so switching a part's preset does not retroactively change the timbre of notes already held.
 - A zero-sustain continuo note completes its decay and frees its voice, like a one-shot percussion note.
-- CC2 role is metadata for the performance/UI layer. The current generic engine still routes CC2 through its legacy breath field; per-family CC2 interpretation is a later integration task.
-- All profile tables are static const data. No per-note allocation or additional audio-rate lookup table is introduced by the catalogue.
+- CC2 role is metadata for the performance/UI layer. The renderer uses the same bounded CC2 value to vary bow noise, air/pressure noise or struck transients according to tone model; a richer per-family gesture model remains future work.
+- All profile tables are static const data. No per-note allocation or additional audio-rate lookup table is introduced by the catalogue. The audio path adds only a bounded tone-model switch and integer blends.
 
 ## Validation
 
