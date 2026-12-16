@@ -111,3 +111,25 @@ The second lookup is now a shared excitation contour for every pitched family, n
 | Harpsichord | faster, sharper pluck scan |
 
 CC2 changes scan position and excitation contribution. The first lookup remains the pitched body; the second provides evolving excitation/articulation. This replaces the per-sample PRNG in pitched-instrument rendering with deterministic dual scanning. Percussion retains its own body/noise dual-table path. This is a compact approximation, not a physically complete instrument model; listening and target profiling remain necessary.
+
+
+## Family-specific dual scanning
+
+All pitched tone models use a second phase scan. The primary phase follows
+note pitch; a second 32-bit accumulator reads an immutable family contour.
+The former single contour is now split into dedicated string, woodwind, brass
+and plucked-continuo tables. Flute and reed use distinct scan strides over the
+woodwind contour; harp and harpsichord use different strides over the pluck
+contour. CC2 offsets the read position and controls the second layer's mix.
+
+The scan increment is calculated once at note-on and stored in the voice's
+existing state footprint by repurposing the previously unused noise-colour
+field as an unsigned scan increment. This removes per-sample increment
+arithmetic. Percussion retains its separate body/noise dual-table renderer.
+The sample loop still selects the contour and maps its index by tone model.
+
+The contours represent bow stick-slip, jet/reed edge, lip/bore pulse and pluck
+decay. They are compact excitation shapes, not physical instrument
+simulations. Host tests check scan progression and CC2 response for all six
+pitched models. FM1 listening, full-range alias checks and target cycle
+measurements remain outstanding.
