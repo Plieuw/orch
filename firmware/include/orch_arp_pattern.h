@@ -18,7 +18,8 @@ typedef struct {
  uint8_t cursor, direction;
  uint32_t next_note_id, next_event_id;
 } orch_arp_pattern_state_t;
-const char *orch_arp_pattern_mode_name(orch_arp_pattern_mode_t mode);\nvoid orch_arp_pattern_config_init(orch_arp_pattern_config_t *config);
+const char *orch_arp_pattern_mode_name(orch_arp_pattern_mode_t mode);
+void orch_arp_pattern_config_init(orch_arp_pattern_config_t *config);
 void orch_arp_pattern_init(orch_arp_pattern_state_t *state);
 uint8_t orch_arp_pattern_generate(orch_arp_pattern_state_t *state,
  const orch_arp_pattern_config_t *config,const orch_event_t *chord,uint8_t chord_count,
