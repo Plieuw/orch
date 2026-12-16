@@ -54,6 +54,9 @@ typedef struct {
     const char *name;
     orch_family_t family;
     orch_tone_model_t tone_model;
+    uint8_t percussion_body;
+    uint8_t percussion_noise;
+    uint8_t percussion_brightness;
     orch_adsr_t envelope;
     uint8_t default_pan;
     uint8_t default_breath;
