@@ -189,7 +189,7 @@ int main(void)
     {
         uint8_t ons=0u,offs=0u,seen_bass=0u,seen_cymbal=0u;
         uint32_t bass_frames[4]={0u,100u,200u,300u};
-        uint8_t bass_vel[4]={89u,96u,104u,112u};
+        uint8_t bass_vel[4]={90u,96u,104u,112u};
         for(uint8_t q=0u;q<c.queue_count;q++) {
             const orch_event_t *e=&c.queue[q];
             if(e->type==ORCH_EVENT_NOTE_ON) {
