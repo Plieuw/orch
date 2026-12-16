@@ -177,3 +177,43 @@ change articulation for a part, and active voices on that part receive the
 new state. No additional oscillator, filter, LFO or dynamic allocation is
 introduced. Validate the audible distinction and target CPU before treating
 these as final instrument articulations.
+
+
+## 12. Sequencer- and ARP-driven scan dynamics
+
+The second lookup now receives musical intent from the same scheduled event
+that starts the note. This keeps the audio path small and makes the sequencer,
+ARP and instrument model one performance system rather than separate layers.
+
+- **Tonnetz step:** carries velocity, gate and a per-step articulation.
+- **ARP pattern:** changes lane order, octave trajectory and gate while
+  preserving the parent chord-tone reference and note-off identity.
+- **Ornament transformer:** emits pitch alternation for trills and shared
+  articulation semantics for legato/tremolo.
+- **Engine event adapter:** `orch_engine_apply_event()` converts the event
+  into the selected part's instrument voice and applies articulation to that
+  note only.
+- **Velocity:** establishes amplitude as before, and now also precomputes the
+  second-scan rate and contributes a small index displacement. This means a
+  soft violin note and a strong violin note do not traverse the same contact
+  contour at the same speed. The same principle carries across air, reed, lip
+  and pluck contours.
+- **CC2:** remains the continuous per-part control and moves the active scan
+  point/blend after the initial velocity gesture.
+
+All expensive or stateful decisions are made at note/event time. The sample
+loop still performs the existing indexed contour lookup and integer mix; it
+does not inspect ARP mode, Tonnetz step, event source, or pattern position.
+The scan increment is precomputed once for each voice. Event articulation is
+stored per voice so an ornament on one ARP note cannot unexpectedly change
+the articulation of other overlapping notes in the same part.
+
+The up/down ARP now advances octave after a full up-and-back traversal.
+Rotating ARP changes its starting chord lane each cycle and can rise through
+the configured octave span. These are control-rate changes only and do not
+increase the per-sample DSP cost.
+
+Host tests verify event propagation, per-note articulation, velocity-dependent
+scan increments, ARP rotation/up-down order and note ownership. They do not
+establish that the contours sound convincing or that the target FM1 has enough
+CPU headroom; those still require hardware build, listening and profiling.
