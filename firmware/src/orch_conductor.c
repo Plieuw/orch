@@ -100,7 +100,7 @@ static void update_phrase(orch_conductor_t *c,uint8_t previous_root,
             if(pos<len/3u) gain+=3u;
             if(c->phrase_role==ORCH_PHRASE_RESPONSE ||
                c->phrase_transition==ORCH_PHRASE_TRANSITION_ANSWER)
-                gain+=5u;
+                gain+=8u;
             break;
         case ORCH_FAMILY_BRASS: /* hold back after release; join carried climax */
             gain+=(uint16_t)(c->phrase_tension/2u);
