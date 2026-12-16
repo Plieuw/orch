@@ -416,3 +416,62 @@ A feature is not complete because it compiles. It must:
 - have a musical A/B test demonstrating its benefit.
 
 The guiding rule: **the user directs the music; ORCH makes the players perform it convincingly.**
+
+
+## Unified conductor and event scheduler
+
+`orch_conductor_t` is the bounded integration point for the current host
+engine. It owns the instrument engine, Tonnetz phrase state, ARP pattern
+state, ornament state, per-part preset selection and a fixed event queue.
+The host-facing player should call `orch_conductor_render()`; it should not
+call the engine renderer directly when scheduled playback is enabled.
+
+### Signal and control path
+
+```text
+MIDI / external events ───────────────────────────┐
+                                                  v
+Tonnetz steps -> chord lanes -> optional ARP pattern -> optional ornaments
+                                                  |
+                                                  v
+                                   fixed, frame-sorted event queue
+                                                  |
+                                  exact-frame note-on / note-off
+                                                  |
+                              per-part preset -> orchestra engine
+                                                  |
+                            dual-table instrument excitation scans
+                                                  |
+                                      stereo voice mixer
+```
+
+- `orch_conductor_set_sequence()` enables an autonomous frame-clocked
+  Tonnetz sequence. The first step is emitted at the current render frame;
+  later steps follow the supplied frame/tick interval.
+- `orch_conductor_set_tonnetz()` atomically replaces phrase configuration
+  and resets its traversal state.
+- `orch_conductor_set_arp()` enables the chord-to-pattern stage;
+  `orch_conductor_set_arp_steps()` bounds each phrase to 1–16 steps.
+- Optional ornament generation runs after ARP pattern generation, so each
+  generated note retains its part, velocity, articulation and parent trace.
+- `orch_conductor_set_part_preset()` selects the instrument model per lane.
+  Percussion presets use their paired body/texture values; melodic presets
+  configure family, tone model, ADSR, CC2 default and pan.
+- CC11 and CC2 are forwarded to active voices. MIDI note-on events with a
+  zero duration remain open until an explicit note-off arrives.
+
+### Timing, memory and CPU
+
+The scheduler uses a fixed 64-event array (no heap and no dynamic allocation).
+Events are inserted in frame order; render is split only at the next event or
+sequence boundary, so note starts and releases are applied at their target
+sample frame. Queue insertion is control/event-rate work, not per-sample work.
+A note-on/note-off pair is reserved atomically to prevent a full queue from
+leaving a voice stuck. Overflow is counted in `dropped_events`.
+
+The renderer retains the existing fixed 16-voice engine. No extra oscillator,
+filter, modulation subsystem, ensemble or effect layer is added. Reverb
+remains outside this scheduler as the sole FX layer. Host integration tests
+cover autonomous sequence timing, ARP phrase scheduling, open MIDI gates,
+CC forwarding and queue overflow. FM1 target compilation, RAM accounting,
+cycle profiling and listening remain required before hardware claims.
