@@ -121,3 +121,34 @@ explicitly and restore neutral expression display.
   complete conductor only has four virtual players.
 - No new audio processing, framebuffer, heap allocation, per-sample UI work
   or additional FX is introduced by this model.
+
+
+## 2026-12-16 visual refinement — impression of the supplied six-panel reference
+
+The supplied image is the composition and atmosphere reference, not merely a
+palette reference. The screen studies have therefore been redrawn to preserve
+its key visual grammar:
+
+- the same three-column / two-row family of six screens;
+- narrow black-blue title bars with lyre mark, page number and serif title;
+- warm gold fine frames and subtle inner borders;
+- a large orchestral scene or musical visual in the upper half;
+- compact, legible controls in the lower half;
+- restrained section colours: muted red, amber, teal and parchment;
+- concert-hall architecture, stage lighting, orchestra silhouettes and
+  overhead ensemble geometry as recurring visual motifs.
+
+The new SVGs deliberately use illustrated stage impressions and layered
+lighting rather than literal photographic assets. This keeps them lightweight,
+scalable and reproducible while retaining the visual character of the supplied
+reference. The gallery presents all six scenes together in the original
+three-by-two arrangement. Each is a composition study; the 240 × 124 target
+still requires simplification and typography fitting during the native LCD
+renderer stage.
+
+The screen-specific imagery follows the actual ORCH structure: HOME is the
+conductor with four principal sections; PART shows the ensemble and register
+keyboard; ENVELOPE uses an instrument response curve; PERFORMANCE places the
+phrase arc over the concert stage; TONNETZ combines the harmonic route with
+the four score lanes; SPACE depicts one shared concert hall and its section
+sends. The visual treatment must never imply extra DSP voices or effects.
