@@ -83,3 +83,13 @@ The engine adapter maps shared event articulation semantics to instrument articu
 - Event-level articulation is voice-local; the existing part-level articulation setter remains available for a deliberate whole-part change.
 - The event queue/scheduler and target MIDI callback still need integration in the final FM1 firmware.
 
+
+
+### Articulation and ornament are separate event dimensions
+
+Every event now carries both `articulation` and `ornament`. The Tonnetz
+step's articulation (for example marcato or pizzicato) is preserved while
+the ARP adds a trill or tremolo ornament. Trill pitch alternation is already
+encoded in generated note events; tremolo adds the existing scan shimmer.
+The engine stores both values per voice, so a trill does not erase a marcato
+accent and a tremolo does not replace a pizzicato/legato base gesture.
