@@ -53,6 +53,7 @@ typedef enum {
 typedef struct {
     const char *name;
     orch_family_t family;
+    orch_tone_model_t tone_model;
     orch_adsr_t envelope;
     uint8_t default_pan;
     uint8_t default_breath;
