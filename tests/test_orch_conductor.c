@@ -216,6 +216,18 @@ int main(void)
     assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==1u);
     assert(c.queue_count==2u && c.queue[0].pitch==76u);
 
+    /* All channel-10 percussion patterns expose names and generate valid hits. */
+    for(uint8_t pattern=0u;pattern<ORCH_DRUM_PATTERN_COUNT;pattern++) {
+        orch_conductor_init(&c);
+        assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_BASS_DRUM));
+        orch_conductor_set_drum_pattern(&c,(orch_drum_pattern_t)pattern);
+        assert(strlen(orch_conductor_get_drum_pattern_name((orch_drum_pattern_t)pattern))>0u);
+        assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)>0u);
+        assert(c.queue_count>=2u);
+        for(uint8_t q=0u;q<c.queue_count;q++)
+            assert(c.queue[q].part==0u);
+    }
+    assert(strcmp(orch_conductor_get_drum_pattern_name((orch_drum_pattern_t)255u),"")==0);
     puts("ORCH conductor: Tonnetz, ARP, note lifecycle, MIDI scheduling, CC and sample-accurate render: ok");
     return 0;
 }
