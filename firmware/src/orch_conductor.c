@@ -545,7 +545,7 @@ void orch_conductor_get_status(const orch_conductor_t *c,
         out->divisi_enabled=section->divisi_enabled;
         for(v=0u;v<ORCH_MAX_VOICES;v++)
             if(c->engine.voices[v].active && c->engine.voices[v].part==i &&
-               out->active_voices<255u)
+               1)
                 out->active_voices++;
     }
 }
