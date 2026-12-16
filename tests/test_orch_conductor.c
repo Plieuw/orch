@@ -143,8 +143,8 @@ int main(void)
     assert(strcmp(orch_conductor_get_drum_pattern_name(ORCH_DRUM_PATTERN_ROLL),
                   "Roll")==0);
 
-    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==3u);
-    assert(c.queue_count==6u);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==6u);
+    assert(c.queue_count==12u);
     {
         uint8_t found_timpani=0u,found_bass=0u,found_cymbal=0u;
         for(uint8_t q=0u;q<c.queue_count;q++) if(c.queue[q].type==ORCH_EVENT_NOTE_ON) {
@@ -165,16 +165,17 @@ int main(void)
         assert(found_timpani && found_bass && found_cymbal);
     }
     orch_conductor_render(&c,audio,1u);
-    assert(orch_engine_active_voices(&c.engine)==3u);
+    assert(orch_engine_active_voices(&c.engine)==6u);
     {
-        uint8_t seen36=0u,seen48=0u,seen49=0u;
+        uint8_t seen36=0u,seen48=0u,seen49=0u,melodic=0u;
         for(uint8_t v=0u;v<ORCH_MAX_VOICES;v++) if(c.engine.voices[v].active) {
             assert(c.engine.voices[v].family==ORCH_FAMILY_PERCUSSION);
             if(c.engine.voices[v].pitch==36u) seen36=1u;
             if(c.engine.voices[v].pitch==48u) seen48=1u;
             if(c.engine.voices[v].pitch==49u) seen49=1u;
+            if(c.engine.voices[v].family!=ORCH_FAMILY_PERCUSSION) melodic++;
         }
-        assert(seen36 && seen48 && seen49);
+        assert(seen36 && seen48 && seen49 && melodic==3u);
     }
     orch_conductor_init(&c);
     assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_CONCERT_SNARE));
@@ -184,16 +185,21 @@ int main(void)
     arp.mode=ORCH_ARP_PATTERN_UP;
     orch_conductor_set_arp(&c,1u,&arp);
     orch_conductor_set_arp_steps(&c,4u);
-    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==8u);
-    assert(c.queue_count==16u);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==12u);
+    assert(c.queue_count==24u);
     {
-        uint8_t ons=0u,offs=0u,seen_bass=0u,seen_cymbal=0u;
+        uint8_t ons=0u,offs=0u,seen_bass=0u,seen_cymbal=0u,melodic=0u;
         uint32_t bass_frames[4]={0u,100u,200u,300u};
         uint8_t bass_vel[4]={90u,96u,104u,112u};
         for(uint8_t q=0u;q<c.queue_count;q++) {
             const orch_event_t *e=&c.queue[q];
             if(e->type==ORCH_EVENT_NOTE_ON) {
                 ons++;
+                if(e->part!=0u) {
+                    melodic++;
+                    assert(e->source==ORCH_EVENT_SOURCE_ARP);
+                    continue;
+                }
                 assert(e->pitch==36u || e->pitch==51u);
                 assert(e->source==ORCH_EVENT_SOURCE_ARP);
                 assert(e->target_frame==bass_frames[(e->target_frame/100u)&3u]);
@@ -208,13 +214,13 @@ int main(void)
                 }
             } else offs++;
         }
-        assert(ons==8u && offs==8u && seen_bass==4u && seen_cymbal==4u);
+        assert(ons==12u && offs==12u && seen_bass==4u && seen_cymbal==4u && melodic==4u);
     }
     orch_conductor_init(&c);
     assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_TIMPANI));
     orch_conductor_set_drum_pattern(&c,ORCH_DRUM_PATTERN_TEXTURE);
-    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==1u);
-    assert(c.queue_count==2u && c.queue[0].pitch==76u);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==4u);
+    assert(c.queue_count==8u && c.queue[0].pitch==76u);
 
     /* All channel-10 percussion patterns expose names and generate valid hits. */
     for(uint8_t pattern=0u;pattern<ORCH_DRUM_PATTERN_COUNT;pattern++) {
@@ -223,9 +229,15 @@ int main(void)
         orch_conductor_set_drum_pattern(&c,(orch_drum_pattern_t)pattern);
         assert(strlen(orch_conductor_get_drum_pattern_name((orch_drum_pattern_t)pattern))>0u);
         assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)>0u);
-        assert(c.queue_count>=2u);
-        for(uint8_t q=0u;q<c.queue_count;q++)
-            assert(c.queue[q].part==0u);
+        assert(c.queue_count>=8u);
+        {
+            uint8_t drum_events=0u,melodic_events=0u;
+            for(uint8_t q=0u;q<c.queue_count;q++) {
+                if(c.queue[q].part==0u) drum_events++;
+                else melodic_events++;
+            }
+            assert(drum_events>=2u && melodic_events>=6u);
+        }
     }
     assert(strcmp(orch_conductor_get_drum_pattern_name((orch_drum_pattern_t)255u),"")==0);
     puts("ORCH conductor: Tonnetz, ARP, note lifecycle, MIDI scheduling, CC and sample-accurate render: ok");
