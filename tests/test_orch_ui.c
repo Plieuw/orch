@@ -70,9 +70,14 @@ int main(void)
       assert(orch_ui_adjust_encoder(&ui,&conductor,0u,1));
       assert(conductor.players[0].expression>=old_expression); }
     orch_ui_set_page(&ui,ORCH_UI_TONNETZ);
+    orch_ui_set_tonnetz_focus(&ui,ORCH_UI_TONNETZ_SEQUENCE);
     { uint8_t old_root=conductor.tonnetz_config.root_pc;
       assert(orch_ui_adjust_encoder(&ui,&conductor,0u,1));
       assert(conductor.tonnetz_config.root_pc==(uint8_t)((old_root+1u)%12u)); }
+    orch_ui_set_tonnetz_focus(&ui,ORCH_UI_TONNETZ_ARP);
+    { uint8_t old_mode=conductor.arp_config.mode;
+      assert(orch_ui_adjust_encoder(&ui,&conductor,0u,1));
+      assert(conductor.arp_config.mode!=(uint8_t)old_mode || ORCH_ARP_PATTERN_MODE_COUNT==1u); }
     orch_ui_set_page(&ui,ORCH_UI_SPACE);
     assert(!orch_ui_adjust_encoder(&ui,&conductor,0u,1));
 
