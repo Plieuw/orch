@@ -4,12 +4,12 @@
 #include <string.h>
 
 static const orch_ui_page_info_t s_page_info[ORCH_UI_PAGE_COUNT] = {
-    {"ORCH HOME", {"PLAYER", "PRESET", "MUTE", "SCENE"}, "CONDUCTOR / ORCHESTRA"},
+    {"ORCH HOME", {"PLAYER", "PRESET", "MUTE", "STATUS"}, "CONDUCTOR / ORCHESTRA"},
     {"PART", {"PLAYER", "REGISTER", "DIVISI", "ENABLE"}, "SECTION / PLAYERS"},
     {"ENVELOPE", {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}, "INSTRUMENT RESPONSE"},
     {"PERFORMANCE", {"EXPRESSION", "EXCITATION", "PHRASE", "MEMORY"}, "CONDUCTOR INTERPRETATION"},
     {"TONNETZ", {"ROOT", "TRANSFORM", "STEP", "GATE"}, "HARMONIC SCORE / SEQUENCE"},
-    {"SPACE", {"WIDTH", "DECAY", "DAMPING", "WET"}, "ONE SHARED CONCERT HALL"}
+    {"SPACE", {"ROOM N/A", "DECAY N/A", "DAMP N/A", "WET N/A"}, "ONE SHARED CONCERT HALL"}
 };
 static const orch_ui_page_info_t s_arp_info = {
     "TONNETZ / ARP", {"PATTERN", "DIRECTION", "RATE", "GATE"},
