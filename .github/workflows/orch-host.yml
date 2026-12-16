@@ -26,6 +26,10 @@ jobs:
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_arp_pattern.c tests/test_orch_arp_pattern.c -o test_orch_arp_pattern
           ./test_orch_arp_pattern
+      - name: Build and run conductor integration tests
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_instrument_preset.c firmware/src/orch_tonnetz.c firmware/src/orch_arp_pattern.c firmware/src/orch_arp.c firmware/src/orch_conductor.c tests/test_orch_conductor.c -o test_orch_conductor
+          ./test_orch_conductor
       - name: Build preset layer
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include -c firmware/src/orch_engine.c -o orch_engine.o
@@ -40,3 +44,5 @@ jobs:
           ./test_arp_san
           cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_arp_pattern.c tests/test_orch_arp_pattern.c -o test_arp_pattern_san
           ./test_arp_pattern_san
+          cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_engine.c firmware/src/orch_instrument_preset.c firmware/src/orch_tonnetz.c firmware/src/orch_arp_pattern.c firmware/src/orch_arp.c firmware/src/orch_conductor.c tests/test_orch_conductor.c -o test_conductor_san
+          ./test_conductor_san
