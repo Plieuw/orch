@@ -33,12 +33,14 @@ The MIDI ranges are conservative initial orchestration limits, not definitive in
 - Harp and harpsichord have separate low-cost tone models and short plucked-family envelopes.
 - Percussion is deliberately simpler: timpani, snare, bass drum, cymbals, triangle, tam-tam, tambourine, mallet instruments and woodblock all use the same `percussion_sample()` DSP function.
 - Each percussion preset supplies only three static values: wavetable/body level, optional noise level and noise colour. There are no separate percussion oscillators or per-instrument DSP branches.
-- All percussion shares one 32-sample cycle table and one renderer. Pitched instruments (timpani, glockenspiel, xylophone, marimba, vibraphone, tubular bells and woodblock) disable noise completely. Cymbals, snare, tam-tam, tambourine and triangle retain optional noise for their less-pitched character.
-- The wavetable uses a single indexed read without interpolation. Noise is generated only for presets whose noise level is non-zero; this avoids the noise-generator and filter work on pitched percussion voices.
+- All percussion shares one dual wavetable renderer: a 32-sample tonal body table and a 64-sample deterministic noise table. The body table follows the played pitch; the noise table has its own phase accumulator and is read independently.
+- Both layers are read by index without interpolation. The noise table is not generated at runtime: there is no per-sample PRNG and no noise-colour filter in the percussion path.
+- Pitched instruments (timpani, glockenspiel, xylophone, marimba, vibraphone, tubular bells and woodblock) set the noise mix to zero. Cymbals, snare, tam-tam, tambourine and triangle mix in the noise table for their less-pitched character.
+- The brightness parameter offsets the noise-table read position; body and noise levels control the two layer gains.
 - Tone selection and the three percussion values are copied into each active voice, so changing a kit selection does not alter notes already sounding.
 - A zero-sustain continuo or percussion note completes its decay and frees its voice.
 - CC2 role is metadata for the performance/UI layer. The renderer uses the bounded CC2 value to vary bow/air or instrument attack where applicable.
-- All profile tables are static const data. No per-note allocation or additional audio-rate lookup table is introduced. Percussion adds one small shared 32-sample table in flash. Pitched percussion uses one table read and integer scaling per sample; optional noise adds the PRNG and one-pole colour filter only on noise-enabled kit pieces.
+- All profile tables are static const data. No per-note allocation or additional audio-rate lookup table is introduced. Percussion uses two small shared tables in flash (32 + 64 signed samples). Each active percussion voice performs two indexed reads, fixed phase increments and integer scaling. This trades the per-sample PRNG and filter for a small amount of flash and a second lookup.
 
 ## Validation
 
