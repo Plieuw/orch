@@ -48,7 +48,7 @@ static const char *articulation_name(uint8_t articulation)
     return articulation<ORCH_ARTICULATION_COUNT?names[articulation]:"----";
 }
 
-static const char *pitch_name(uint8_t pitch)
+static const char *transform_name(uint8_t transform)\n{\n    static const char *const names[4]={"HOLD","P","L","R"};\n    return transform<4u?names[transform]:"?";\n}\n\nstatic const char *pitch_name(uint8_t pitch)
 {
     static const char *const names[12] = {
         "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
@@ -226,11 +226,20 @@ static void draw_part(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
     rect(d,8,58,224,9,ORCH_UI_COLOR_PANEL);
     rect(d,xlo,58,(uint16_t)(xhi-xlo),9,ORCH_UI_COLOR_GOLD);
     line(d,8,71,232,71,ORCH_UI_COLOR_MUTED);
-    snprintf(b,sizeof(b),"MIDI CH %u  NOTES %u",s->selected_midi_channel+1u,p->active_notes);
-    text_at(d,8,81,b,ORCH_UI_COLOR_IVORY);
+    { static const uint8_t notes[4]={24u,48u,72u,96u};
+      static const char *const names[4]={"C1","C3","C5","C7"};
+      uint8_t k;
+      for(k=0;k<4u;k++) {
+          int16_t x=(int16_t)(8u+(uint16_t)notes[k]*224u/128u);
+          line(d,x,69,x,73,ORCH_UI_COLOR_GOLD);
+          text_at(d,(int16_t)(x-5),74,names[k],ORCH_UI_COLOR_MUTED);
+      }
+    }
+    snprintf(b,sizeof(b),"CH %u  NOTES %u",s->selected_midi_channel+1u,p->active_notes);
+    text_at(d,8,85,b,ORCH_UI_COLOR_IVORY);
     snprintf(b,sizeof(b),"%s  DIVISI %s",p->enabled?"ENABLED":"MUTED",
              p->divisi_enabled?"ON":"OFF");
-    text_at(d,8,94,b,ORCH_UI_COLOR_MUTED);
+    text_at(d,8,96,b,ORCH_UI_COLOR_MUTED);
 }
 static void draw_envelope(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
 {
@@ -260,8 +269,11 @@ static void draw_tonnetz(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
     const orch_tonnetz_step_t *step=&s->selected_step;
     for(i=0;i<4u;i++) {
         int16_t y=(int16_t)(32u+i*14u);
-        line(d,35,y,204,(int16_t)(58u+(i%2u)*18u),ORCH_UI_COLOR_PANEL);
-        rect(d,31,y-2,5,5,i==0?ORCH_UI_COLOR_RED:(i==1?ORCH_UI_COLOR_AMBER:(i==2?ORCH_UI_COLOR_TEAL:ORCH_UI_COLOR_GOLD)));
+        int16_t mid=(int16_t)(58u+(i%2u)*18u);
+        line(d,35,y,120,mid,ORCH_UI_COLOR_PANEL);
+        line(d,120,mid,204,(int16_t)(58u+((i+1u)%2u)*18u),ORCH_UI_COLOR_PANEL);
+        rect(d,32,y-2,5,5,i==0?ORCH_UI_COLOR_RED:(i==1?ORCH_UI_COLOR_AMBER:(i==2?ORCH_UI_COLOR_TEAL:ORCH_UI_COLOR_GOLD)));
+        rect(d,118,mid-2,5,5,ORCH_UI_COLOR_GOLD);
         snprintf(b,sizeof(b),"%c", "SATB"[i]); text_at(d,8,y-3,b,ORCH_UI_COLOR_IVORY);
     }
     snprintf(b,sizeof(b),"KEY %s %s",pitch_name(s->tonnetz_root),
@@ -275,7 +287,7 @@ static void draw_tonnetz(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
     } else {
         snprintf(b,sizeof(b),"STEP %u/%u",s->state.selected_tonnetz_step+1u,s->tonnetz_step_count);
         text_at(d,105,83,b,ORCH_UI_COLOR_GOLD);
-        snprintf(b,sizeof(b),"VEL %u GATE %u",step->velocity,step->gate);
+        snprintf(b,sizeof(b),"%s VEL %u GATE %u",transform_name(step->transform),step->velocity,step->gate);
     }
     text_at(d,8,96,b,ORCH_UI_COLOR_MUTED);
 }
