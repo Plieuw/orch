@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef ORCH_UI_H
+#define ORCH_UI_H
+#include <stdint.h>
+#include "orch_conductor.h"
+
+typedef enum {
+    ORCH_UI_HOME = 0,
+    ORCH_UI_PART,
+    ORCH_UI_ENVELOPE,
+    ORCH_UI_PERFORMANCE,
+    ORCH_UI_TONNETZ,
+    ORCH_UI_SPACE,
+    ORCH_UI_PAGE_COUNT
+} orch_ui_page_t;
+
+typedef enum {
+    ORCH_UI_TONNETZ_SEQUENCE = 0,
+    ORCH_UI_TONNETZ_ARP
+} orch_ui_tonnetz_focus_t;
+
+typedef struct {
+    uint8_t page;
+    uint8_t selected_player;
+    uint8_t selected_tonnetz_step;
+    uint8_t tonnetz_focus;
+} orch_ui_state_t;
+
+typedef struct {
+    orch_ui_state_t state;
+    orch_conductor_status_t conductor;
+} orch_ui_snapshot_t;
+
+/* UI navigation/model only: no display, audio callback or heap dependency. */
+void orch_ui_init(orch_ui_state_t *ui);
+void orch_ui_set_page(orch_ui_state_t *ui, orch_ui_page_t page);
+void orch_ui_step_page(orch_ui_state_t *ui, int8_t direction);
+void orch_ui_select_player(orch_ui_state_t *ui, int8_t direction);
+void orch_ui_select_tonnetz_step(orch_ui_state_t *ui, uint8_t step,
+                                 uint8_t step_count);
+void orch_ui_set_tonnetz_focus(orch_ui_state_t *ui,
+                               orch_ui_tonnetz_focus_t focus);
+void orch_ui_read(const orch_ui_state_t *ui,
+                  const orch_conductor_t *conductor,
+                  orch_ui_snapshot_t *snapshot);
+#endif
