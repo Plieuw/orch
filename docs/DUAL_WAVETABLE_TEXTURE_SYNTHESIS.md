@@ -29,7 +29,7 @@ This is useful when an instrument needs a stable resonant centre plus an indepen
 | Mix controls | `body`, `noise`, `brightness`, each stored as 0–127 |
 | Storage | Shared static tables in flash; phase and mix values live per voice |
 
-The table lengths are powers of two. The upper phase bits select an index: `phase >> 27` selects one of 32 body entries; `noise_phase >> 26` selects one of 64 texture entries. The texture offset wraps with `& 63`.
+The table lengths are powers of two. The upper phase bits select an index: `phase >> 27` selects one of 32 body entries; `noise_phase >> 26` selects one of 64 texture entries. The texture offset wraps with `& 63`. The fixed increment is intentionally not a one-entry-per-sample step: the upper six phase bits select the table entry while the full 32-bit accumulator advances, creating a long traversal through table indices. This distinction matters: table length is 64 values, but the generated index sequence is not a simple 64-sample loop.
 
 The texture phase is seeded per note so simultaneous notes do not all begin at the same point in the texture table. The texture phase advances only when the texture level is non-zero. A zero texture level skips both the texture lookup and its phase update.
 
@@ -75,13 +75,13 @@ A profile should describe the balance between the two layers, not select a new D
 
 These are starting relationships, not calibrated values. Set actual levels by listening and measuring peak output. Because the two signals can add, test worst-case combinations for clipping and adjust headroom or normalization.
 
-Brightness in the current ORCH version is deliberately inexpensive: it shifts the texture-table read position. It is not a true spectral filter and does not guarantee a monotonic bright-to-dark response. If a project needs smoother or more predictable colour control, design several precomputed texture tables or a better-indexed texture bank before adding an audio-rate filter.
+Brightness in the current ORCH version is deliberately inexpensive: it offsets the selected texture-table index. This changes the phase-to-value mapping; it is not a true spectral filter and does not guarantee a monotonic bright-to-dark response. Treat it as a coarse texture variation control until measured and tuned by listening. If a project needs smoother or more predictable colour control, design several precomputed texture tables or a better-indexed texture bank before adding an audio-rate filter.
 
 ## 5. Trade-offs and limitations
 
 - **CPU:** two indexed reads and two phase updates when both layers are active; one read and one phase update when texture is disabled. This avoids per-sample PRNG and filter work, but it is not automatically cheaper than every alternative.
 - **Flash:** table memory is shared across voices. ORCH currently stores 96 signed 16-bit samples in total (192 bytes, excluding alignment and metadata).
-- **Periodicity:** a 64-entry table repeats. It is deterministic noise-like texture, not non-repeating white noise. Repetition may become audible, especially on long cymbal or noise-heavy tails. Listen for pitched or cyclic artefacts; if necessary test a longer table or multiple decorrelated tables and measure the flash/CPU cost.
+- **Texture sequence period:** the table contains only 64 distinct stored values, but the phase accumulator does not simply step through entries 0, 1, 2 … 63. With the current odd 32-bit increment, the upper-bit index follows a long phase-accumulator traversal; the output is not a simple 64-sample loop. It is still deterministic, uses a limited value set, and is not true white noise. Listen for tonal bias or audible repetition; if needed, compare a longer table or multiple decorrelated tables and measure the flash/CPU cost.
 - **Aliasing and pitch:** the body table is a short cycle and can contain strong harmonics. Check the full pitch range for aliasing; a short table is not automatically band-limited.
 - **Interpolation:** ORCH uses nearest-index reads to minimize work. This can add stepping or spectral artefacts in other applications. Compare with linear interpolation if the target CPU budget permits.
 - **Level:** body and texture can sum beyond the signed output range. Saturation prevents integer overflow at the output but does not replace sensible gain staging.
@@ -98,7 +98,7 @@ Brightness in the current ORCH version is deliberately inexpensive: it shifts th
 7. Make texture lookup and phase advancement conditional on a non-zero texture level.
 8. Keep profile data separate from the shared renderer.
 9. Test peak headroom, low/high notes, long decays, repeated notes and simultaneous voices.
-10. Listen specifically for table-loop repetition and aliasing on the actual target hardware.
+10. Listen for tonal bias, cyclic artefacts and aliasing on the actual target hardware; do not assume the table length alone equals the output sequence period.
 11. Measure target CPU and flash use; host tests alone do not establish embedded performance.
 
 ## 7. ORCH source locations
@@ -109,3 +109,7 @@ Brightness in the current ORCH version is deliberately inexpensive: it shifts th
 - Profile and validation overview: `docs/INSTRUMENT_CATALOGUE.md`.
 
 The ORCH host workflow validates compilation and tests. It does not prove sound quality, target-device timing, or hardware compatibility; those require a firmware build for the target and listening/profiling on the FM1.
+
+## 8. Important implementation distinction
+
+A wavetable's **number of stored samples** and the **period of the sequence produced by its phase accumulator** are different properties. With a 32-bit accumulator and an odd increment, the accumulator can traverse its full 32-bit state cycle before repeating. The table still supplies only 64 possible texture values, but the lookup order is determined by the phase increment. When porting this design, document both table length and phase increment; never infer the audible repetition period from table length alone.
