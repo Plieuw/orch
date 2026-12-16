@@ -52,6 +52,14 @@ int orch_preset_apply_tonnetz_range(orch_tonnetz_config_t *config,
 }
 
 
+/* Scale an event duration without overflowing the 32-bit product.
+ * This is preparation-time arithmetic; the audio callback is unaffected. */
+static uint32_t scale_duration_percent(uint32_t duration, uint32_t percent)
+{
+    return (duration / 100u) * percent +
+           ((duration % 100u) * percent) / 100u;
+}
+
 int orch_preset_prepare_event(orch_event_t *event, orch_preset_id_t id)
 {
     const orch_instrument_preset_t *p = orch_preset_get(id);
@@ -61,8 +69,8 @@ int orch_preset_prepare_event(orch_event_t *event, orch_preset_id_t id)
     event->articulation = (uint8_t)p->default_articulation;
     gate = p->articulation_gate_percent;
     if (gate > 100u) gate = 100u;
-    event->duration_frames = (event->duration_frames * gate) / 100u;
-    event->duration_ticks = (event->duration_ticks * gate) / 100u;
+    event->duration_frames = scale_duration_percent(event->duration_frames, gate);
+    event->duration_ticks = scale_duration_percent(event->duration_ticks, gate);
     return 1;
 }
 
