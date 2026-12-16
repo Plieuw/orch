@@ -81,4 +81,7 @@ void orch_ui_set_tonnetz_focus(orch_ui_state_t *ui,
 void orch_ui_read(const orch_ui_state_t *ui,
                   const orch_conductor_t *conductor,
                   orch_ui_snapshot_t *snapshot);
+/* Draw one 240x124 scene through platform callbacks from the UI loop. */
+void orch_ui_render(const orch_ui_snapshot_t *snapshot,
+                    const orch_ui_display_t *display);
 #endif
