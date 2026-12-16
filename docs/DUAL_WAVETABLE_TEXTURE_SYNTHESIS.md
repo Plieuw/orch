@@ -113,3 +113,26 @@ The ORCH host workflow validates compilation and tests. It does not prove sound 
 ## 8. Important implementation distinction
 
 A wavetable's **number of stored samples** and the **period of the sequence produced by its phase accumulator** are different properties. With a 32-bit accumulator and an odd increment, the accumulator can traverse its full 32-bit state cycle before repeating. The table still supplies only 64 possible texture values, but the lookup order is determined by the phase increment. When porting this design, document both table length and phase increment; never infer the audible repetition period from table length alone.
+
+
+## 9. Applying the second lookup to bowed strings
+
+ORCH also applies the pattern to the string family, with a different
+relationship between the two tables:
+
+- **Body:** the existing pitch-driven triangle/saw mixture.
+- **Contact:** a shared 64-sample asymmetric stick/slip bow-contact cycle,
+  indexed from the same pitch phase as the body.
+- **CC2:** shifts the contact lookup position and increases its blend, making
+  bow energy alter both the contact point and the strength of the contact edge.
+
+Unlike the percussion texture, the bowed contact table is phase-locked to the
+note. It is not intended to sound like independent hiss. This gives the second
+lookup a role closer to bow friction/contact mechanics than a generic noise
+layer. It costs one additional table read and integer mix per bowed voice
+sample. All four string presets share this path.
+
+The mapping is a compact creative approximation. It has not yet been
+validated by listening on FM1, and its CC2 response should be tuned against
+real playing tests. The host test checks that CC2 changes the rendered samples;
+it does not establish that the resulting timbre is acoustically convincing.
