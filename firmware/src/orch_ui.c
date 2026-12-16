@@ -4,7 +4,7 @@
 #include <string.h>
 
 static const orch_ui_page_info_t s_page_info[ORCH_UI_PAGE_COUNT] = {
-    {"ORCH HOME", {"SECTION", "PLAYER", "VOICES", "PRESET"}, "CONDUCTOR / ORCHESTRA"},
+    {"ORCH HOME", {"PLAYER", "PRESET", "MUTE", "SCENE"}, "CONDUCTOR / ORCHESTRA"},
     {"PART", {"PLAYER", "REGISTER", "DIVISI", "ENABLE"}, "SECTION / PLAYERS"},
     {"ENVELOPE", {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}, "INSTRUMENT RESPONSE"},
     {"PERFORMANCE", {"EXPRESSION", "EXCITATION", "PHRASE", "MEMORY"}, "CONDUCTOR INTERPRETATION"},
@@ -283,6 +283,130 @@ static void draw_space(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
     line(d,35,86,120,48,ORCH_UI_COLOR_PANEL);
     line(d,205,86,120,48,ORCH_UI_COLOR_PANEL);
     text_at(d,8,94,"REVERB CONTROLS NOT YET IN ENGINE",ORCH_UI_COLOR_MUTED);
+}
+
+
+static uint8_t ui_step_u8(uint8_t value,int8_t delta,uint8_t minimum,uint8_t maximum)
+{
+    int16_t next=(int16_t)value+delta;
+    if(next<minimum) next=minimum;
+    if(next>maximum) next=maximum;
+    return (uint8_t)next;
+}
+
+int orch_ui_adjust_encoder(orch_ui_state_t *ui, orch_conductor_t *c,
+                           uint8_t encoder, int8_t delta)
+{
+    uint8_t part;
+    if(!ui || !c || encoder>3u || !delta || ui->page>=ORCH_UI_PAGE_COUNT)
+        return 0;
+    part=ui->selected_player;
+    if(part>=ORCH_MAX_PARTS) return 0;
+
+    switch(ui->page) {
+    case ORCH_UI_HOME:
+        if(encoder==0u) { orch_ui_select_player(ui,delta); return 1; }
+        if(encoder==1u) {
+            uint8_t id=(uint8_t)c->part_preset[part];
+            int16_t next=(int16_t)id+delta;
+            while(next<0) next=(int16_t)(ORCH_PRESET_COUNT-1u);
+            while(next>=(int16_t)ORCH_PRESET_COUNT) next=0;
+            return orch_conductor_set_part_preset(c,part,(orch_preset_id_t)next);
+        }
+        if(encoder==2u) {
+            orch_conductor_set_player_enabled(c,part,(uint8_t)!c->players[part].enabled);
+            return 1;
+        }
+        return 0;
+    case ORCH_UI_PART:
+        if(encoder==0u) { orch_ui_select_player(ui,delta); return 1; }
+        if(encoder==1u) {
+            uint8_t id=(uint8_t)c->part_preset[part];
+            int16_t next=(int16_t)id+delta;
+            while(next<0) next=(int16_t)(ORCH_PRESET_COUNT-1u);
+            while(next>=(int16_t)ORCH_PRESET_COUNT) next=0;
+            return orch_conductor_set_part_preset(c,part,(orch_preset_id_t)next);
+        }
+        if(encoder==2u) {
+            uint8_t section=c->players[part].section;
+            orch_conductor_set_section_divisi(c,section,
+                (uint8_t)!c->sections[section].divisi_enabled);
+            return 1;
+        }
+        orch_conductor_set_player_enabled(c,part,(uint8_t)!c->players[part].enabled);
+        return 1;
+    case ORCH_UI_ENVELOPE: {
+        orch_adsr_t *a=&c->engine.part_adsr[part];
+        if(encoder==0u) a->attack_ms=(uint16_t)ui_step_u8(
+            (uint8_t)(a->attack_ms/10u),delta,0u,100u)*10u;
+        else if(encoder==1u) a->decay_ms=(uint16_t)ui_step_u8(
+            (uint8_t)(a->decay_ms/10u),delta,0u,100u)*10u;
+        else if(encoder==2u) a->sustain=ui_step_u8(a->sustain,delta,0u,127u);
+        else a->release_ms=(uint16_t)ui_step_u8(
+            (uint8_t)(a->release_ms/10u),delta,0u,100u)*10u;
+        return 1;
+    }
+    case ORCH_UI_PERFORMANCE:
+        if(encoder==0u) {
+            uint8_t v=ui_step_u8(c->players[part].expression,delta,0u,127u);
+            orch_conductor_set_player_expression(c,part,v);
+            return 1;
+        }
+        if(encoder==1u) {
+            uint8_t v=ui_step_u8(c->engine.part_breath[part],delta,0u,127u);
+            orch_conductor_control_change(c,part,2u,v);
+            return 1;
+        }
+        if(encoder==2u) {
+            orch_conductor_set_phrasing(c,(uint8_t)!c->phrase_enabled,
+                                        c->phrase_length_steps);
+            return 1;
+        }
+        return 0;
+    case ORCH_UI_TONNETZ:
+        if(ui->tonnetz_focus==ORCH_UI_TONNETZ_SEQUENCE) {
+            orch_tonnetz_config_t config=c->tonnetz_config;
+            uint8_t step;
+            if(encoder==0u) {
+                config.root_pc=(uint8_t)(((int16_t)config.root_pc+delta+12)%12);
+            } else if(encoder==1u) {
+                if(!config.step_count || config.step_count>ORCH_TONNETZ_MAX_STEPS) return 0;
+                step=(uint8_t)(ui->selected_tonnetz_step%config.step_count);
+                config.steps[step].transform=(uint8_t)(((int16_t)config.steps[step].transform+delta+4)%4);
+            } else if(encoder==2u) {
+                if(!config.step_count) return 0;
+                orch_ui_select_tonnetz_step(ui,
+                    (uint8_t)((int16_t)ui->selected_tonnetz_step+delta+config.step_count),
+                    config.step_count);
+                return 1;
+            } else {
+                if(!config.step_count || config.step_count>ORCH_TONNETZ_MAX_STEPS) return 0;
+                step=(uint8_t)(ui->selected_tonnetz_step%config.step_count);
+                config.steps[step].gate=ui_step_u8(config.steps[step].gate,delta,0u,127u);
+            }
+            orch_conductor_set_tonnetz(c,&config);
+            return 1;
+        } else {
+            orch_arp_pattern_config_t config=c->arp_config;
+            if(encoder==0u) config.mode=(uint8_t)(((int16_t)config.mode+delta+
+                ORCH_ARP_PATTERN_MODE_COUNT)%ORCH_ARP_PATTERN_MODE_COUNT);
+            else if(encoder==1u) config.octave_span=ui_step_u8(config.octave_span,delta,1u,4u);
+            else if(encoder==2u) {
+                int32_t frames=(int32_t)config.step_frames+(int32_t)delta*128;
+                int32_t ticks=(int32_t)config.step_ticks+(int32_t)delta*12;
+                if(frames<64) frames=64; if(frames>65535) frames=65535;
+                if(ticks<1) ticks=1; if(ticks>65535) ticks=65535;
+                config.step_frames=(uint16_t)frames;
+                config.step_ticks=(uint16_t)ticks;
+            } else config.gate=ui_step_u8(config.gate,delta,1u,127u);
+            orch_conductor_set_arp(c,c->arp_enabled,&config);
+            return 1;
+        }
+    case ORCH_UI_SPACE:
+    default:
+        /* Shared reverb parameters are not exposed until the reverb DSP is integrated. */
+        return 0;
+    }
 }
 
 void orch_ui_render(const orch_ui_snapshot_t *snapshot,
