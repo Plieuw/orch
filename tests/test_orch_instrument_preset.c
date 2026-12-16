@@ -81,6 +81,13 @@ int main(void)
         assert(orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
         assert(event.articulation == ORCH_ARTICULATION_MARCATO);
         assert(event.duration_frames == 820u && event.duration_ticks == 82u);
+
+        /* Long-running sequence durations must scale without 32-bit overflow. */
+        event.duration_frames = UINT32_MAX;
+        event.duration_ticks = UINT32_MAX;
+        assert(orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
+        assert(event.duration_frames == 3521873186u);
+        assert(event.duration_ticks == 3521873186u);
         assert(!orch_preset_prepare_event(&event, ORCH_PRESET_COUNT));
     }
     assert(!orch_preset_apply_tonnetz_range(&config, 4u, ORCH_PRESET_VIOLIN));
