@@ -161,11 +161,17 @@ int main(void)
     orch_conductor_set_arp_steps(&c,4u);
     assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==2u);
     assert(c.queue_count==16u);
-    for(uint8_t q=0u;q<c.queue_count;q+=2u) {
-        assert(c.queue[q].type==ORCH_EVENT_NOTE_ON);
-        assert(c.queue[q].pitch==36u || c.queue[q].pitch==51u ||
-               c.queue[q].pitch==38u);
-        assert(c.queue[q].source==ORCH_EVENT_SOURCE_ARP);
+    {
+        uint8_t ons=0u,offs=0u;
+        for(uint8_t q=0u;q<c.queue_count;q++) {
+            if(c.queue[q].type==ORCH_EVENT_NOTE_ON) {
+                ons++;
+                assert(c.queue[q].pitch==36u || c.queue[q].pitch==51u ||
+                       c.queue[q].pitch==38u);
+                assert(c.queue[q].source==ORCH_EVENT_SOURCE_ARP);
+            } else offs++;
+        }
+        assert(ons==8u && offs==8u);
     }
     orch_conductor_init(&c);
     assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_TIMPANI));
