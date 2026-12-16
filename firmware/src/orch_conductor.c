@@ -82,45 +82,78 @@ static int percussion_part(const orch_conductor_t *c)
             return (int)i;
     return -1;
 }
+static uint8_t drum_arp_velocity(uint8_t base,uint8_t mode,
+                                  uint8_t index,uint8_t count)
+{
+    uint16_t scale=100u;
+    if(count>1u) {
+        switch((orch_arp_pattern_mode_t)mode) {
+        case ORCH_ARP_PATTERN_UP:
+            scale=(uint16_t)(80u+(20u*index)/(count-1u));
+            break;
+        case ORCH_ARP_PATTERN_DOWN:
+            scale=(uint16_t)(100u-(20u*index)/(count-1u));
+            break;
+        case ORCH_ARP_PATTERN_UP_DOWN: {
+            uint8_t half=(uint8_t)(count/2u);
+            uint8_t distance=index<=half?index:(uint8_t)(count-1u-index);
+            scale=(uint16_t)(80u+(half?20u*distance/half:20u));
+            break;
+        }
+        case ORCH_ARP_PATTERN_ROTATE:
+            scale=(index%3u)==0u?100u:((index%3u)==1u?78u:88u);
+            break;
+        case ORCH_ARP_PATTERN_AS_PLAYED:
+        default:
+            scale=100u;
+            break;
+        }
+    }
+    return (uint8_t)(((uint16_t)base*scale+50u)/100u);
+}
 static uint8_t schedule_drum_step(orch_conductor_t *c,uint8_t part,uint8_t step,
                                   uint32_t frame,uint32_t tick,
                                   uint32_t step_frames,uint32_t step_ticks)
 {
     uint8_t slot,hits=0u;
     const orch_drum_step_t *pattern=&s_drum_patterns[c->drum_pattern][step&15u];
+    uint8_t subdivisions=c->arp_enabled?(c->arp_steps>8u?8u:c->arp_steps):1u;
+    uint8_t arp_gate=c->arp_config.gate>100u?100u:c->arp_config.gate;
+    uint32_t interval_frames,interval_ticks;
+    if(!subdivisions) subdivisions=1u;
+    interval_frames=step_frames/subdivisions;
+    interval_ticks=step_ticks/subdivisions;
+    if(!interval_frames) interval_frames=1u;
+    if(!interval_ticks) interval_ticks=1u;
     for(slot=0u;slot<3u;slot++) {
-        orch_event_t base,generated[ORCH_ARP_PATTERN_MAX_STEPS*2u];
-        uint8_t note=pattern->note[slot],velocity=pattern->velocity[slot],n;
-        if(!note || !velocity) continue;
-        memset(&base,0,sizeof(base));
-        base.type=ORCH_EVENT_NOTE_ON;
-        base.source=ORCH_EVENT_SOURCE_SEQUENCE;
-        base.pitch=note;
-        base.velocity=velocity;
-        base.part=part;
-        base.target_frame=frame;
-        base.musical_tick=tick;
-        base.duration_frames=step_frames?((step_frames*(uint32_t)pattern->gate[slot])/100u):1u;
-        base.note_id=c->next_drum_note_id++;
-        base.source_event_id=base.note_id ^ 0x01000000u;
-        if(c->arp_enabled) {
-            orch_arp_pattern_config_t cfg=c->arp_config;
-            uint8_t subdivisions=c->arp_steps>8u?8u:c->arp_steps;
-            if(!subdivisions) subdivisions=1u;
-            cfg.mode=ORCH_ARP_PATTERN_AS_PLAYED;
-            cfg.octave_span=0u;
-            cfg.step_frames=step_frames/subdivisions;
-            cfg.step_ticks=(uint16_t)(step_ticks/subdivisions);
-            if(!cfg.step_frames) cfg.step_frames=1u;
-            if(!cfg.step_ticks) cfg.step_ticks=1u;
-            n=orch_arp_pattern_generate(&c->arp,&cfg,&base,1u,frame,tick,
-                                        subdivisions,generated,
-                                        ORCH_ARP_PATTERN_MAX_STEPS*2u);
-            schedule_generated(c,generated,n,0u);
-        } else {
-            (void)queue_note_pair(c,&base);
+        uint8_t note=pattern->note[slot],velocity=pattern->velocity[slot],rep;
+        uint8_t hit_gate=pattern->gate[slot];
+        if(!note || !velocity || !hit_gate) continue;
+        for(rep=0u;rep<subdivisions;rep++) {
+            orch_event_t event;
+            uint32_t duration;
+            memset(&event,0,sizeof(event));
+            event.type=ORCH_EVENT_NOTE_ON;
+            event.source=c->arp_enabled?ORCH_EVENT_SOURCE_ARP:ORCH_EVENT_SOURCE_SEQUENCE;
+            event.pitch=note;
+            event.velocity=c->arp_enabled?
+                drum_arp_velocity(velocity,c->arp_config.mode,rep,subdivisions):velocity;
+            event.part=part;
+            event.target_frame=frame+(uint32_t)rep*interval_frames;
+            event.musical_tick=tick+(uint32_t)rep*interval_ticks;
+            duration=(interval_frames*(uint32_t)hit_gate)/100u;
+            if(c->arp_enabled) duration=(duration*arp_gate)/100u;
+            if(duration>=interval_frames && interval_frames>1u)
+                duration=interval_frames-1u;
+            if(!duration) duration=1u;
+            event.duration_frames=duration;
+            event.duration_ticks=(uint32_t)((interval_ticks*(uint32_t)hit_gate*
+                                   (c->arp_enabled?arp_gate:100u))/10000u);
+            event.note_id=c->next_drum_note_id++;
+            event.source_event_id=event.note_id^0x01000000u;
+            event.parent_event_id=event.source_event_id;
+            if(queue_note_pair(c,&event)) hits++;
         }
-        hits++;
     }
     return hits;
 }
