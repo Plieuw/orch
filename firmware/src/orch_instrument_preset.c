@@ -1,51 +1,51 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_instrument_preset.h"
 
-#define P(n,f,a,d,s,r,p,c,lo,hi,role) \
-    {n, f, {a,d,s,r}, p, c, lo, hi, role}
+#define P(n,f,t,a,d,s,r,p,c,lo,hi,role) \
+    {n, f, t, {a,d,s,r}, p, c, lo, hi, role}
 
 static const orch_instrument_preset_t s_presets[ORCH_PRESET_COUNT] = {
     /* Strings */
-    P("Violin", ORCH_FAMILY_STRINGS, 42u,180u,108u,260u,48u,96u,55u,103u,ORCH_CC2_BOW_ENERGY),
-    P("Viola", ORCH_FAMILY_STRINGS, 55u,190u,108u,280u,56u,96u,48u,91u,ORCH_CC2_BOW_ENERGY),
-    P("Cello", ORCH_FAMILY_STRINGS, 70u,210u,112u,340u,68u,96u,36u,76u,ORCH_CC2_BOW_ENERGY),
-    P("Contrabass", ORCH_FAMILY_STRINGS, 95u,240u,110u,420u,78u,96u,28u,67u,ORCH_CC2_BOW_ENERGY),
+    P("Violin", ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED, 42u,180u,108u,260u,48u,96u,55u,103u,ORCH_CC2_BOW_ENERGY),
+    P("Viola", ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED, 55u,190u,108u,280u,56u,96u,48u,91u,ORCH_CC2_BOW_ENERGY),
+    P("Cello", ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED, 70u,210u,112u,340u,68u,96u,36u,76u,ORCH_CC2_BOW_ENERGY),
+    P("Contrabass", ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED, 95u,240u,110u,420u,78u,96u,28u,67u,ORCH_CC2_BOW_ENERGY),
 
     /* Woodwinds */
-    P("Flute", ORCH_FAMILY_WOODWINDS, 18u,100u,112u,160u,42u,100u,60u,96u,ORCH_CC2_AIR),
-    P("Piccolo", ORCH_FAMILY_WOODWINDS, 10u,90u,110u,130u,38u,100u,74u,108u,ORCH_CC2_AIR),
-    P("Oboe", ORCH_FAMILY_WOODWINDS, 24u,130u,114u,190u,50u,108u,58u,91u,ORCH_CC2_AIR),
-    P("English Horn", ORCH_FAMILY_WOODWINDS, 30u,145u,114u,210u,58u,108u,52u,84u,ORCH_CC2_AIR),
-    P("Clarinet", ORCH_FAMILY_WOODWINDS, 20u,120u,112u,180u,60u,100u,50u,94u,ORCH_CC2_AIR),
-    P("Bass Clarinet", ORCH_FAMILY_WOODWINDS, 32u,150u,114u,230u,70u,104u,38u,79u,ORCH_CC2_AIR),
-    P("Bassoon", ORCH_FAMILY_WOODWINDS, 35u,160u,114u,230u,72u,108u,34u,75u,ORCH_CC2_AIR),
-    P("Contrabassoon", ORCH_FAMILY_WOODWINDS, 55u,190u,112u,300u,80u,108u,24u,60u,ORCH_CC2_AIR),
+    P("Flute", ORCH_FAMILY_WOODWINDS, ORCH_TONE_FLUTE, 18u,100u,112u,160u,42u,100u,60u,96u,ORCH_CC2_AIR),
+    P("Piccolo", ORCH_FAMILY_WOODWINDS, ORCH_TONE_FLUTE, 10u,90u,110u,130u,38u,100u,74u,108u,ORCH_CC2_AIR),
+    P("Oboe", ORCH_FAMILY_WOODWINDS, ORCH_TONE_REED, 24u,130u,114u,190u,50u,108u,58u,91u,ORCH_CC2_AIR),
+    P("English Horn", ORCH_FAMILY_WOODWINDS, ORCH_TONE_REED, 30u,145u,114u,210u,58u,108u,52u,84u,ORCH_CC2_AIR),
+    P("Clarinet", ORCH_FAMILY_WOODWINDS, ORCH_TONE_REED, 20u,120u,112u,180u,60u,100u,50u,94u,ORCH_CC2_AIR),
+    P("Bass Clarinet", ORCH_FAMILY_WOODWINDS, ORCH_TONE_REED, 32u,150u,114u,230u,70u,104u,38u,79u,ORCH_CC2_AIR),
+    P("Bassoon", ORCH_FAMILY_WOODWINDS, ORCH_TONE_REED, 35u,160u,114u,230u,72u,108u,34u,75u,ORCH_CC2_AIR),
+    P("Contrabassoon", ORCH_FAMILY_WOODWINDS, ORCH_TONE_REED, 55u,190u,112u,300u,80u,108u,24u,60u,ORCH_CC2_AIR),
 
     /* Brass */
-    P("French Horn", ORCH_FAMILY_BRASS, 35u,150u,116u,230u,46u,110u,34u,77u,ORCH_CC2_LIP_PRESSURE),
-    P("Trumpet", ORCH_FAMILY_BRASS, 22u,120u,112u,180u,54u,112u,54u,82u,ORCH_CC2_LIP_PRESSURE),
-    P("Trombone", ORCH_FAMILY_BRASS, 30u,140u,116u,210u,66u,112u,40u,72u,ORCH_CC2_LIP_PRESSURE),
-    P("Bass Trombone", ORCH_FAMILY_BRASS, 42u,165u,116u,250u,74u,112u,34u,67u,ORCH_CC2_LIP_PRESSURE),
-    P("Tuba", ORCH_FAMILY_BRASS, 48u,180u,118u,280u,76u,116u,28u,60u,ORCH_CC2_LIP_PRESSURE),
+    P("French Horn", ORCH_FAMILY_BRASS, ORCH_TONE_BRASS, 35u,150u,116u,230u,46u,110u,34u,77u,ORCH_CC2_LIP_PRESSURE),
+    P("Trumpet", ORCH_FAMILY_BRASS, ORCH_TONE_BRASS, 22u,120u,112u,180u,54u,112u,54u,82u,ORCH_CC2_LIP_PRESSURE),
+    P("Trombone", ORCH_FAMILY_BRASS, ORCH_TONE_BRASS, 30u,140u,116u,210u,66u,112u,40u,72u,ORCH_CC2_LIP_PRESSURE),
+    P("Bass Trombone", ORCH_FAMILY_BRASS, ORCH_TONE_BRASS, 42u,165u,116u,250u,74u,112u,34u,67u,ORCH_CC2_LIP_PRESSURE),
+    P("Tuba", ORCH_FAMILY_BRASS, ORCH_TONE_BRASS, 48u,180u,118u,280u,76u,116u,28u,60u,ORCH_CC2_LIP_PRESSURE),
 
     /* Plucked continuo */
-    P("Harp", ORCH_FAMILY_CONTINUO, 2u,420u,0u,900u,58u,96u,24u,103u,ORCH_CC2_STRIKE_ENERGY),
-    P("Harpsichord", ORCH_FAMILY_CONTINUO, 1u,260u,0u,180u,64u,96u,36u,96u,ORCH_CC2_STRIKE_ENERGY),
+    P("Harp", ORCH_FAMILY_CONTINUO, ORCH_TONE_HARP, 2u,420u,0u,900u,58u,96u,24u,103u,ORCH_CC2_STRIKE_ENERGY),
+    P("Harpsichord", ORCH_FAMILY_CONTINUO, ORCH_TONE_HARPSICHORD, 1u,260u,0u,180u,64u,96u,36u,96u,ORCH_CC2_STRIKE_ENERGY),
 
     /* Orchestral percussion */
-    P("Timpani", ORCH_FAMILY_PERCUSSION, 2u,280u,0u,45u,62u,96u,36u,60u,ORCH_CC2_STRIKE_ENERGY),
-    P("Concert Snare", ORCH_FAMILY_PERCUSSION, 1u,190u,0u,30u,58u,96u,35u,50u,ORCH_CC2_STRIKE_ENERGY),
-    P("Bass Drum", ORCH_FAMILY_PERCUSSION, 1u,360u,0u,80u,64u,96u,28u,48u,ORCH_CC2_STRIKE_ENERGY),
-    P("Cymbals", ORCH_FAMILY_PERCUSSION, 1u,900u,0u,1200u,68u,96u,49u,57u,ORCH_CC2_STRIKE_ENERGY),
-    P("Triangle", ORCH_FAMILY_PERCUSSION, 1u,650u,0u,900u,56u,96u,80u,96u,ORCH_CC2_STRIKE_ENERGY),
-    P("Tam-tam", ORCH_FAMILY_PERCUSSION, 1u,1000u,0u,1500u,72u,96u,48u,60u,ORCH_CC2_STRIKE_ENERGY),
-    P("Tambourine", ORCH_FAMILY_PERCUSSION, 1u,260u,0u,420u,52u,96u,54u,84u,ORCH_CC2_STRIKE_ENERGY),
-    P("Glockenspiel", ORCH_FAMILY_PERCUSSION, 1u,360u,0u,650u,42u,96u,72u,108u,ORCH_CC2_STRIKE_ENERGY),
-    P("Xylophone", ORCH_FAMILY_PERCUSSION, 1u,300u,0u,520u,48u,96u,60u,96u,ORCH_CC2_STRIKE_ENERGY),
-    P("Marimba", ORCH_FAMILY_PERCUSSION, 1u,380u,0u,600u,58u,96u,45u,88u,ORCH_CC2_STRIKE_ENERGY),
-    P("Vibraphone", ORCH_FAMILY_PERCUSSION, 1u,500u,0u,900u,64u,96u,48u,96u,ORCH_CC2_STRIKE_ENERGY),
-    P("Tubular Bells", ORCH_FAMILY_PERCUSSION, 1u,700u,0u,1100u,70u,96u,60u,84u,ORCH_CC2_STRIKE_ENERGY),
-    P("Woodblock", ORCH_FAMILY_PERCUSSION, 1u,120u,0u,180u,54u,96u,60u,84u,ORCH_CC2_STRIKE_ENERGY)
+    P("Timpani", ORCH_FAMILY_PERCUSSION, ORCH_TONE_MEMBRANE, 2u,280u,0u,45u,62u,96u,36u,60u,ORCH_CC2_STRIKE_ENERGY),
+    P("Concert Snare", ORCH_FAMILY_PERCUSSION, ORCH_TONE_MEMBRANE, 1u,190u,0u,30u,58u,96u,35u,50u,ORCH_CC2_STRIKE_ENERGY),
+    P("Bass Drum", ORCH_FAMILY_PERCUSSION, ORCH_TONE_MEMBRANE, 1u,360u,0u,80u,64u,96u,28u,48u,ORCH_CC2_STRIKE_ENERGY),
+    P("Cymbals", ORCH_FAMILY_PERCUSSION, ORCH_TONE_METAL, 1u,900u,0u,1200u,68u,96u,49u,57u,ORCH_CC2_STRIKE_ENERGY),
+    P("Triangle", ORCH_FAMILY_PERCUSSION, ORCH_TONE_METAL, 1u,650u,0u,900u,56u,96u,80u,96u,ORCH_CC2_STRIKE_ENERGY),
+    P("Tam-tam", ORCH_FAMILY_PERCUSSION, ORCH_TONE_METAL, 1u,1000u,0u,1500u,72u,96u,48u,60u,ORCH_CC2_STRIKE_ENERGY),
+    P("Tambourine", ORCH_FAMILY_PERCUSSION, ORCH_TONE_METAL, 1u,260u,0u,420u,52u,96u,54u,84u,ORCH_CC2_STRIKE_ENERGY),
+    P("Glockenspiel", ORCH_FAMILY_PERCUSSION, ORCH_TONE_MALLET, 1u,360u,0u,650u,42u,96u,72u,108u,ORCH_CC2_STRIKE_ENERGY),
+    P("Xylophone", ORCH_FAMILY_PERCUSSION, ORCH_TONE_MALLET, 1u,300u,0u,520u,48u,96u,60u,96u,ORCH_CC2_STRIKE_ENERGY),
+    P("Marimba", ORCH_FAMILY_PERCUSSION, ORCH_TONE_MALLET, 1u,380u,0u,600u,58u,96u,45u,88u,ORCH_CC2_STRIKE_ENERGY),
+    P("Vibraphone", ORCH_FAMILY_PERCUSSION, ORCH_TONE_MALLET, 1u,500u,0u,900u,64u,96u,48u,96u,ORCH_CC2_STRIKE_ENERGY),
+    P("Tubular Bells", ORCH_FAMILY_PERCUSSION, ORCH_TONE_METAL, 1u,700u,0u,1100u,70u,96u,60u,84u,ORCH_CC2_STRIKE_ENERGY),
+    P("Woodblock", ORCH_FAMILY_PERCUSSION, ORCH_TONE_WOODBLOCK, 1u,120u,0u,180u,54u,96u,60u,84u,ORCH_CC2_STRIKE_ENERGY)
 };
 
 #undef P
@@ -62,6 +62,7 @@ int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id)
     if (!engine || !p || part >= ORCH_MAX_PARTS) return 0;
     engine->part_adsr[part] = p->envelope;
     engine->part_family[part] = (uint8_t)p->family;
+    engine->part_tone_model[part] = (uint8_t)p->tone_model;
     engine->part_breath[part] = p->default_breath;
     orch_engine_set_part_pan(engine, part, p->default_pan);
     return 1;
@@ -73,5 +74,6 @@ int orch_preset_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
     const orch_instrument_preset_t *p = orch_preset_get(id);
     if (!p || pitch < p->range_low || pitch > p->range_high ||
         !orch_preset_apply(engine, part, id)) return 0;
-    return orch_engine_note_on(engine, note_id, pitch, velocity, part, p->family);
+    return orch_engine_note_on_tone(engine, note_id, pitch, velocity, part,
+                                    p->family, p->tone_model);
 }
