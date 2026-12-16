@@ -61,6 +61,20 @@ int main(void)
     assert(snapshot.tonnetz_root==conductor.tonnetz_config.root_pc);
     orch_ui_render(&snapshot,&display);
     assert(draw_calls>10u);
+    orch_ui_set_page(&ui,ORCH_UI_ENVELOPE);
+    { uint16_t old_attack=conductor.engine.part_adsr[0].attack_ms;
+      assert(orch_ui_adjust_encoder(&ui,&conductor,0u,1));
+      assert(conductor.engine.part_adsr[0].attack_ms>=old_attack); }
+    orch_ui_set_page(&ui,ORCH_UI_PERFORMANCE);
+    { uint8_t old_expression=conductor.players[0].expression;
+      assert(orch_ui_adjust_encoder(&ui,&conductor,0u,1));
+      assert(conductor.players[0].expression>=old_expression); }
+    orch_ui_set_page(&ui,ORCH_UI_TONNETZ);
+    { uint8_t old_root=conductor.tonnetz_config.root_pc;
+      assert(orch_ui_adjust_encoder(&ui,&conductor,0u,1));
+      assert(conductor.tonnetz_config.root_pc==(uint8_t)((old_root+1u)%12u)); }
+    orch_ui_set_page(&ui,ORCH_UI_SPACE);
+    assert(!orch_ui_adjust_encoder(&ui,&conductor,0u,1));
 
     orch_ui_set_page(&ui,ORCH_UI_HOME);
     orch_ui_read(&ui,&conductor,&snapshot);
