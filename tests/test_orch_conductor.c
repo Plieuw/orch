@@ -167,15 +167,15 @@ int main(void)
     orch_conductor_render(&c,audio,1u);
     assert(orch_engine_active_voices(&c.engine)==6u);
     {
-        uint8_t seen36=0u,seen48=0u,seen49=0u,melodic=0u;
+        uint8_t seen36=0u,seen48=0u,seen49=0u,melodic=0u,percussion=0u;
         for(uint8_t v=0u;v<ORCH_MAX_VOICES;v++) if(c.engine.voices[v].active) {
-            assert(c.engine.voices[v].family==ORCH_FAMILY_PERCUSSION);
+            if(c.engine.voices[v].family==ORCH_FAMILY_PERCUSSION) percussion++;
             if(c.engine.voices[v].pitch==36u) seen36=1u;
             if(c.engine.voices[v].pitch==48u) seen48=1u;
             if(c.engine.voices[v].pitch==49u) seen49=1u;
             if(c.engine.voices[v].family!=ORCH_FAMILY_PERCUSSION) melodic++;
         }
-        assert(seen36 && seen48 && seen49 && melodic==3u);
+        assert(seen36 && seen48 && seen49 && percussion==3u && melodic==3u);
     }
     orch_conductor_init(&c);
     assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_CONCERT_SNARE));
