@@ -34,6 +34,7 @@ int main(void)
     assert(out[1].type==ORCH_EVENT_NOTE_OFF && out[1].target_frame<out[2].target_frame);
     assert(out[2].source==ORCH_EVENT_SOURCE_ARP && out[2].parent_event_id==in.source_event_id);
     assert(out[2].pitch==62u && out[4].pitch==60u && out[6].pitch==62u);
+    assert(out[0].articulation==ORCH_EVENT_ARTIC_TRILL);
     for(i=0u;i<n;i+=2u) {
         assert(out[i].type==ORCH_EVENT_NOTE_ON);
         assert(out[i+1u].type==ORCH_EVENT_NOTE_OFF);
