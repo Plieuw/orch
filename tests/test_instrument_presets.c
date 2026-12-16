@@ -101,6 +101,15 @@ int main(void)
     assert(engine.voices[4].tone_model == ORCH_TONE_PERCUSSION);
     assert(engine.voices[4].percussion_noise == 112u);
 
+    /* Dual wavetable: body follows pitch phase; noise has an independent,
+       deterministic phase and does not call the per-sample PRNG. */
+    {
+        int16_t audio[64];
+        uint32_t before = engine.voices[4].noise_phase;
+        orch_engine_render(&engine, audio, 32u);
+        assert(engine.voices[4].noise_phase == before + (uint32_t)(0x6d2b79f5u * 32u));
+    }
+
     puts("ORCH presets: 32 instruments, channel-10 drum map, tone models and ranges: ok");
     return 0;
 }
