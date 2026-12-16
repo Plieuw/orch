@@ -64,6 +64,7 @@ void orch_conductor_init(orch_conductor_t *conductor);
 int orch_conductor_set_part_preset(orch_conductor_t *conductor,uint8_t part,
                                    orch_preset_id_t preset);
 void orch_conductor_set_drum_pattern(orch_conductor_t *conductor,orch_drum_pattern_t pattern);
+const char *orch_conductor_get_drum_pattern_name(orch_drum_pattern_t pattern);
 uint8_t orch_conductor_get_part_midi_channel(const orch_conductor_t *conductor,uint8_t part);
 void orch_conductor_set_section_expression(orch_conductor_t *conductor,uint8_t section,uint8_t value);
 void orch_conductor_set_section_velocity(orch_conductor_t *conductor,uint8_t section,uint8_t scale);
