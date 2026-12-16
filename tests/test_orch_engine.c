@@ -91,7 +91,7 @@ int main(void)
        is translated once at event time, never in the sample loop. */
     {
         orch_event_t event;
-        orch_engine_t soft, strong;
+        orch_engine_t soft, strong, overlap;
         memset(&event, 0, sizeof(event));
         orch_engine_init(&soft);
         orch_engine_init(&strong);
@@ -113,6 +113,16 @@ int main(void)
         event.note_id = 700u;
         assert(orch_engine_apply_event(&soft, &event));
         assert(soft.voices[0].stage == ORCH_ENV_RELEASE);
+        orch_engine_init(&overlap);
+        event.type = ORCH_EVENT_NOTE_ON;
+        event.articulation = ORCH_EVENT_ARTIC_NONE;
+        event.note_id = 702u;
+        assert(orch_engine_apply_event(&overlap, &event));
+        event.articulation = ORCH_EVENT_ARTIC_MARCATO;
+        event.note_id = 703u;
+        assert(orch_engine_apply_event(&overlap, &event));
+        assert(overlap.voices[0].articulation == ORCH_ARTICULATION_NORMAL);
+        assert(overlap.voices[1].articulation == ORCH_ARTICULATION_MARCATO);
     }
     puts("ORCH engine: scheduled events, phrase dynamics, ADSR, CC11/CC2, ownership, 16-voice allocation: ok");
     return 0;
