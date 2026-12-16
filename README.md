@@ -77,3 +77,5 @@ FM1 platform audio output
 ## Status
 
 Early architecture and portable engine prototype stage. The new instrument document is an implementation specification, not completed DSP. No claim of working FM1 firmware, measured polyphony or validated FM1 performance is made yet.
+
+A separate FM1 test candidate is being assembled in [`Plieuw/hawk-chua:orch/beta-0.2.0`](https://github.com/Plieuw/hawk-chua/tree/orch/beta-0.2.0), tracked by [draft PR #9](https://github.com/Plieuw/hawk-chua/pull/9). Its strict host tests and sanitizers pass; the JieLi target build and hardware profiling are still pending. This branch is not yet a validated flashable release.
