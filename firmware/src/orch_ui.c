@@ -33,7 +33,7 @@ void orch_ui_select_player(orch_ui_state_t *ui,int8_t direction)
     if(!ui || !direction) return;
     player=(int16_t)ui->selected_player+(direction>0?1:-1);
     if(player<0) player=(int16_t)(ORCH_MAX_PARTS-1u);
-    if(player>=ORCH_MAX_PARTS) player=0;
+    if(player>=(int16_t)ORCH_MAX_PARTS) player=0;
     ui->selected_player=(uint8_t)player;
 }
 
