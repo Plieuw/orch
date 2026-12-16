@@ -110,26 +110,36 @@ int main(void)
         assert(engine.voices[4].noise_phase == before + (uint32_t)(0x6d2b79f5u * 32u));
     }
 
-    /* Strings use a second phase-locked bow-contact lookup. CC2 changes
-       both its contact position and its contribution to the bowed waveform. */
+    /* Dual scanning covers strings, woodwinds, brass and continuo. */
     {
-        orch_engine_t soft_bow, hard_bow;
-        int16_t soft_audio[32], hard_audio[32];
-        unsigned different = 0u;
-        unsigned j;
-        orch_engine_init(&soft_bow);
-        orch_engine_init(&hard_bow);
-        assert(orch_engine_note_on_tone(&soft_bow, 101u, 60u, 110u, 0u,
-                                        ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED));
-        assert(orch_engine_note_on_tone(&hard_bow, 101u, 60u, 110u, 0u,
-                                        ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED));
-        orch_engine_control_change(&soft_bow, 0u, 2u, 0u);
-        orch_engine_control_change(&hard_bow, 0u, 2u, 127u);
-        orch_engine_render(&soft_bow, soft_audio, 16u);
-        orch_engine_render(&hard_bow, hard_audio, 16u);
-        for (j = 0u; j < 32u; ++j)
-            if (soft_audio[j] != hard_audio[j]) ++different;
-        assert(different > 0u);
+        static const orch_family_t families[] = {
+            ORCH_FAMILY_STRINGS, ORCH_FAMILY_WOODWINDS,
+            ORCH_FAMILY_BRASS, ORCH_FAMILY_CONTINUO
+        };
+        static const orch_tone_model_t tones[] = {
+            ORCH_TONE_BOWED, ORCH_TONE_FLUTE, ORCH_TONE_BRASS, ORCH_TONE_HARP
+        };
+        unsigned k;
+        for (k = 0u; k < sizeof(families) / sizeof(families[0]); ++k) {
+            orch_engine_t soft, strong;
+            int16_t a[32], b[32];
+            uint32_t scan_before;
+            unsigned different = 0u, j;
+            orch_engine_init(&soft);
+            orch_engine_init(&strong);
+            assert(orch_engine_note_on_tone(&soft, 200u + k, 60u, 110u, 0u,
+                                            families[k], tones[k]));
+            assert(orch_engine_note_on_tone(&strong, 200u + k, 60u, 110u, 0u,
+                                            families[k], tones[k]));
+            scan_before = soft.voices[0].noise_phase;
+            orch_engine_control_change(&soft, 0u, 2u, 0u);
+            orch_engine_control_change(&strong, 0u, 2u, 127u);
+            orch_engine_render(&soft, a, 16u);
+            orch_engine_render(&strong, b, 16u);
+            assert(soft.voices[0].noise_phase != scan_before);
+            for (j = 0u; j < 32u; ++j) if (a[j] != b[j]) ++different;
+            assert(different > 0u);
+        }
     }
 
     puts("ORCH presets: 32 instruments, channel-10 drum map, tone models and ranges: ok");
