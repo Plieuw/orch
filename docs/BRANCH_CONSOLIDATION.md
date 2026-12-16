@@ -35,9 +35,9 @@ The old event queue uses event kinds and fields that are not present in the curr
 
 ## HAWK CHUA renderer audit
 
-The `orch/first-engine` branch contains a native 240×124 LCD renderer in `firmware/src/orch_ui.c` and an ORCH-guarded route from `ui.c`. It demonstrates the six-page direction and uses existing FM1 controls.
+The `orch/first-engine` branch contains the initial native 240×124 LCD renderer. A test integration branch, `Plieuw/hawk-chua:orch/beta-0.2.0`, now extends it with six-page primary controls and a single shared stereo room.
 
-However, the renderer currently includes the HAWK-side `orch_sequence.h` API. That sequence API is not the same as the current portable ORCH Tonnetz/ARP-pattern/scheduler API. Some renderer controls also remain incomplete (PART range/position, profile-aware articulation/realism, shared reverb controls/sends, scene persistence, and external MIDI expression readback). It is therefore a platform prototype, not yet a safe drop-in UI for the current engine.
+However, the renderer currently includes the HAWK-side `orch_sequence.h` API. That sequence API is not the same as the current portable ORCH Tonnetz/ARP-pattern/scheduler API. The beta now wires part pan/range, CC11/CC2, ornament controls and primary shared-room controls. The renderer still targets the HAWK branch's older engine/sequence API, not the canonical portable engine in this repository. Section-send editing, versioned scene persistence, complete event/API reconciliation and external MIDI readback validation remain incomplete. It is a platform test candidate, not a safe drop-in UI for the canonical engine.
 
 The native drawing code belongs in HAWK CHUA because it depends on its LCD primitives, button scanner and firmware globals. The page model, control contract, scene schema and tests belong here in ORCH.
 
@@ -65,14 +65,14 @@ The native drawing code belongs in HAWK CHUA because it depends on its LCD primi
 - [ ] Reconcile preset articulation gate with the scheduler's explicit duration ownership (do not shorten an event twice).
 - [ ] Add public readback/setter APIs for all six UI pages; UI must not access engine internals.
 - [ ] Add versioned ORCH scene save/load and compatibility tests.
-- [ ] Add shared stereo reverb implementation and measured memory/CPU budget.
+- [x] Add one shared stereo reverb implementation and host-side memory/control tests; target memory/CPU measurement remains open.
 
 ### Phase B — FM1 platform adapter (HAWK CHUA)
 - [ ] Freeze and consume the canonical ORCH public headers.
 - [ ] Port the six-page renderer to the current canonical APIs.
-- [ ] Route HOME/PART/ENVELOPE/PERFORMANCE/TONNETZ/SPACE through existing FM1 buttons and encoders.
+- [x] Wire primary HOME/PART/ENVELOPE/PERFORMANCE/TONNETZ/SPACE controls through the existing FM1 page buttons and four encoders in `orch/beta-0.2.0` (secondary section-send focus remains open).
 - [ ] Implement preset selection and scene save/load without changing legacy presets.
-- [ ] Add stage position, part range, articulation/realism, Tonnetz lane/path, ARP pattern, shared room and section sends.
+- [x] Add stage position, part range, expression/pressure, Tonnetz path, ornament controls and primary shared-room controls in the beta; [ ] finish editable section sends, full ARP-pattern focus and versioned scene persistence.
 - [ ] Verify actual button scan codes, LED behavior, LCD bounds and encoder scaling.
 - [ ] Compile both `FELUCCA_ORCH=1` and `FELUCCA_ORCH=0` target configurations.
 
