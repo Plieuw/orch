@@ -253,6 +253,27 @@ static void draw_tonnetz(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
 }
 
 
+static void draw_performance(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    const orch_player_snapshot_t *p=&s->conductor.players[s->state.selected_player];
+    char b[32];
+    uint8_t expression=p->expression;
+    uint8_t velocity=p->velocity_scale;
+    text_at(d,8,23,"EXPRESSION",ORCH_UI_COLOR_IVORY);
+    rect(d,90,25,140,7,ORCH_UI_COLOR_PANEL);
+    rect(d,90,25,(uint16_t)expression*140u/127u,7,ORCH_UI_COLOR_GOLD);
+    snprintf(b,sizeof(b),"%u",expression); text_at(d,205,36,b,ORCH_UI_COLOR_GOLD);
+    text_at(d,8,47,"VELOCITY / EXCITATION",ORCH_UI_COLOR_IVORY);
+    rect(d,90,49,140,7,ORCH_UI_COLOR_PANEL);
+    rect(d,90,49,(uint16_t)velocity*140u/127u,7,ORCH_UI_COLOR_TEAL);
+    snprintf(b,sizeof(b),"%u",velocity); text_at(d,205,60,b,ORCH_UI_COLOR_GOLD);
+    snprintf(b,sizeof(b),"PHRASE %s",phrase_name(s->conductor.phrase_role));
+    text_at(d,8,75,b,ORCH_UI_COLOR_IVORY);
+    snprintf(b,sizeof(b),"MEMORY %u %s",s->conductor.phrase_memory_tension,
+             transition_name(s->conductor.phrase_transition));
+    text_at(d,8,90,b,ORCH_UI_COLOR_MUTED);
+}
+
 static void draw_space(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
 {
     (void)s;
