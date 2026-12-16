@@ -46,6 +46,13 @@ SEQ and ARP are two direct focuses of the same TONNETZ page, not two extra pages
 
 ## 3. Page contracts
 
+
+### MIDI / GLO page — orchestral drum kit
+
+The existing GLO/MIDI platform page remains the entry point for channel configuration; do not add a seventh ORCH musical page. Show MIDI channel 10 as **ORCH DRUM KIT** with a compact key-to-instrument legend or current-hit label. The four HOME orchestral parts remain melodic parts; channel-10 drum notes are dispatched to the dedicated drum-kit adapter and use the caller-assigned percussion part/bus. The drum kit is a grouped instrument set, not 13 extra melodic parts and not 13 new UI pages.
+
+The kit map is defined in [INSTRUMENT_CATALOGUE.md](INSTRUMENT_CATALOGUE.md). GM1-compatible keys are used where they match the orchestral kit; keys 82–86 are documented ORCH extensions for pitched percussion. The renderer must make those extension keys visually distinct from the GM1 range.
+
 ### 3.1 ORCH HOME — conductor's desk
 
 **Purpose:** show the state of the whole ensemble at a glance and make the common action—choosing a part/preset—immediate.
