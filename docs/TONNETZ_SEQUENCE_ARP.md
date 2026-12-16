@@ -249,6 +249,13 @@ sequence that is already present.
 Phrase position is derived from the Tonnetz step index and a configurable
 phrase length. The default phrase length is 16 sequence steps; callers can
 change it with `orch_conductor_set_phrasing()` or bypass the layer entirely.
+Measure position is tracked independently with a configurable number of
+sequence steps per measure (`orch_conductor_set_meter()`; default four).
+The conductor exposes `measure_index`, `measure_position`, `phrase_position`,
+`phrase_start` and `phrase_end` in its state for the UI and later score-aware
+coordination. This is deliberately step-based: the caller defines how its
+sequence steps map to beats/measures; the conductor does not guess a time
+signature from MIDI note data.
 A bounded expression arc gathers energy through roughly the first two thirds
 of the phrase and relaxes toward its close. Changes in the Tonnetz root or
 mode raise a small, decaying tension value; stronger written step velocities
