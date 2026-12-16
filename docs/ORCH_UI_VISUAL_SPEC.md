@@ -1,6 +1,6 @@
 # ORCH UI visual specification
 
-Status: six screen-level SVG mockups and visual hierarchy proposal. These are design previews, not screenshots from running FM1 firmware and not yet wired to the LCD renderer.
+Status: six-page visual contract for the FM1 renderer. The uploaded concert-console reference defines the desktop composition; the firmware adapts its hierarchy to one 240 × 124 page at a time.
 
 ## Visual target
 
@@ -50,3 +50,74 @@ The HAWK CHUA branch's existing ui.c is still the legacy CHUA interface and the 
 ## MIDI channel-10 drum kit
 
 The channel-10 drum kit is a grouped instrument surface on the existing GLO/MIDI platform page. The four HOME rows remain the four orchestral melodic parts. Drum notes use the key map in [INSTRUMENT_CATALOGUE.md](INSTRUMENT_CATALOGUE.md), with ORCH extension keys 82–86 visually separated from the GM1-compatible range. This is a UI contract; the actual FM1 GLO-page renderer still needs to be wired to the engine MIDI adapter.
+
+
+## Concert-console reference and unified conductor model
+
+The 2026-12-16 six-panel reference is the visual authority for the overall
+composition: a dark concert-hall surface, fine warm-gold frames, a lyre/page
+identity, restrained orchestral section colours and one dominant musical
+visual per page. Its six panels map directly to the six ORCH pages above.
+The desktop image is not copied literally onto the FM1 LCD; the six panels
+become six navigable scenes using the existing physical page buttons.
+
+The UI must now represent the unified conductor model rather than a collection
+of independent instrument widgets:
+
+- **HOME / Conductor:** four principal orchestral seats remain visible
+  (Bass, Cello, Viola, Violin). Each seat summarizes its current preset,
+  register, player activity and section colour. Total active voices, steals,
+  and dropped events are secondary orchestra-wide telemetry. Where the
+  conductor has more virtual players than principal seats, the UI exposes
+  those players through the selected PART/section focus; it must not squeeze
+  every virtual player into the HOME list.
+- **PART / Players and sections:** selecting a principal seat reveals its
+  assigned preset, family, playable range, player enable state, section
+  expression and divisi state. Divisi display must reflect actual note routing
+  and preset ranges; it must not suggest that the UI creates extra voices.
+- **ENVELOPE / Instrument response:** the selected player's actual profile
+  envelope is shown. ADSR remains instrument-specific; a one-shot percussion
+  profile is not presented as a sustained bowed envelope.
+- **PERFORMANCE / Conductor:** the phrase arc is accompanied by the current
+  phrase role (Opening, Continuation, Response, Climax, Close), bounded
+  tension, previous-phrase memory and transition (Rest, Release, Carry,
+  Turn, Answer). CC11 and profile-aware CC2 remain distinct. The visualizer
+  reads conductor state; it does not infer a cadence from the graphic.
+- **TONNETZ / Score:** the four bass/tenor/alto/soprano lanes remain the
+  composition source. The UI shows the existing path, lane assignment,
+  sequence step, velocity and gate; ARP focus shows traversal/subdivision
+  without changing the harmony.
+- **SPACE / Shared hall:** one stereo room, section placement/sends and one
+  shared tail. It is not a per-player effect rack and must not imply additional
+  effects beyond the shared reverb.
+
+### UI data boundary
+
+The display reads a stable, read-only status snapshot from the conductor.
+It must not inspect or mutate engine internals from renderer code. The snapshot
+contains per-player family/preset/enabled state, active note and voice counts,
+player and section expression, divisi state, phrase role/transition/tension,
+measure position, voice steals and dropped-event count. UI controls continue
+to call public setters from the main/control loop only.
+
+Phrase labels and transition cues are explanatory telemetry, not score truth.
+Without explicit score/cadence metadata, the display should call them
+"conductor interpretation" or use concise state names; never claim that a
+heuristic has proved a cadence. If phrasing is bypassed, show that state
+explicitly and restore neutral expression display.
+
+### Visual adaptation rules
+
+- The image's rich photographic orchestra and full-page panels are concept
+  art only. On the FM1, retain the gold frame, lyre mark, section colours,
+  stage/score/room motifs and numeric hierarchy using native primitives.
+- A single page is displayed at once. The existing PAGE/EDIT/ENV/LFO/SEQ/ARP/FX
+  buttons keep their established routing; SEQ and ARP remain two focuses of
+  TONNETZ, not a seventh and eighth page.
+- Four encoder roles and their current values remain visible. A control that
+  has no public setter/getter is marked unavailable or omitted; never show a
+  decorative slider that appears interactive but does nothing.
+- Home seat count is four principal orchestral parts, not a claim that the
+  complete conductor only has four virtual players.
+- No new audio processing, framebuffer, heap allocation, per-sample UI work
+  or additional FX is introduced by this model.
