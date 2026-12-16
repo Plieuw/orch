@@ -58,6 +58,7 @@ FM1 platform audio output
 - [ORCH identity and Hawk Chua boundary](docs/ORCH_IDENTITY.md)
 - [Architecture and implementation plan](docs/ARCHITECTURE.md)
 - [Tonnetz, sequencer and ARP interpretation](docs/TONNETZ_SEQUENCE_ARP.md)
+- [32-instrument catalogue and profile metadata](docs/INSTRUMENT_CATALOGUE.md)
 - [ORCH six-page UI implementation plan and agent handoff](docs/ORCH_UI_IMPLEMENTATION_PLAN.md)
 - [ORCH visual UI specification and six screen previews](docs/ORCH_UI_VISUAL_SPEC.md)
 - [Base engine source review and architecture decision](docs/ENGINE_BASE_REVIEW.md)
