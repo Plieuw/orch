@@ -136,3 +136,10 @@ The mapping is a compact creative approximation. It has not yet been
 validated by listening on FM1, and its CC2 response should be tuned against
 real playing tests. The host test checks that CC2 changes the rendered samples;
 it does not establish that the resulting timbre is acoustically convincing.
+
+
+## Instrument-wide dual scanning
+
+The second table is scanned at a different rate from the pitched body and with a family-specific index permutation. ORCH uses one shared 64-sample excitation contour with independent per-voice scan phase. The family selects the scan relationship: bow contact, air contour, reed edge, lip edge, pluck or harpsichord attack. CC2 shifts the scan point and changes its blend with the body.
+
+This is not a second free-running pitched oscillator. Its scan rate is derived from the played note. It adds one table lookup and one phase update per pitched voice sample, while removing the per-sample PRNG from those paths. Percussion retains its separate deterministic noise-table accumulator. These mappings are first-pass design values and require listening across the instrument ranges.
