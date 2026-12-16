@@ -279,3 +279,54 @@ Definition of done:
 ## 9. Current status and non-claims
 
 The six-page interaction contract exists in the HAWK CHUA ORCH branch documentation, but it is not yet wired to the ORCH engine. The ORCH repository currently contains engine prototypes and host tests, not the finished LCD UI. The audit of `firmware/src/ui.c` on `Plieuw/hawk-chua:orch/first-engine` found no `FELUCCA_ORCH` references, so the compile-time isolation guard still has to be introduced. The existing renderer documents a 240 × 124 drawing canvas and a legacy page/button system; the ORCH plan must integrate through that system rather than assume a new display framework. This plan records the intended integration. It does not claim that any page, scene persistence or hardware interaction has already been implemented or tested.
+
+
+## 10. Unified conductor UI binding (2026-12-16)
+
+The six-page visual hierarchy now follows the current ORCH conductor/player/
+section model. The uploaded six-panel concert-console reference is the
+composition guide, while the actual FM1 renderer remains a one-page-at-a-time
+240 × 124 interface.
+
+The engine exposes a read-only `orch_conductor_status_t` through
+`orch_conductor_get_status()`. The snapshot is intended for the main/control
+loop and includes:
+
+- orchestra-wide active voice count, voice steals and dropped events;
+- per-player enabled state, family, preset, active notes and active voices;
+- player expression and velocity scale, section expression/enabled state and
+  divisi state;
+- phrase role, previous phrase role, phrase transition, current/peak/carried
+  tension and measure position.
+
+The page binding is:
+
+| UI page | Snapshot / control ownership |
+|---|---|
+| HOME | Four principal seats; aggregate active voices, steals and dropped events |
+| PART | Selected player preset/family/range, enable and section/divisi status |
+| ENVELOPE | Selected part's actual profile ADSR via envelope API |
+| PERFORMANCE | Phrase role/transition/tension plus player and section expression; CC2 stays profile-aware |
+| TONNETZ | Existing Tonnetz path, four lanes, sequence and ARP configuration |
+| SPACE | Shared room state and section sends only; no per-player FX |
+
+The current conductor supports up to eight virtual players while the reference
+HOME composition shows four principal orchestral seats. These are different
+concepts: HOME remains a readable four-seat overview, while PART/section focus
+can inspect the additional virtual players. Do not silently truncate the
+engine's player model or suggest that each Tonnetz lane is a fixed DSP voice.
+
+Phrase role and transition are heuristic conductor interpretation. The UI
+must show them as performance cues, not as verified score/cadence analysis.
+When phrasing is bypassed, display neutral/bypass state rather than a stale
+phrase label.
+
+### Integration boundary and status
+
+The status snapshot is implemented and host-test coverage checks its
+per-player voice counts, preset/family identity and phrase-transition fields.
+The native LCD renderer in `Plieuw/hawk-chua:orch/first-engine` still uses
+an earlier four-part engine API and does not yet consume this newer snapshot.
+Porting the conductor/player model and its public control APIs into that
+firmware branch is a separate integration step; this document does not claim
+that the latest phrase memory is already visible on the physical LCD.
