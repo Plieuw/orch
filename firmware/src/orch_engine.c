@@ -273,19 +273,6 @@ static int16_t voice_sample(orch_voice_t *v)
     case ORCH_TONE_HARPSICHORD:
         y = (pulse + sw * 2 + tri) / 4 + (n >> 7);
         break;
-    case ORCH_TONE_MEMBRANE:
-        y = (tri + n * 2) / 3;
-        break;
-    case ORCH_TONE_METAL:
-        y = (pulse + n * 3 + tri) / 5;
-        y += (n * (int32_t)v->breath) >> 11;
-        break;
-    case ORCH_TONE_MALLET:
-        y = (tri * 3 + sw) / 4 + (n >> 6);
-        break;
-    case ORCH_TONE_WOODBLOCK:
-        y = (pulse * 2 + tri) / 3 + (n >> 6);
-        break;
     case ORCH_TONE_PERCUSSION:
         y = 0;
         break;
