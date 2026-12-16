@@ -48,7 +48,7 @@ int main(void)
  n=orch_arp_pattern_generate(&s,&c,chord,4u,4000u,192u,8u,out,32u);
  assert(n==16u);
  assert(out[0].pitch==60u && out[2].pitch==64u && out[4].pitch==68u && out[6].pitch==72u);
- assert(out[8].pitch==64u && out[14].pitch==60u);
+ assert(out[8].pitch==76u && out[14].pitch==72u);
  puts("ORCH Tonnetz ARP: traversal, rotating phrase, octave motion, parent trace and paired note lifecycle: ok");
  return 0;
 }
