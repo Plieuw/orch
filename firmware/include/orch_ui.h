@@ -57,6 +57,14 @@ typedef struct {
 typedef struct {
     orch_ui_state_t state;
     orch_conductor_status_t conductor;
+    orch_adsr_t selected_adsr;
+    uint8_t tonnetz_root;
+    uint8_t tonnetz_minor;
+    uint8_t tonnetz_step_count;
+    orch_tonnetz_step_t selected_step;
+    uint8_t arp_mode;
+    uint8_t arp_gate;
+    uint8_t arp_octave_span;
 } orch_ui_snapshot_t;
 
 /* UI navigation/model only: no display, audio callback or heap dependency. */
