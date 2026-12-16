@@ -143,3 +143,21 @@ it does not establish that the resulting timbre is acoustically convincing.
 The second table is scanned at a different rate from the pitched body and with a family-specific index permutation. ORCH uses one shared 64-sample excitation contour with independent per-voice scan phase. The family selects the scan relationship: bow contact, air contour, reed edge, lip edge, pluck or harpsichord attack. CC2 shifts the scan point and changes its blend with the body.
 
 This is not a second free-running pitched oscillator. Its scan rate is derived from the played note. It adds one table lookup and one phase update per pitched voice sample, while removing the per-sample PRNG from those paths. Percussion retains its separate deterministic noise-table accumulator. These mappings are first-pass design values and require listening across the instrument ranges.
+
+
+## 10. Family-specific dual scanning
+
+The pitched ORCH set uses a primary pitch phase plus a second scan phase.
+Second-scan contours are shared immutable data for strings, woodwind, brass
+and plucked continuo. Flute and reed use different index strides over the
+woodwind contour; harp and harpsichord use different strides over the pluck
+contour. CC2 offsets the scan and controls its mix. The second phase increment
+is calculated at note-on and stored in the existing per-voice state slot,
+avoiding repeated increment arithmetic in the sample loop.
+
+The scan ratios retain the existing family relationships: bowed 5/8, flute
+5/16, reed 7/8, brass 5/4, harp 7/4 and harpsichord 3/2 of the primary phase
+increment. This can create moving partial emphasis and beating without adding
+a second oscillator object. These are designed excitation contours, not
+physical models. Verify pitch-range aliasing, output headroom and the audible
+result on target hardware.
