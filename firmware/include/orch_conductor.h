@@ -69,6 +69,12 @@ typedef struct {
     uint32_t frame;
     uint32_t dropped_events;
     uint32_t next_drum_note_id;
+    /* Phrase state is updated once per sequence step, never in the sample loop. */
+    uint8_t phrase_enabled;
+    uint8_t phrase_length_steps;
+    uint8_t phrase_position;
+    uint8_t phrase_tension;
+    uint8_t phrase_gain[ORCH_FAMILY_COUNT];
 } orch_conductor_t;
 
 void orch_conductor_init(orch_conductor_t *conductor);
@@ -88,6 +94,8 @@ void orch_conductor_set_player_velocity(orch_conductor_t *conductor,uint8_t part
 void orch_conductor_set_tonnetz(orch_conductor_t *conductor,const orch_tonnetz_config_t *config);
 void orch_conductor_set_sequence(orch_conductor_t *conductor,uint8_t enabled,
                                  uint32_t step_frames,uint32_t step_ticks);
+void orch_conductor_set_phrasing(orch_conductor_t *conductor,uint8_t enabled,
+                                 uint8_t phrase_length_steps);
 void orch_conductor_set_arp_steps(orch_conductor_t *conductor,uint8_t steps);
 void orch_conductor_set_arp(orch_conductor_t *conductor,uint8_t enabled,
                             const orch_arp_pattern_config_t *config);
