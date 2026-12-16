@@ -25,7 +25,12 @@ static int queue_insert(orch_conductor_t *c,const orch_event_t *event)
 static void queue_note_pair(orch_conductor_t *c,const orch_event_t *on)
 {
     orch_event_t off;
-    if(!queue_insert(c,on)) return;
+    uint8_t needed=on->duration_frames?2u:1u;
+    if((uint16_t)c->queue_count+needed>ORCH_CONDUCTOR_QUEUE_CAPACITY) {
+        c->dropped_events++;
+        return;
+    }
+    (void)queue_insert(c,on);
     if(!on->duration_frames) return;
     off=*on;
     off.type=ORCH_EVENT_NOTE_OFF;
@@ -37,7 +42,15 @@ static void queue_note_pair(orch_conductor_t *c,const orch_event_t *on)
 static void schedule_generated(orch_conductor_t *c,const orch_event_t *events,
                                uint8_t count,uint8_t include_offs)
 {
-    uint8_t i;
+    uint8_t i,needed=0u;
+    for(i=0u;i<count;i++) {
+        if(include_offs && events[i].type==ORCH_EVENT_NOTE_ON) needed=(uint8_t)(needed+2u);
+        else if(!include_offs) needed++;
+    }
+    if((uint16_t)c->queue_count+needed>ORCH_CONDUCTOR_QUEUE_CAPACITY) {
+        c->dropped_events++;
+        return;
+    }
     for(i=0u;i<count;i++) {
         if(events[i].type==ORCH_EVENT_NOTE_ON) {
             if(include_offs) queue_note_pair(c,&events[i]);
@@ -69,6 +82,22 @@ int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
     if(!orch_preset_apply(&c->engine,part,preset)) return 0;
     c->part_preset[part]=preset;
     return 1;
+}
+void orch_conductor_set_tonnetz(orch_conductor_t *c,const orch_tonnetz_config_t *config)
+{
+    if(!c || !config) return;
+    c->tonnetz_config=*config;
+    orch_tonnetz_init(&c->tonnetz,&c->tonnetz_config);
+}
+void orch_conductor_set_sequence(orch_conductor_t *c,uint8_t enabled,
+                                 uint32_t step_frames,uint32_t step_ticks)
+{
+    if(!c) return;
+    c->sequence_enabled=(uint8_t)(enabled && step_frames && step_ticks);
+    c->sequence_step_frames=step_frames;
+    c->sequence_step_ticks=step_ticks;
+    c->next_sequence_frame=c->frame;
+    c->sequence_tick=0u;
 }
 void orch_conductor_set_arp_steps(orch_conductor_t *c,uint8_t steps)
 {
@@ -177,6 +206,19 @@ void orch_conductor_render(orch_conductor_t *c,int16_t *out,uint16_t frames)
     if(!c || !out) return;
     while(rendered<frames) {
         uint16_t chunk=(uint16_t)(frames-rendered);
+        if(c->sequence_enabled &&
+           frame_delta(c->next_sequence_frame,c->frame)<=0) {
+            (void)orch_conductor_sequence_step(c,c->next_sequence_frame,
+                c->sequence_tick,c->sequence_step_frames,c->sequence_step_ticks);
+            c->next_sequence_frame+=c->sequence_step_frames;
+            c->sequence_tick+=c->sequence_step_ticks;
+            continue;
+        }
+        if(c->sequence_enabled) {
+            int32_t until_sequence=frame_delta(c->next_sequence_frame,c->frame);
+            if(until_sequence>0 && (uint32_t)until_sequence<chunk)
+                chunk=(uint16_t)until_sequence;
+        }
         if(c->queue_count) {
             int32_t until=frame_delta(c->queue[0].target_frame,c->frame);
             if(until<=0) {
