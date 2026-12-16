@@ -48,13 +48,18 @@ int main(void)
     p = orch_preset_get(ORCH_PRESET_TIMPANI);
     assert(p && p->cc2_role == ORCH_CC2_STRIKE_ENERGY);
     assert(p->tone_model == ORCH_TONE_PERCUSSION);
-    assert(p->percussion_body > p->percussion_noise); 
+    assert(p->percussion_body > p->percussion_noise);
+    assert(p->percussion_noise == 0u); 
     p = orch_preset_get(ORCH_PRESET_CONCERT_SNARE);
     assert(p && p->tone_model == ORCH_TONE_PERCUSSION);
     assert(p->percussion_noise > p->percussion_body);
     p = orch_preset_get(ORCH_PRESET_TRIANGLE);
     assert(p && p->tone_model == ORCH_TONE_PERCUSSION);
     assert(p->percussion_brightness == 127u);
+    p = orch_preset_get(ORCH_PRESET_GLOCKENSPIEL);
+    assert(p && p->percussion_noise == 0u);
+    p = orch_preset_get(ORCH_PRESET_CYMBALS);
+    assert(p && p->percussion_noise > 0u);
 
     assert(orch_preset_apply(&engine, 0u, ORCH_PRESET_VIOLIN));
     assert(engine.part_family[0] == ORCH_FAMILY_STRINGS);
@@ -84,7 +89,7 @@ int main(void)
     assert(engine.voices[2].family == ORCH_FAMILY_PERCUSSION);
     assert(engine.voices[2].tone_model == ORCH_TONE_PERCUSSION);
     assert(engine.voices[2].percussion_body == 112u);
-    assert(engine.voices[2].percussion_noise == 18u);
+    assert(engine.voices[2].percussion_noise == 0u);
     assert(engine.voices[2].pitch == 36u);
     assert(orch_midi_note_on(&engine, 7u, 0u, 60u, 100u, 4u,
                              ORCH_PRESET_VIOLIN));
