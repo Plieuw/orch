@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORCH — FM1 Orchestra Interface</title>
+<style>
+:root{color-scheme:dark;--gold:#e8c98e;--muted:#a99573;--line:#695337;--bg:#070b10;--panel:#101821}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#26303a 0,#0a1017 48%,#05080c 100%);color:#ead9b8;font-family:Georgia,serif}
+header{max-width:1320px;margin:auto;padding:28px 28px 18px;display:flex;align-items:end;justify-content:space-between;border-bottom:1px solid #6b5436}
+.brand{font-size:clamp(26px,4vw,42px);letter-spacing:.13em}.brand small{display:block;color:var(--muted);font:10px/2 Arial,sans-serif;letter-spacing:.22em}
+.status{font:10px Arial,sans-serif;letter-spacing:.15em;color:#c5a873}
+main{max-width:1320px;margin:26px auto;padding:0 24px 48px}
+.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:18px}.intro h1{font-size:clamp(19px,2.4vw,27px);font-weight:400;margin:0}.intro p{font:11px/1.6 Arial,sans-serif;color:#a99b83;max-width:440px;margin:0}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0 22px}
+button{background:#111922;border:1px solid #59472f;color:#cbb58e;padding:9px 13px;font:10px Arial,sans-serif;letter-spacing:.1em;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#30271b;border-color:#d0a967;color:#ffe4ad}
+.feature{border:1px solid #8a6c43;border-radius:8px;background:#0a1017;padding:12px;box-shadow:0 18px 60px #0009;margin-bottom:20px}
+.feature img{display:block;width:100%;max-height:520px;object-fit:contain}
+.feature-caption{display:flex;justify-content:space-between;padding:10px 4px 2px;color:#c9b58e;font:10px Arial,sans-serif;letter-spacing:.12em}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tile{border:1px solid #54432e;border-radius:6px;padding:7px;background:#0b1118;cursor:pointer;transition:border-color .15s,transform .15s}
+.tile:hover,.tile.active{border-color:#d0ad70;transform:translateY(-2px)}
+.tile img{width:100%;display:block}.tile span{display:block;padding:8px 4px 4px;color:#d9c49b;font:10px Arial,sans-serif;letter-spacing:.12em}
+footer{max-width:1320px;margin:auto;padding:0 28px 28px;color:#88795f;font:10px Arial,sans-serif}
+@media(max-width:760px){header{padding:20px 16px}.status{display:none}main{padding:0 14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{display:block}.intro p{margin-top:8px}}
+@media(max-width:440px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand">♬ ORCH<small>THE PLAYABLE ORCHESTRA • FM1 INTERFACE STUDY</small></div><div class="status">CONDUCTOR MODEL · SIX SCENES · ONE ORCHESTRA</div></header>
+<main>
+<section class="intro"><h1>One orchestra. Six ways to see it.</h1><p>Select a scene to inspect the visual language. These are 480 × 248 composition studies, intended to be adapted to the FM1's 240 × 124 display.</p></section>
+<nav aria-label="ORCH pages">
+<button data-index="0" aria-pressed="true">01 HOME</button><button data-index="1" aria-pressed="false">02 PART</button><button data-index="2" aria-pressed="false">03 ENVELOPE</button><button data-index="3" aria-pressed="false">04 PERFORMANCE</button><button data-index="4" aria-pressed="false">05 TONNETZ</button><button data-index="5" aria-pressed="false">06 SPACE</button>
+</nav>
+<section class="feature"><img id="hero" src="orch-home.svg" alt="ORCH Home conductor screen"><div class="feature-caption"><span id="caption">01 / CONDUCTOR</span><span>FM1 · 240 × 124 TARGET</span></div></section>
+<section class="grid" aria-label="All six ORCH screens">
+<article class="tile active" data-index="0" tabindex="0" role="button" aria-label="Show home screen"><img src="orch-home.svg" alt=""><span>01 / HOME</span></article><article class="tile " data-index="1" tabindex="0" role="button" aria-label="Show part screen"><img src="orch-part.svg" alt=""><span>02 / PART</span></article><article class="tile " data-index="2" tabindex="0" role="button" aria-label="Show envelope screen"><img src="orch-envelope.svg" alt=""><span>03 / ENVELOPE</span></article><article class="tile " data-index="3" tabindex="0" role="button" aria-label="Show performance screen"><img src="orch-performance.svg" alt=""><span>04 / PERFORMANCE</span></article><article class="tile " data-index="4" tabindex="0" role="button" aria-label="Show tonnetz screen"><img src="orch-tonnetz.svg" alt=""><span>05 / TONNETZ</span></article><article class="tile " data-index="5" tabindex="0" role="button" aria-label="Show space screen"><img src="orch-space.svg" alt=""><span>06 / SPACE</span></article>
+</section>
+</main>
+<footer>ORCH visual system · shared conductor state · no additional audio processing or effects</footer>
+<script>
+(()=>{const names=["CONDUCTOR","PART / STAGE POSITION","PLAYER RESPONSE / ADSR","PHRASE / PERFORMANCE","TONNETZ / SEQUENCE","SHARED CONCERT HALL"];const hero=document.getElementById("hero"),caption=document.getElementById("caption");function select(i){hero.src="orch-"+["home","part","envelope","performance","tonnetz","space"][i]+".svg";hero.alt="ORCH "+names[i]+" screen";caption.textContent=String(i+1).padStart(2,"0")+" / "+names[i];document.querySelectorAll("[data-index]").forEach(el=>el.classList.toggle(el.tagName==="ARTICLE"?"active":"unused",Number(el.dataset.index)===i));document.querySelectorAll("nav button").forEach(el=>el.setAttribute("aria-pressed",String(Number(el.dataset.index)===i)));}document.querySelectorAll("[data-index]").forEach(el=>{el.addEventListener("click",()=>select(Number(el.dataset.index)));el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(Number(el.dataset.index));}});});})();
+</script>
+</body></html>
