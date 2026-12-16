@@ -74,3 +74,24 @@ The firmware-facing adapter is `orch_midi_note_on()`; it accepts a zero-based MI
 ## Reusable DSP note
 
 The dual-wavetable body + texture method is documented separately for reuse in other embedded instruments and audio projects: [`DUAL_WAVETABLE_TEXTURE_SYNTHESIS.md`](DUAL_WAVETABLE_TEXTURE_SYNTHESIS.md). It includes the ORCH reference parameters, a portable processing pattern, profile guidance, CPU/flash trade-offs, limitations and a porting checklist.
+
+
+## Strings: dual lookup bow-contact layer
+
+The string family now uses a second shared 64-sample wavetable in the bowed
+voice path. The original pitch-driven triangle/saw blend remains the string
+body. The second table is an asymmetric stick/slip bow-contact cycle, read at
+the same pitch phase so it reinforces the played note rather than behaving
+like an unrelated noise oscillator.
+
+CC2 (bow energy) has two related effects on this lookup:
+- shifts the contact-table index across its cycle, changing the harmonic
+  balance associated with the bow contact point;
+- raises the contact layer's blend from a quiet edge to a more pronounced
+  bowed articulation.
+
+This adds one indexed read and integer mix to each active bowed-string sample.
+It does not add a second oscillator, filter, allocation, or per-sample PRNG.
+Violin, viola, cello and contrabass share this renderer; their existing ranges,
+ADSR and pan defaults remain distinct. The change is an expressive synthesis
+pass, not yet an acoustically validated model of each instrument.
