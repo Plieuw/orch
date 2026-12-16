@@ -154,3 +154,26 @@ This uses the same family tables and voice renderer, not separate DSP kernels.
 The public setter is orch_engine_set_part_articulation(); sequencer/player
 articulation events can map directly to it. Listening is still needed to tune
 musical differences and validate the target performance.
+
+
+## Sequencer and ARP performance coupling
+
+Tonnetz steps now carry per-step articulation beside velocity and gate. The
+bounded ARP pattern layer preserves that gesture while changing chord-lane
+order, octave path and note gate. Up/down traverses a complete rise-and-return
+before moving to the next octave; rotate shifts its starting lane on each
+cycle. The ornament layer expresses trills as alternating pitches and maps
+legato/tremolo to shared event articulation semantics.
+
+`orch_engine_apply_event()` is the canonical event-to-instrument adapter.
+It uses the part's selected preset and applies event articulation to the
+individual note, preserving other overlapping notes in the same part.
+Velocity also affects the precomputed second-table scan rate and contour
+position; CC2 remains the continuous bow/air/lip/strike control. This gives
+sequencer accents and ARP dynamics a direct timbral consequence without
+adding an oscillator, filter, effect, allocation or sequencer-specific work
+to the audio sample loop.
+
+Host tests cover the event bridge and scan-rate response. Actual timbral
+quality, full-range aliasing and FM1 CPU use still require target listening
+and profiling.
