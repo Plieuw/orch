@@ -101,12 +101,14 @@ int main(void)
         event.velocity = 32u;
         event.part = 0u;
         event.articulation = ORCH_EVENT_ARTIC_MARCATO;
+        event.ornament = ORCH_EVENT_ORNAMENT_TRILL;
         event.note_id = 700u;
         assert(orch_engine_apply_event(&soft, &event));
         event.velocity = 120u;
         event.note_id = 701u;
         assert(orch_engine_apply_event(&strong, &event));
         assert(soft.voices[0].articulation == ORCH_ARTICULATION_MARCATO);
+        assert(soft.voices[0].ornament == ORCH_EVENT_ORNAMENT_TRILL);
         assert(strong.voices[0].articulation == ORCH_ARTICULATION_MARCATO);
         assert(soft.voices[0].scan_phase_inc != strong.voices[0].scan_phase_inc);
         event.type = ORCH_EVENT_NOTE_OFF;
