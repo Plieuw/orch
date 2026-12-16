@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ORCH — The Playable Orchestra</title>
@@ -17,7 +17,7 @@ button[aria-pressed=true],button:hover{background:#30271b;border-color:#d0a967;c
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .tile{border:1px solid #77603f;border-radius:7px;padding:5px;background:linear-gradient(145deg,#111922,#070b10);cursor:pointer;overflow:hidden;box-shadow:0 8px 26px #0008;transition:border-color .15s,transform .15s,box-shadow .15s;position:relative}
 .tile:hover,.tile.active{border-color:#e1bd7d;transform:translateY(-2px);box-shadow:0 12px 30px #000b,0 0 0 1px #b58b51aa}
-.tile img{width:100%;display:block}.tile-meta{display:flex;justify-content:space-between;align-items:center;padding:8px 5px 5px;color:#d9c49b;font:9px Arial,sans-serif;letter-spacing:.12em}.tile-meta small{color:#8f8067;letter-spacing:.08em}
+.tile img{width:100%;display:block;aspect-ratio:1/1;object-fit:contain;background:#05080c}.tile-meta{display:flex;justify-content:space-between;align-items:center;padding:8px 5px 5px;color:#d9c49b;font:9px Arial,sans-serif;letter-spacing:.12em}.tile-meta small{color:#8f8067;letter-spacing:.08em}
 .legend{display:flex;gap:15px;flex-wrap:wrap;border-top:1px solid #58452e;margin-top:18px;padding:12px 3px;color:#aa9878;font:9px Arial,sans-serif;letter-spacing:.08em}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
 footer{max-width:1420px;margin:auto;padding:0 28px 26px;color:#88795f;font:9px Arial,sans-serif;display:flex;justify-content:space-between;gap:16px}
@@ -31,14 +31,14 @@ dialog::backdrop{background:#020407dd;backdrop-filter:blur(5px)}
 <body>
 <header><div class="brand">♬ ORCH<small>THE PLAYABLE ORCHESTRA · M-VAVE FM1</small></div><div class="status">CONDUCTOR MODEL · SIX SCENES · ONE SHARED INSTRUMENT</div></header>
 <main>
-<section class="intro"><h1>The orchestra, seen as one instrument.</h1><p>A six-scene interface study based on the concert-console reference. Select a panel to inspect its full composition, musical purpose and intended encoder language.</p></section>
+<section class="intro"><h1>The orchestra, seen as one instrument.</h1><p>Zes samenhangende orkestpagina’s in de stijl van de aangeleverde referentie. Selecteer een paneel om de compositie, muzikale functie en bediening te bekijken.</p></section>
 <nav aria-label="ORCH pages">
 <button data-index="0" aria-pressed="true">01 HOME</button><button data-index="1" aria-pressed="false">02 PART</button><button data-index="2" aria-pressed="false">03 ENVELOPE</button><button data-index="3" aria-pressed="false">04 PERFORMANCE</button><button data-index="4" aria-pressed="false">05 TONNETZ</button><button data-index="5" aria-pressed="false">06 SPACE</button>
 </nav>
 <section class="grid" aria-label="All six ORCH screens">
 <article class="tile active" data-index="0" tabindex="0" role="button" aria-label="Inspect home screen"><img src="orch-home.svg" alt="ORCH home screen concept"><div class="tile-meta"><span>01 / HOME</span><small>INSPECT SCENE ↗</small></div></article><article class="tile " data-index="1" tabindex="0" role="button" aria-label="Inspect part screen"><img src="orch-part.svg" alt="ORCH part screen concept"><div class="tile-meta"><span>02 / PART</span><small>INSPECT SCENE ↗</small></div></article><article class="tile " data-index="2" tabindex="0" role="button" aria-label="Inspect envelope screen"><img src="orch-envelope.svg" alt="ORCH envelope screen concept"><div class="tile-meta"><span>03 / ENVELOPE</span><small>INSPECT SCENE ↗</small></div></article><article class="tile " data-index="3" tabindex="0" role="button" aria-label="Inspect performance screen"><img src="orch-performance.svg" alt="ORCH performance screen concept"><div class="tile-meta"><span>04 / PERFORMANCE</span><small>INSPECT SCENE ↗</small></div></article><article class="tile " data-index="4" tabindex="0" role="button" aria-label="Inspect tonnetz screen"><img src="orch-tonnetz.svg" alt="ORCH tonnetz screen concept"><div class="tile-meta"><span>05 / TONNETZ</span><small>INSPECT SCENE ↗</small></div></article><article class="tile " data-index="5" tabindex="0" role="button" aria-label="Inspect space screen"><img src="orch-space.svg" alt="ORCH space screen concept"><div class="tile-meta"><span>06 / SPACE</span><small>INSPECT SCENE ↗</small></div></article>
 </section>
-<div class="legend"><span><i class="dot" style="background:var(--red)"></i>BASS</span><span><i class="dot" style="background:var(--amber)"></i>CELLO</span><span><i class="dot" style="background:var(--teal)"></i>VIOLA</span><span><i class="dot" style="background:var(--ivory)"></i>VIOLIN</span><span>GOLD = CURRENT FOCUS</span></div>
+<div class="legend"><span><i class="dot" style="background:var(--red)"></i>STRINGS</span><span><i class="dot" style="background:var(--teal)"></i>WOODWINDS</span><span><i class="dot" style="background:var(--amber)"></i>BRASS</span><span><i class="dot" style="background:var(--ivory)"></i>PERCUSSION / CONTINUO</span><span>GOLD = CURRENT FOCUS</span></div>
 </main>
 <footer><span>ORCH visual system · six navigable scenes · one shared concert hall</span><span>CONCEPT ART / NOT A LIVE DEVICE CONNECTION</span></footer>
 <dialog id="detail">
@@ -48,7 +48,7 @@ dialog::backdrop{background:#020407dd;backdrop-filter:blur(5px)}
 </dialog>
 <script>
 (()=>{const pages=[
-{title:"The conductor",desc:"The orchestra at a glance. Four principal seats remain visible while the conductor coordinates the wider player layer. Voice use and preset identity are secondary to the musical picture.",roles:["SECTION","PLAYER","VOICE POOL","PRESET"],values:["Bass · Cello · Viola · Violin","Selected seat","Active / capacity","Current orchestra"]},
+{title:"The conductor",desc:"The orchestra at a glance. The visible section rows adapt to the selected ensemble: a chamber-string setup can show its four string seats, while a full symphonic setup reveals woodwinds, brass, percussion and continuo. Voice use and preset identity remain secondary to the musical picture.",roles:["SECTION","PLAYER","VOICE POOL","PRESET"],values:["Bass · Cello · Viola · Violin","Selected seat","Active / capacity","Current orchestra"]},
 {title:"The players",desc:"A stage view of the selected section, followed by its playable register. Divisi is shown as routing across existing players; it does not promise extra synthesis voices. Channel 10 percussion remains on the existing GLO/MIDI surface.",roles:["PLAYER","REGISTER","DIVISI","ENABLE"],values:["Section member","Playable range","Register-aware route","Player state"]},
 {title:"Instrument response",desc:"One clear envelope contour with attack, decay, sustain and release. The real profile decides whether the instrument behaves as a sustained voice or a one-shot percussion sound.",roles:["ATTACK","DECAY","SUSTAIN","RELEASE"],values:["Time","Time","Level","Time"]},
 {title:"The conductor's reading",desc:"Phrase shape, tension and phrase-to-phrase memory are presented as interpretation cues. CC11 expression and CC2 excitation remain separate controls, with excitation meaning adapted to the instrument family.",roles:["EXPRESSION · CC11","EXCITATION · CC2","PHRASE ROLE","TRANSITION"],values:["Section / player level","Bow · breath · pressure","Opening · Response · Close","Rest · Carry · Turn · Answer"]},
