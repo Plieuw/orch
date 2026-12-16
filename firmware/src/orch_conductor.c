@@ -319,7 +319,15 @@ void orch_conductor_control_change(orch_conductor_t *c,uint8_t part,
 }
 void orch_conductor_all_notes_off(orch_conductor_t *c,uint8_t part)
 {
-    if(c) orch_engine_all_notes_off(&c->engine,part);
+    uint8_t i;
+    if(!c) return;
+    orch_engine_all_notes_off(&c->engine,part);
+    for(i=0u;i<ORCH_MAX_PARTS;i++)
+        if(part>=ORCH_MAX_PARTS || i==part) c->players[i].active_notes=0u;
+    for(i=0u;i<ORCH_CONDUCTOR_ROUTE_CAPACITY;i++)
+        if(c->note_routes[i].active &&
+           (part>=ORCH_MAX_PARTS || c->note_routes[i].part==part))
+            c->note_routes[i].active=0u;
 }
 static void apply_event(orch_conductor_t *c,const orch_event_t *event)
 {
