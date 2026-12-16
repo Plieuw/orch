@@ -331,3 +331,38 @@ Host tests exercise opening, continuation, climax and close transitions,
 including a written Tonnetz harmonic change and strong accent. The response
 cue is available for later score-aware refinement. No extra events, notes,
 voices, FX, heap allocation or sample-loop work are added.
+
+
+## 14. Phrase-to-phrase continuity memory
+
+The conductor now carries a small amount of performance context across phrase
+boundaries. It remembers the previous phrase's peak tension as a scalar
+(`phrase_memory_tension`), not as a copy of its notes or chord path. At the
+next phrase opening it classifies the transition:
+
+- **Rest:** no meaningful tension was carried.
+- **Release:** the previous phrase had some tension but did not reach the
+  carried-tension threshold.
+- **Carry:** a high-tension phrase continues without a new harmonic turn.
+- **Turn:** the new phrase begins with a harmonic change but little prior
+  tension.
+- **Answer:** a high-tension phrase is followed by a new harmonic turn.
+
+The new phrase still begins as Opening. The transition cue is a separate
+performance dimension, so it does not overwrite the phrase-role classifier.
+A small fraction of the previous peak seeds the new phrase's tension, then
+the current phrase's own harmonic changes and written accents take over.
+
+The ensemble uses that cue conservatively: strings can sustain a little more
+energy when tension carries forward; woodwinds make a clearer early response
+after an Answer; brass can join a carried or answered climax instead of
+automatically withdrawing at every phrase boundary. A release or rest lets
+the next phrase breathe. Harp/harpsichord retain their even support and
+percussion keeps its authored pattern unchanged.
+
+This is strictly performance memory. It never repeats, inserts, deletes or
+transposes notes; it does not modify the Tonnetz path, ARP order, drum pattern,
+gates or event timing. State is updated once per sequence step with fixed
+integer operations. Host tests cover a high-tension phrase followed by a
+harmonic turn at the next phrase opening. FM1 hardware listening and CPU
+measurement remain outstanding.
