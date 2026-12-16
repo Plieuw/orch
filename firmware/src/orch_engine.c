@@ -232,31 +232,47 @@ static int16_t voice_sample(orch_voice_t *v)
     int32_t y;
     v->noise = noise_next(v->noise);
     n = (int16_t)(v->noise >> 16);
-    switch ((orch_family_t)v->family) {
-    case ORCH_FAMILY_STRINGS:
-        /* Bowed-string proxy: bright saw/triangle blend plus restrained bow noise. */
-        y = (tri * 3 + sw * 2) / 5 + (n >> 4);
+    switch ((orch_tone_model_t)v->tone_model) {
+    case ORCH_TONE_BOWED:
+        y = (tri * 3 + sw * 2) / 5 + (n >> 5);
+        y += (n * (int32_t)v->breath) >> 10;
         break;
-    case ORCH_FAMILY_WOODWINDS:
-        /* Rounded reed/air proxy; CC2 controls the air component below. */
-        y = (tri * 3 + sw) / 4 + (n >> 5);
+    case ORCH_TONE_FLUTE:
+        y = (tri * 4 + sw) / 5 + (n >> 7);
         break;
-    case ORCH_FAMILY_BRASS:
-        /* Strong odd-harmonic edge; brightness is driven by breath pressure. */
+    case ORCH_TONE_REED:
+        y = (tri * 2 + sw * 3) / 5 + (n >> 5);
+        break;
+    case ORCH_TONE_BRASS:
         y = (pulse * 2 + sw * 3) / 5;
         break;
-    case ORCH_FAMILY_CONTINUO:
-        /* Plucked continuo proxy: bright onset with a rounded pitched body. */
-        y = (tri * 2 + sw) / 3 + (n >> 5);
+    case ORCH_TONE_HARP:
+        y = (tri * 2 + sw) / 3 + ((n * (int32_t)v->breath) >> 11);
         break;
-    case ORCH_FAMILY_PERCUSSION:
-    default:
-        /* A short, noisy transient with a pitched body. */
+    case ORCH_TONE_HARPSICHORD:
+        y = (pulse + sw * 2 + tri) / 4 + (n >> 7);
+        break;
+    case ORCH_TONE_MEMBRANE:
         y = (tri + n * 2) / 3;
+        break;
+    case ORCH_TONE_METAL:
+        y = (pulse + n * 3 + tri) / 5;
+        y += (n * (int32_t)v->breath) >> 11;
+        break;
+    case ORCH_TONE_MALLET:
+        y = (tri * 3 + sw) / 4 + (n >> 6);
+        break;
+    case ORCH_TONE_WOODBLOCK:
+        y = (pulse * 2 + tri) / 3 + (n >> 6);
+        break;
+    default:
+        y = (tri + n) / 2;
         break;
     }
     v->phase += v->phase_inc;
-    if (v->family == ORCH_FAMILY_WOODWINDS || v->family == ORCH_FAMILY_BRASS) {
+    if (v->tone_model == ORCH_TONE_FLUTE ||
+        v->tone_model == ORCH_TONE_REED ||
+        v->tone_model == ORCH_TONE_BRASS) {
         int32_t air = (int32_t)v->breath * 256;
         y = (y * (32767 - air / 2)) / 32767 + ((n * air) >> 16);
     }
@@ -291,6 +307,7 @@ void orch_engine_init(orch_engine_t *e)
     for (i = 0u; i < ORCH_MAX_PARTS; ++i) {
         e->part_adsr[i] = e->adsr[ORCH_FAMILY_STRINGS];
         e->part_family[i] = ORCH_FAMILY_STRINGS;
+        e->part_tone_model[i] = ORCH_TONE_BOWED;
         e->part_expression[i] = 127u;
         e->part_breath[i] = 96u;
         e->part_pan[i] = (uint8_t)(16u + (i * 95u) / (ORCH_MAX_PARTS - 1u));
@@ -317,14 +334,15 @@ void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
             e->voices[i].pan = e->part_pan[part];
 }
 
-int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
-                        uint8_t velocity, uint8_t part, orch_family_t family)
+int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
+                             uint8_t velocity, uint8_t part, orch_family_t family,
+                             orch_tone_model_t tone)
 {
     uint8_t i, slot = ORCH_MAX_VOICES;
     uint32_t oldest = 0xffffffffu;
     orch_voice_t *v;
     if (!e || !note_id || pitch > 127u || part >= ORCH_MAX_PARTS ||
-        family >= ORCH_FAMILY_COUNT || !velocity) return 0;
+        family >= ORCH_FAMILY_COUNT || tone >= ORCH_TONE_COUNT || !velocity) return 0;
     for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
         if (!e->voices[i].active) { slot = i; break; }
         if (e->voices[i].stage == ORCH_ENV_RELEASE &&
@@ -358,6 +376,7 @@ int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
         e->part_adsr[part] = e->adsr[family];
     }
     v->family = (uint8_t)family;
+    v->tone_model = (uint8_t)tone;
     v->phase_inc = s_note_inc[pitch];
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
     v->age = ++e->age_counter;
@@ -371,6 +390,21 @@ int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->stage = ORCH_ENV_ATTACK;
     v->active = 1u;
     return 1;
+}
+
+int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
+                        uint8_t velocity, uint8_t part, orch_family_t family)
+{
+    orch_tone_model_t tone;
+    switch (family) {
+    case ORCH_FAMILY_STRINGS: tone = ORCH_TONE_BOWED; break;
+    case ORCH_FAMILY_WOODWINDS: tone = ORCH_TONE_REED; break;
+    case ORCH_FAMILY_BRASS: tone = ORCH_TONE_BRASS; break;
+    case ORCH_FAMILY_CONTINUO: tone = ORCH_TONE_HARP; break;
+    case ORCH_FAMILY_PERCUSSION: tone = ORCH_TONE_MEMBRANE; break;
+    default: return 0;
+    }
+    return orch_engine_note_on_tone(e, note_id, pitch, velocity, part, family, tone);
 }
 
 void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
