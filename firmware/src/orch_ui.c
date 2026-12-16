@@ -4,15 +4,15 @@
 #include <string.h>
 
 static const orch_ui_page_info_t s_page_info[ORCH_UI_PAGE_COUNT] = {
-    {"ORCH HOME", {"PLAYER", "PRESET", "MUTE", "STATUS"}, "CONDUCTOR / ORCHESTRA"},
-    {"PART", {"PLAYER", "REGISTER", "DIVISI", "ENABLE"}, "SECTION / PLAYERS"},
+    {"ORCH HOME", {"PLAYER", "PRESET", "MUTE", "PAGE"}, "CONDUCTOR / ORCHESTRA"},
+    {"PART", {"PLAYER", "PRESET", "DIVISI", "ENABLE"}, "SECTION / PLAYERS"},
     {"ENVELOPE", {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}, "INSTRUMENT RESPONSE"},
     {"PERFORMANCE", {"EXPRESSION", "EXCITATION", "PHRASE", "MEMORY"}, "CONDUCTOR INTERPRETATION"},
     {"TONNETZ", {"ROOT", "TRANSFORM", "STEP", "GATE"}, "HARMONIC SCORE / SEQUENCE"},
     {"SPACE", {"ROOM N/A", "DECAY N/A", "DAMP N/A", "WET N/A"}, "ONE SHARED CONCERT HALL"}
 };
 static const orch_ui_page_info_t s_arp_info = {
-    "TONNETZ / ARP", {"PATTERN", "DIRECTION", "RATE", "GATE"},
+    "TONNETZ / ARP", {"PATTERN", "OCTAVE", "RATE", "GATE"},
     "ARP TRAVERSAL / SUBDIVISION"
 };
 
@@ -38,6 +38,14 @@ static const char *transition_name(uint8_t transition)
         "REST", "RELEASE", "CARRY", "TURN", "ANSWER"
     };
     return transition < sizeof(names)/sizeof(names[0]) ? names[transition] : "----";
+}
+
+static const char *articulation_name(uint8_t articulation)
+{
+    static const char *const names[ORCH_ARTICULATION_COUNT] = {
+        "NORMAL","LEGATO","DETACHE","MARCATO","TREMOLO","PIZZ"
+    };
+    return articulation<ORCH_ARTICULATION_COUNT?names[articulation]:"----";
 }
 
 static const char *pitch_name(uint8_t pitch)
@@ -138,6 +146,9 @@ void orch_ui_read(const orch_ui_state_t *ui,const orch_conductor_t *conductor,
     snapshot->arp_octave_span=conductor->arp_config.octave_span;
     snapshot->arp_step_ticks=conductor->arp_config.step_ticks;
     snapshot->selected_excitation=conductor->engine.part_breath[snapshot->state.selected_player];
+    snapshot->selected_articulation=conductor->engine.part_articulation[snapshot->state.selected_player];
+    snapshot->selected_midi_channel=orch_conductor_get_part_midi_channel(conductor,snapshot->state.selected_player);
+    snapshot->selected_pan=conductor->engine.part_pan[snapshot->state.selected_player];
 }
 
 static void draw_header(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
@@ -169,22 +180,34 @@ static void draw_encoders(const orch_ui_snapshot_t *s,const orch_ui_display_t *d
 
 static void draw_home(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
 {
-    uint8_t i, shown=0u;
+    uint8_t row;
     char b[32];
-    /* Engraved proscenium and conductor silhouette. */
-    line(d,8,83,8,30,ORCH_UI_COLOR_MUTED); line(d,8,30,232,30,ORCH_UI_COLOR_MUTED);
-    line(d,232,30,232,83,ORCH_UI_COLOR_MUTED);
-    line(d,20,80,120,40,ORCH_UI_COLOR_PANEL); line(d,120,40,220,80,ORCH_UI_COLOR_PANEL);
-    rect(d,116,43,8,8,ORCH_UI_COLOR_GOLD); line(d,120,51,120,70,ORCH_UI_COLOR_GOLD);
-    for(i=0;i<ORCH_MAX_PARTS && shown<4u;i++) {
-        const orch_player_snapshot_t *p=&s->conductor.players[i];
-        if(!p->enabled) continue;
-        snprintf(b,sizeof(b),"%u %s  %uV",i+1u,family_name(p->family),p->active_voices);
-        text_at(d,8,(int16_t)(84u+shown*5u),b,p->active_notes?ORCH_UI_COLOR_IVORY:ORCH_UI_COLOR_MUTED);
-        shown++;
+    static const uint16_t colors[ORCH_FAMILY_COUNT] = {
+        ORCH_UI_COLOR_RED,ORCH_UI_COLOR_TEAL,ORCH_UI_COLOR_AMBER,
+        ORCH_UI_COLOR_GOLD,ORCH_UI_COLOR_IVORY
+    };
+    /* Small proscenium above a readable four-player roster. */
+    line(d,8,29,232,29,ORCH_UI_COLOR_MUTED);
+    line(d,8,29,8,80,ORCH_UI_COLOR_PANEL);
+    line(d,232,29,232,80,ORCH_UI_COLOR_PANEL);
+    for(row=0;row<4u;row++) {
+        uint8_t index=(uint8_t)((s->state.selected_player+row)%ORCH_MAX_PARTS);
+        const orch_player_snapshot_t *p=&s->conductor.players[index];
+        int16_t y=(int16_t)(34u+row*12u);
+        uint8_t voices=p->active_voices;
+        rect(d,12,y+1,4,6,p->family<ORCH_FAMILY_COUNT?colors[p->family]:ORCH_UI_COLOR_MUTED);
+        snprintf(b,sizeof(b),"%c%u %-4s",index==s->state.selected_player?'>':' ',
+                 index+1u,family_name(p->family));
+        text_at(d,21,y,b,p->enabled?ORCH_UI_COLOR_IVORY:ORCH_UI_COLOR_MUTED);
+        rect(d,100,y+2,58,4,ORCH_UI_COLOR_PANEL);
+        if(voices) rect(d,100,y+2,(uint16_t)voices*58u/ORCH_MAX_VOICES,4,colors[p->family]);
+        snprintf(b,sizeof(b),"%uV %s",voices,p->enabled?"ON":"OFF");
+        text_at(d,166,y,b,p->enabled?ORCH_UI_COLOR_GOLD:ORCH_UI_COLOR_MUTED);
     }
     snprintf(b,sizeof(b),"VOICES %u/%u",s->conductor.active_voices,ORCH_MAX_VOICES);
-    text_at(d,151,87,b,ORCH_UI_COLOR_GOLD);
+    text_at(d,8,84,b,ORCH_UI_COLOR_GOLD);
+    snprintf(b,sizeof(b),"STEALS %lu",(unsigned long)s->conductor.voice_steals);
+    text_at(d,128,84,b,ORCH_UI_COLOR_MUTED);
 }
 
 static void draw_part(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
@@ -192,20 +215,23 @@ static void draw_part(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
     const orch_player_snapshot_t *p=&s->conductor.players[s->state.selected_player];
     const orch_instrument_preset_t *preset=orch_preset_get((orch_preset_id_t)p->preset);
     char b[32];
-    uint8_t lo=preset?preset->range_low:0u, hi=preset?preset->range_high:127u;
-    text_at(d,8,23,"SELECTED PLAYER",ORCH_UI_COLOR_MUTED);
-    snprintf(b,sizeof(b),"P%u  %s",s->state.selected_player+1u,preset?preset->name:family_name(p->family));
+    uint8_t lo=preset?preset->range_low:0u,hi=preset?preset->range_high:127u;
+    uint8_t xlo=(uint8_t)(8u+(uint16_t)lo*224u/128u);
+    uint8_t xhi=(uint8_t)(8u+(uint16_t)(hi+1u)*224u/128u);
+    text_at(d,8,23,"PLAYER / INSTRUMENT",ORCH_UI_COLOR_MUTED);
+    snprintf(b,sizeof(b),"P%u  %s",s->state.selected_player+1u,
+             preset?preset->name:family_name(p->family));
     text_at(d,8,35,b,ORCH_UI_COLOR_IVORY);
-    text_at(d,8,50,"REGISTER",ORCH_UI_COLOR_GOLD);
-    rect(d,8,62,224,8,ORCH_UI_COLOR_PANEL);
-    rect(d,(int16_t)(8u+(uint16_t)lo*224u/128u),62,
-         (uint16_t)(((uint16_t)(hi-lo+1u)*224u)/128u),8,ORCH_UI_COLOR_GOLD);
-    snprintf(b,sizeof(b),"MIDI %u  NOTES %u",s->state.selected_player+1u,p->active_notes);
-    text_at(d,8,79,b,ORCH_UI_COLOR_IVORY);
-    snprintf(b,sizeof(b),"DIVISI %s  %s",p->divisi_enabled?"ON":"OFF",p->enabled?"ACTIVE":"MUTED");
-    text_at(d,8,91,b,ORCH_UI_COLOR_MUTED);
+    text_at(d,8,49,"REGISTER",ORCH_UI_COLOR_GOLD);
+    rect(d,8,58,224,9,ORCH_UI_COLOR_PANEL);
+    rect(d,xlo,58,(uint16_t)(xhi-xlo),9,ORCH_UI_COLOR_GOLD);
+    line(d,8,71,232,71,ORCH_UI_COLOR_MUTED);
+    snprintf(b,sizeof(b),"MIDI CH %u  NOTES %u",s->selected_midi_channel+1u,p->active_notes);
+    text_at(d,8,81,b,ORCH_UI_COLOR_IVORY);
+    snprintf(b,sizeof(b),"%s  DIVISI %s",p->enabled?"ENABLED":"MUTED",
+             p->divisi_enabled?"ON":"OFF");
+    text_at(d,8,94,b,ORCH_UI_COLOR_MUTED);
 }
-
 static void draw_envelope(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
 {
     const orch_adsr_t *a=&s->selected_adsr;
@@ -271,8 +297,8 @@ static void draw_performance(const orch_ui_snapshot_t *s,const orch_ui_display_t
     snprintf(b,sizeof(b),"%u",velocity); text_at(d,205,60,b,ORCH_UI_COLOR_GOLD);
     snprintf(b,sizeof(b),"PHRASE %s",phrase_name(s->conductor.phrase_role));
     text_at(d,8,75,b,ORCH_UI_COLOR_IVORY);
-    snprintf(b,sizeof(b),"MEMORY %u %s",s->conductor.phrase_memory_tension,
-             transition_name(s->conductor.phrase_transition));
+    snprintf(b,sizeof(b),"MEM %u %s  %s",s->conductor.phrase_memory_tension,
+             transition_name(s->conductor.phrase_transition),\n             articulation_name(s->selected_articulation));
     text_at(d,8,90,b,ORCH_UI_COLOR_MUTED);
 }
 
