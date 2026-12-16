@@ -59,6 +59,8 @@ int main(void)
     assert(snapshot.conductor.players[0].enabled==conductor.players[0].enabled);
     assert(snapshot.selected_adsr.attack_ms==conductor.engine.part_adsr[0].attack_ms);
     assert(snapshot.tonnetz_root==conductor.tonnetz_config.root_pc);
+    assert(snapshot.selected_midi_channel==orch_conductor_get_part_midi_channel(&conductor,0u));
+    assert(snapshot.selected_articulation==conductor.engine.part_articulation[0]);
     orch_ui_render(&snapshot,&display);
     assert(draw_calls>10u);
     orch_ui_set_page(&ui,ORCH_UI_ENVELOPE);
@@ -80,6 +82,9 @@ int main(void)
       assert(conductor.arp_config.mode!=(uint8_t)old_mode || ORCH_ARP_PATTERN_MODE_COUNT==1u); }
     orch_ui_set_page(&ui,ORCH_UI_SPACE);
     assert(!orch_ui_adjust_encoder(&ui,&conductor,0u,1));
+    orch_ui_set_page(&ui,ORCH_UI_HOME);
+    assert(orch_ui_adjust_encoder(&ui,&conductor,3u,1));
+    assert(ui.page==ORCH_UI_PART);
 
     orch_ui_set_page(&ui,ORCH_UI_HOME);
     orch_ui_read(&ui,&conductor,&snapshot);
