@@ -180,7 +180,8 @@ static void env_tick(orch_engine_t *e, orch_voice_t *v)
         target = (uint32_t)a->sustain * 32767u / 127u;
         if (v->env_level <= target + v->env_step) {
             v->env_level = target;
-            if (v->family == ORCH_FAMILY_PERCUSSION && target == 0u) {
+            if ((v->family == ORCH_FAMILY_PERCUSSION ||
+                 v->family == ORCH_FAMILY_CONTINUO) && target == 0u) {
                 v->stage = ORCH_ENV_OFF;
                 v->active = 0u;
             } else {
@@ -244,6 +245,10 @@ static int16_t voice_sample(orch_voice_t *v)
         /* Strong odd-harmonic edge; brightness is driven by breath pressure. */
         y = (pulse * 2 + sw * 3) / 5;
         break;
+    case ORCH_FAMILY_CONTINUO:
+        /* Plucked continuo proxy: bright onset with a rounded pitched body. */
+        y = (tri * 2 + sw) / 3 + (n >> 5);
+        break;
     case ORCH_FAMILY_PERCUSSION:
     default:
         /* A short, noisy transient with a pitched body. */
@@ -275,6 +280,10 @@ void orch_engine_init(orch_engine_t *e)
     e->adsr[ORCH_FAMILY_BRASS].decay_ms = 120u;
     e->adsr[ORCH_FAMILY_BRASS].sustain = 118u;
     e->adsr[ORCH_FAMILY_BRASS].release_ms = 190u;
+    e->adsr[ORCH_FAMILY_CONTINUO].attack_ms = 2u;
+    e->adsr[ORCH_FAMILY_CONTINUO].decay_ms = 360u;
+    e->adsr[ORCH_FAMILY_CONTINUO].sustain = 0u;
+    e->adsr[ORCH_FAMILY_CONTINUO].release_ms = 600u;
     e->adsr[ORCH_FAMILY_PERCUSSION].attack_ms = 1u;
     e->adsr[ORCH_FAMILY_PERCUSSION].decay_ms = 220u;
     e->adsr[ORCH_FAMILY_PERCUSSION].sustain = 0u;
