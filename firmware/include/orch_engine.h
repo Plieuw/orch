@@ -33,6 +33,7 @@ typedef enum {
     ORCH_TONE_METAL,
     ORCH_TONE_MALLET,
     ORCH_TONE_WOODBLOCK,
+    ORCH_TONE_PERCUSSION,
     ORCH_TONE_COUNT
 } orch_tone_model_t;
 
@@ -64,6 +65,10 @@ typedef struct {
     uint8_t part;
     uint8_t family;
     uint8_t tone_model;
+    uint8_t percussion_body;
+    uint8_t percussion_noise;
+    uint8_t percussion_brightness;
+    int32_t noise_color_state;
     uint8_t pan;
     uint8_t expression;
     uint8_t breath;
@@ -94,6 +99,9 @@ int orch_engine_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
 int orch_engine_note_on_tone(orch_engine_t *engine, uint32_t note_id,
                              uint8_t pitch, uint8_t velocity, uint8_t part,
                              orch_family_t family, orch_tone_model_t tone);
+int orch_engine_note_on_percussion(orch_engine_t *engine, uint32_t note_id,
+                                   uint8_t pitch, uint8_t velocity, uint8_t part,
+                                   uint8_t body, uint8_t noise, uint8_t brightness);
 void orch_engine_note_off(orch_engine_t *engine, uint32_t note_id);
 void orch_engine_control_change(orch_engine_t *engine, uint8_t part,
                                 uint8_t controller, uint8_t value);
