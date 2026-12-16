@@ -34,6 +34,16 @@ typedef enum {
 } orch_tone_model_t;
 
 typedef enum {
+    ORCH_ARTICULATION_NORMAL = 0,
+    ORCH_ARTICULATION_LEGATO,
+    ORCH_ARTICULATION_DETACHE,
+    ORCH_ARTICULATION_MARCATO,
+    ORCH_ARTICULATION_TREMOLO,
+    ORCH_ARTICULATION_PIZZICATO,
+    ORCH_ARTICULATION_COUNT
+} orch_articulation_t;
+
+typedef enum {
     ORCH_ENV_OFF = 0,
     ORCH_ENV_ATTACK,
     ORCH_ENV_DECAY,
@@ -66,6 +76,7 @@ typedef struct {
     uint8_t percussion_noise;
     uint8_t percussion_brightness;
     uint32_t scan_phase_inc;
+    uint8_t articulation;
     uint8_t pan;
     uint8_t expression;
     uint8_t breath;
@@ -81,6 +92,7 @@ typedef struct {
     uint8_t part_tone_model[ORCH_MAX_PARTS];
     uint8_t part_expression[ORCH_MAX_PARTS];
     uint8_t part_breath[ORCH_MAX_PARTS];
+    uint8_t part_articulation[ORCH_MAX_PARTS];
     uint8_t part_pan[ORCH_MAX_PARTS];
     uint32_t age_counter;
     uint32_t voice_steals;
@@ -91,6 +103,8 @@ void orch_engine_init(orch_engine_t *engine);
 void orch_engine_set_adsr(orch_engine_t *engine, orch_family_t family,
                           const orch_adsr_t *adsr);
 void orch_engine_set_part_pan(orch_engine_t *engine, uint8_t part, uint8_t pan);
+void orch_engine_set_part_articulation(orch_engine_t *engine, uint8_t part,
+                                       orch_articulation_t articulation);
 int orch_engine_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
                         uint8_t velocity, uint8_t part, orch_family_t family);
 int orch_engine_note_on_tone(orch_engine_t *engine, uint32_t note_id,
