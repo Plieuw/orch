@@ -38,7 +38,9 @@ typedef struct {
 } orch_ui_snapshot_t;
 
 /* UI navigation/model only: no display, audio callback or heap dependency. */
-const orch_ui_page_info_t *orch_ui_get_page_info(orch_ui_page_t page,\n                                                  orch_ui_tonnetz_focus_t focus);\nvoid orch_ui_init(orch_ui_state_t *ui);
+const orch_ui_page_info_t *orch_ui_get_page_info(orch_ui_page_t page,
+                                                  orch_ui_tonnetz_focus_t focus);
+void orch_ui_init(orch_ui_state_t *ui);
 void orch_ui_set_page(orch_ui_state_t *ui, orch_ui_page_t page);
 void orch_ui_step_page(orch_ui_state_t *ui, int8_t direction);
 void orch_ui_select_player(orch_ui_state_t *ui, int8_t direction);
