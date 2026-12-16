@@ -3,6 +3,7 @@
 #define ORCH_ENGINE_H
 
 #include <stdint.h>
+#include "orch_event.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -114,6 +115,8 @@ int orch_engine_note_on_percussion(orch_engine_t *engine, uint32_t note_id,
                                    uint8_t pitch, uint8_t velocity, uint8_t part,
                                    uint8_t body, uint8_t noise, uint8_t brightness);
 void orch_engine_note_off(orch_engine_t *engine, uint32_t note_id);
+/* Apply a scheduled MIDI/sequence/ARP event using the part preset. */
+int orch_engine_apply_event(orch_engine_t *engine, const orch_event_t *event);
 void orch_engine_control_change(orch_engine_t *engine, uint8_t part,
                                 uint8_t controller, uint8_t value);
 void orch_engine_all_notes_off(orch_engine_t *engine, uint8_t part);
