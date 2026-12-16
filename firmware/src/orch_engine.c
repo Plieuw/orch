@@ -219,16 +219,27 @@ static int16_t saw(uint32_t phase)
 /* Bowed-string contact table: asymmetric stick/slip cycle with a rounded
    return stroke. It is phase-locked to the string, not an independent noise
    source. CC2 shifts the read position (bow contact) and blend (bow pressure). */
-static const int16_t s_excitation_scan[64] = {
-    -24500,-19000,-12500,-6500,-1000, 4200, 8800,12600,
-     15700,18100,19800,21000,21800,22200,22100,21600,
-     20700,19500,18000,16300,14400,12400,10400, 8400,
-      6500, 4700, 3000, 1500,    0,-1400,-2700,-3900,
-     -5000,-6000,-6900,-7700,-8400,-9000,-9500,-9900,
-    -10200,-10400,-10500,-10500,-10400,-10200, -9900, -9500,
-     -9000,-8400,-7700,-6900,-6000,-5000,-3900,-2700,
-     -1500,  100, 1800, 3700, 5900, 8500,11800,16000
-};
+/* Family-specific second-scan contours. Each is shared by all voices. */
+static const int16_t s_scan_strings[64] = {
+-24500,-19000,-12500,-6500,-1000,4200,8800,12600,15700,18100,19800,21000,21800,22200,22100,21600,
+20700,19500,18000,16300,14400,12400,10400,8400,6500,4700,3000,1500,0,-1400,-2700,-3900,
+-5000,-6000,-6900,-7700,-8400,-9000,-9500,-9900,-10200,-10400,-10500,-10500,-10400,-10200,-9900,-9500,
+-9000,-8400,-7700,-6900,-6000,-5000,-3900,-2700,-1500,100,1800,3700,5900,8500,11800,16000};
+static const int16_t s_scan_woodwind[64] = {
+-18000,-15500,-12500,-9000,-5200,-1800,1200,3800,5900,7600,9000,10100,11000,11800,12500,13200,
+14000,15000,16300,18000,20200,22500,24500,26000,26800,27000,26500,25000,22500,19000,14500,9000,
+3500,-1500,-5500,-8500,-10800,-12500,-13700,-14500,-15100,-15700,-16400,-17200,-18100,-19000,-19800,-20300,
+-20500,-20200,-19500,-18400,-16800,-14800,-12400,-9800,-7000,-4200,-1500,900,3000,4800,6200,7600};
+static const int16_t s_scan_brass[64] = {
+-26000,-25000,-23000,-20000,-16000,-11000,-5000,1000,7000,13000,18000,22000,25000,27000,28000,28200,
+28000,27000,25000,22000,18000,13000,7000,1000,-5000,-11000,-16000,-20000,-23000,-25000,-26000,-26200,
+-26000,-25000,-23000,-20000,-16000,-11000,-5000,1000,7000,13000,18000,22000,25000,27000,28000,28200,
+28000,27000,25000,22000,18000,13000,7000,1000,-5000,-11000,-16000,-20000,-23000,-25000,-26000,-26200};
+static const int16_t s_scan_pluck[64] = {
+30000,26000,21000,15500,10000,5000,1000,-2500,-5500,-8000,-10000,-11500,-12500,-13200,-13700,-14000,
+-14200,-14300,-14300,-14200,-14000,-13700,-13300,-12800,-12200,-11500,-10800,-10000,-9200,-8400,-7600,-6800,
+-6000,-5300,-4600,-4000,-3450,-2950,-2500,-2100,-1750,-1450,-1200,-950,-750,-550,-400,-250,
+-100,0,100,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400};
 
 static const int16_t s_percussion_body[32] = {
      0,  15124,  24576,  27245,  24576,  19660,  13107,  6553,
@@ -265,43 +276,30 @@ static int16_t percussion_sample(orch_voice_t *v)
     return sat16(y);
 }
 
-/* One compact excitation contour is scanned differently by each family.
-   Odd index multipliers permute the same 64 values; the independent phase
-   accumulator supplies a second, pitch-related scan rate. */
+/* Select a family contour; phase increments are prepared at note-on. */
 static int16_t excitation_scan(orch_voice_t *v)
 {
+    const int16_t *table;
     uint32_t scan = v->noise_phase >> 26;
     uint32_t cc = v->breath;
-    uint32_t index, increment;
+    uint32_t index;
     switch ((orch_tone_model_t)v->tone_model) {
     case ORCH_TONE_BOWED:
-        index = (scan + (cc >> 1)) & 63u;
-        increment = (v->phase_inc >> 1) + (v->phase_inc >> 3);
-        break;
+        table = s_scan_strings; index = (scan + (cc >> 1)) & 63u; break;
     case ORCH_TONE_FLUTE:
-        index = (scan * 3u + 11u + (cc >> 2)) & 63u;
-        increment = (v->phase_inc >> 2) + (v->phase_inc >> 4);
-        break;
+        table = s_scan_woodwind; index = (scan * 3u + 11u + (cc >> 2)) & 63u; break;
     case ORCH_TONE_REED:
-        index = (scan * 5u + 7u + (cc >> 2)) & 63u;
-        increment = v->phase_inc - (v->phase_inc >> 3);
-        break;
+        table = s_scan_woodwind; index = (scan * 5u + 7u + (cc >> 2)) & 63u; break;
     case ORCH_TONE_BRASS:
-        index = (scan * 7u + 19u + (cc >> 3)) & 63u;
-        increment = v->phase_inc + (v->phase_inc >> 2);
-        break;
+        table = s_scan_brass; index = (scan * 7u + 19u + (cc >> 3)) & 63u; break;
     case ORCH_TONE_HARP:
-        index = (scan * 9u + 3u + (cc >> 2)) & 63u;
-        increment = (v->phase_inc << 1) - (v->phase_inc >> 2);
-        break;
+        table = s_scan_pluck; index = (scan * 9u + 3u + (cc >> 2)) & 63u; break;
     case ORCH_TONE_HARPSICHORD:
     default:
-        index = (scan * 11u + 23u + (cc >> 3)) & 63u;
-        increment = v->phase_inc + (v->phase_inc >> 1);
-        break;
+        table = s_scan_pluck; index = (scan * 11u + 23u + (cc >> 3)) & 63u; break;
     }
-    v->noise_phase += increment;
-    return s_excitation_scan[index];
+    v->noise_phase += v->scan_phase_inc;
+    return table[index];
 }
 
 static int16_t voice_sample(orch_voice_t *v)
@@ -445,6 +443,15 @@ int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->phase_inc = s_note_inc[pitch];
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
     v->noise_phase = 0x7f4a7c15u ^ (note_id * 0x9e3779b9u) ^ ((uint32_t)pitch << 20);
+    switch (tone) {
+    case ORCH_TONE_BOWED: v->scan_phase_inc = (v->phase_inc >> 1) + (v->phase_inc >> 3); break;
+    case ORCH_TONE_FLUTE: v->scan_phase_inc = (v->phase_inc >> 2) + (v->phase_inc >> 4); break;
+    case ORCH_TONE_REED: v->scan_phase_inc = v->phase_inc - (v->phase_inc >> 3); break;
+    case ORCH_TONE_BRASS: v->scan_phase_inc = v->phase_inc + (v->phase_inc >> 2); break;
+    case ORCH_TONE_HARP: v->scan_phase_inc = (v->phase_inc << 1) - (v->phase_inc >> 2); break;
+    case ORCH_TONE_HARPSICHORD: v->scan_phase_inc = v->phase_inc + (v->phase_inc >> 1); break;
+    default: v->scan_phase_inc = v->phase_inc; break;
+    }
     v->age = ++e->age_counter;
     v->pan = e->part_pan[part];
     v->expression = e->part_expression[part];
@@ -488,7 +495,6 @@ int orch_engine_note_on_percussion(orch_engine_t *e, uint32_t note_id,
             v->percussion_body = body;
             v->percussion_noise = noise;
             v->percussion_brightness = brightness;
-            v->noise_color_state = 0;
             v->noise_phase = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
             return 1;
         }
