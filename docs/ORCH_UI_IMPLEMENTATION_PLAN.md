@@ -325,8 +325,30 @@ phrase label.
 
 The status snapshot is implemented and host-test coverage checks its
 per-player voice counts, preset/family identity and phrase-transition fields.
-The native LCD renderer in `Plieuw/hawk-chua:orch/first-engine` still uses
-an earlier four-part engine API and does not yet consume this newer snapshot.
-Porting the conductor/player model and its public control APIs into that
-firmware branch is a separate integration step; this document does not claim
-that the latest phrase memory is already visible on the physical LCD.
+The six-page UI navigation/state model now lives in this repository at
+`firmware/include/orch_ui.h` and `firmware/src/orch_ui.c`. It owns the six
+screen identities, selected player, Tonnetz step and SEQ/ARP focus, and reads
+the conductor through the read-only snapshot API. Host tests exercise its
+navigation and data binding. The six SVG previews remain the visual reference.
+A pixel-level FM1 LCD renderer and hardware input adapter are not yet present
+in this repository; those are the next ORCH implementation layer, not a
+reason to move the UI work into another repository.
+
+
+## 11. Six-page UI model implementation
+
+The UI model is now implemented in the ORCH firmware tree:
+
+- `orch_ui_page_t`: HOME, PART, ENVELOPE, PERFORMANCE, TONNETZ and SPACE.
+- `orch_ui_tonnetz_focus_t`: SEQUENCE and ARP remain two focuses within TONNETZ.
+- `orch_ui_state_t`: current page, selected player, selected Tonnetz step and focus.
+- `orch_ui_read()`: produces one coherent UI snapshot by combining UI selection
+  state with `orch_conductor_get_status()`.
+
+Navigation is bounded and allocation-free. Player selection wraps over the
+conductor's configured player capacity; Tonnetz step selection is bounded by
+the supplied active step count. Invalid page/focus values are ignored.
+The model is deliberately independent of a particular LCD driver, so the
+six-page UI, tests and visual contract remain owned by `/orch`. A future
+FM1 display adapter will draw these six scenes using the target's native
+primitives and call the model from its main/control loop only.
