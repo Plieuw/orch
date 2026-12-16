@@ -42,6 +42,14 @@ typedef struct {
     uint32_t note_id;
     uint8_t part, active;
 } orch_note_route_t;
+typedef enum {
+    ORCH_PHRASE_OPENING = 0,
+    ORCH_PHRASE_CONTINUATION,
+    ORCH_PHRASE_RESPONSE,
+    ORCH_PHRASE_CLIMAX,
+    ORCH_PHRASE_CLOSE
+} orch_phrase_role_t;
+
 typedef struct {
     orch_engine_t engine;
     orch_tonnetz_config_t tonnetz_config;
@@ -77,6 +85,10 @@ typedef struct {
     uint8_t steps_per_measure, measure_position;
     uint16_t measure_index;
     uint8_t phrase_tension;
+    uint8_t phrase_peak_tension;
+    uint8_t phrase_harmonic_change;
+    uint8_t phrase_role;
+    uint8_t previous_phrase_role;
     uint8_t phrase_gain[ORCH_FAMILY_COUNT];
 } orch_conductor_t;
 
