@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="124" viewBox="0 0 240 124"><defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#17212b"/><stop offset="1" stop-color="#080d13"/></linearGradient><linearGradient id="gold"><stop stop-color="#8d6634"/><stop offset=".5" stop-color="#f2d59a"/><stop offset="1" stop-color="#9b713b"/></linearGradient></defs><rect width="240" height="124" rx="3" fill="url(#bg)"/><path d="M5 17H235" stroke="#81633d"/><text x="8" y="12" fill="#e9d5ad" font-family="serif" font-size="8">♬ ORCH</text><text x="232" y="12" fill="#b9a17b" font-size="6" text-anchor="end">FM1 • LIVE</text><text x="8" y="29" fill="#f3e7d0" font-family="serif" font-size="10">PART / STAGE POSITION</text><text x="232" y="29" fill="#c8a66b" font-size="7" text-anchor="end">VIOLIN I</text><path d="M25 42 Q120 28 215 42 L205 82 Q120 96 35 82Z" fill="#172d35" stroke="#927344"/><path d="M120 43V84M55 49L185 49M43 62H197M55 76L185 76" stroke="#57716e" stroke-width=".6"/><path d="M120 47L95 61L120 74L145 61Z" fill="#b98a4a" opacity=".24" stroke="#d6b77c"/><circle cx="120" cy="61" r="4" fill="#e8c986"/><text x="8" y="94" fill="#d8c8a9" font-size="7">RANGE</text><text x="232" y="94" fill="#e9d5ad" font-size="7" text-anchor="end">G3 — D7</text><rect x="8" y="101" width="224" height="9" rx="2" fill="#27333d"/><rect x="91" y="101" width="112" height="9" rx="2" fill="#a77c42"/><path d="M91 99V112M203 99V112" stroke="#f1d59d"/><text x="8" y="120" fill="#b9ad99" font-size="6">LOW G3</text><text x="232" y="120" fill="#b9ad99" font-size="6" text-anchor="end">HIGH D7</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="248" viewBox="0 0 480 248">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#101923"/><stop offset=".48" stop-color="#090f16"/><stop offset="1" stop-color="#05090e"/></linearGradient>
+ <linearGradient id="gold"><stop stop-color="#9b713b"/><stop offset=".48" stop-color="#f6dba5"/><stop offset="1" stop-color="#b18143"/></linearGradient>
+ <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#18232c"/><stop offset="1" stop-color="#0b1219"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="480" height="248" rx="8" fill="url(#bg)"/><rect x="1" y="1" width="478" height="246" rx="8" fill="none" stroke="#8f7046" stroke-opacity=".7"/>
+<path d="M12 37H468" stroke="#87683e" stroke-opacity=".8"/>
+<g fill="#e9d3a9"><text x="15" y="25" font-family="Georgia,serif" font-size="17">♬</text><text x="49" y="25" font-family="Georgia,serif" font-size="16" letter-spacing="2">ORCH</text><text x="100" y="25" font-family="Georgia,serif" font-size="10" fill="#bba27a">/ 02  /  PART</text></g>
+<text x="463" y="23" text-anchor="end" fill="#bca57f" font-family="Arial" font-size="8" letter-spacing="1">FM1  •  LIVE</text>
+
+<rect x="14" y="48" width="452" height="133" rx="4" fill="url(#panel)" stroke="#4b4030"/>
+<text x="25" y="65" fill="#e9d5b5" font-family="Georgia" font-size="13">STRINGS  /  VIOLIN I</text><text x="454" y="65" text-anchor="end" fill="#c7a66e" font-size="8">PLAYER 03 OF 08</text>
+<path d="M38 85 Q240 65 442 85 L425 142 Q240 164 55 142Z" fill="#152c32" stroke="#927344"/>
+<path d="M240 82V147M76 97H404M65 118H415M85 137H395" stroke="#57716e" stroke-width=".8"/>
+<path d="M240 91L192 116L240 139L288 116Z" fill="#b98a4a" opacity=".22" stroke="#e0bf7a"/><circle cx="240" cy="116" r="7" fill="#f2d394" filter="url(#glow)"/>
+<text x="25" y="161" fill="#cbb894" font-size="8">REGISTER</text><text x="454" y="161" text-anchor="end" fill="#e9d5ad" font-size="9">G3 — D7</text>
+<rect x="25" y="169" width="429" height="7" rx="3" fill="#29343b"/><rect x="120" y="169" width="265" height="7" rx="3" fill="#b58a4c"/><path d="M120 166V180M385 166V180" stroke="#f0d39a"/>
+<text x="25" y="198" fill="#b9ad99" font-size="8">DIVISI: REGISTER-AWARE</text><text x="454" y="198" text-anchor="end" fill="#b9ad99" font-size="8">ACTIVE NOTES: 06</text>
+
+<path d="M12 231H468" stroke="#765b39" stroke-opacity=".7"/>
+<text x="15" y="243" fill="#bba27a" font-family="Arial" font-size="7" letter-spacing="1">01 HOME   02 PART   03 ENV   04 PERF   05 TONNETZ   06 SPACE</text>
+<text x="465" y="243" text-anchor="end" fill="#e2c58f" font-family="Georgia,serif" font-size="8" font-style="italic">DIVISI • REGISTER</text>
+</svg>
