@@ -17,6 +17,97 @@ static void refresh_player_expression(orch_conductor_t *c,uint8_t part)
     orch_section_state_t *s=&c->sections[p->section];
     orch_engine_control_change(&c->engine,part,11u,scaled_midi(p->expression,s->expression));
 }
+
+typedef struct { uint8_t note[3]; } orch_drum_step_t;
+static const orch_drum_step_t s_drum_patterns[ORCH_DRUM_PATTERN_COUNT][16] = {
+    { /* orchestral punctuation: timpani, bass drum, cymbal, snare */
+      {{48u,36u,49u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{38u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{45u,36u,51u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{38u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}}
+    },
+    { /* march: bass drum on strong beats, snare on alternate beats */
+      {{36u,51u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{38u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{36u,51u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{38u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}}
+    },
+    { /* timpani / tam-tam harmonic punctuation */
+      {{41u,52u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{43u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{45u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},
+      {{48u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}},{{0u,0u,0u}}
+    },
+    { /* light texture: woodblock, tambourine and triangle */
+      {{76u,0u,0u}},{{0u,0u,0u}},{{54u,0u,0u}},{{0u,0u,0u}},
+      {{77u,0u,0u}},{{0u,0u,0u}},{{54u,0u,0u}},{{0u,0u,0u}},
+      {{76u,0u,0u}},{{0u,0u,0u}},{{54u,0u,0u}},{{0u,0u,0u}},
+      {{77u,0u,0u}},{{0u,0u,0u}},{{80u,0u,0u}},{{0u,0u,0u}}
+    },
+    { /* snare roll; ARP can subdivide each hit further */
+      {{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},
+      {{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},
+      {{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},
+      {{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}},{{38u,0u,0u}}
+    }
+};
+static int percussion_part(const orch_conductor_t *c)
+{
+    uint8_t i;
+    for(i=0u;i<ORCH_MAX_PARTS;i++)
+        if(c->part_midi_channel[i]==ORCH_MIDI_CHANNEL_DRUMS &&
+           c->players[i].enabled && c->sections[ORCH_FAMILY_PERCUSSION].enabled)
+            return (int)i;
+    return -1;
+}
+static uint8_t schedule_drum_step(orch_conductor_t *c,uint8_t part,uint8_t step,
+                                  uint32_t frame,uint32_t tick,
+                                  uint32_t step_frames,uint32_t step_ticks)
+{
+    uint8_t slot,hits=0u;
+    const orch_drum_step_t *pattern=&s_drum_patterns[c->drum_pattern][step&15u];
+    for(slot=0u;slot<3u;slot++) {
+        orch_event_t base,generated[ORCH_ARP_PATTERN_MAX_STEPS*2u];
+        uint8_t note=pattern->note[slot],velocity,n;
+        if(!note) continue;
+        memset(&base,0,sizeof(base));
+        velocity=(uint8_t)((step&3u)==0u?112u:82u);
+        if(c->drum_pattern==ORCH_DRUM_PATTERN_ROLL)
+            velocity=(uint8_t)(52u+(uint16_t)(step&15u)*4u);
+        if(c->drum_pattern==ORCH_DRUM_PATTERN_TEXTURE) velocity=72u;
+        base.type=ORCH_EVENT_NOTE_ON;
+        base.source=ORCH_EVENT_SOURCE_SEQUENCE;
+        base.pitch=note;
+        base.velocity=velocity;
+        base.part=part;
+        base.target_frame=frame;
+        base.musical_tick=tick;
+        base.duration_frames=step_frames?((step_frames*3u)/4u):1u;
+        base.note_id=0x50000000u | ((uint32_t)(step&15u)<<12) |
+                     ((uint32_t)slot<<8) | (uint32_t)(c->sequence_tick&0xffu);
+        base.source_event_id=0x51000000u | ((uint32_t)(step&15u)<<8) | slot;
+        if(c->arp_enabled) {
+            orch_arp_pattern_config_t cfg=c->arp_config;
+            uint8_t subdivisions=c->arp_steps>8u?8u:c->arp_steps;
+            if(!subdivisions) subdivisions=1u;
+            cfg.mode=ORCH_ARP_PATTERN_AS_PLAYED;
+            cfg.octave_span=0u;
+            cfg.step_frames=step_frames/subdivisions;
+            cfg.step_ticks=(uint16_t)(step_ticks/subdivisions);
+            if(!cfg.step_frames) cfg.step_frames=1u;
+            if(!cfg.step_ticks) cfg.step_ticks=1u;
+            n=orch_arp_pattern_generate(&c->arp,&cfg,&base,1u,frame,tick,
+                                        subdivisions,generated,
+                                        ORCH_ARP_PATTERN_MAX_STEPS*2u);
+            schedule_generated(c,generated,n,0u);
+        } else {
+            (void)queue_note_pair(c,&base);
+        }
+        hits++;
+    }
+    return hits;
+}
+
 static int queue_insert(orch_conductor_t *c,const orch_event_t *event)
 {
     uint8_t i;
@@ -143,6 +234,7 @@ void orch_conductor_init(orch_conductor_t *c)
     }
     for(i=0u;i<ORCH_MAX_PARTS;i++) {
         c->part_preset[i]=ORCH_PRESET_VIOLIN;
+        c->part_midi_channel[i]=0u;
         c->players[i].enabled=1u;
         c->players[i].section=ORCH_FAMILY_STRINGS;
         c->players[i].expression=127u;
@@ -150,6 +242,7 @@ void orch_conductor_init(orch_conductor_t *c)
         c->sections[ORCH_FAMILY_STRINGS].player_mask|=(uint8_t)(1u<<i);
     }
     c->arp_steps=4u;
+    c->drum_pattern=ORCH_DRUM_PATTERN_ORCHESTRAL;
 }
 int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
                                    orch_preset_id_t preset)
@@ -160,8 +253,20 @@ int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
     c->players[part].section=(uint8_t)orch_preset_get(preset)->family;
     c->sections[c->players[part].section].player_mask|=(uint8_t)(1u<<part);
     c->part_preset[part]=preset;
+    c->part_midi_channel[part]=(orch_preset_get(preset)->family==ORCH_FAMILY_PERCUSSION)?ORCH_MIDI_CHANNEL_DRUMS:0u;
     refresh_player_expression(c,part);
     return 1;
+}
+
+
+void orch_conductor_set_drum_pattern(orch_conductor_t *c,orch_drum_pattern_t pattern)
+{
+    if(c && pattern<ORCH_DRUM_PATTERN_COUNT) c->drum_pattern=(uint8_t)pattern;
+}
+uint8_t orch_conductor_get_part_midi_channel(const orch_conductor_t *c,uint8_t part)
+{
+    if(!c || part>=ORCH_MAX_PARTS) return 0xffu;
+    return c->part_midi_channel[part];
 }
 
 void orch_conductor_set_section_expression(orch_conductor_t *c,uint8_t section,uint8_t value)
@@ -282,6 +387,13 @@ uint8_t orch_conductor_sequence_step(orch_conductor_t *c,uint32_t frame,
     n=orch_tonnetz_next_step(&c->tonnetz,&c->tonnetz_config,frame,tick,
                              step_frames,step_ticks,chord,ORCH_TONNETZ_LANES);
     if(!n) return 0u;
+    {
+        int drum_part=percussion_part(c);
+        if(drum_part>=0)
+            return schedule_drum_step(c,(uint8_t)drum_part,
+                (uint8_t)((c->tonnetz.step_index-1u)&15u),frame,tick,
+                step_frames,step_ticks);
+    }
     if(c->arp_enabled) {
         orch_event_t pattern[ORCH_ARP_PATTERN_MAX_STEPS*2u];
         uint8_t generated=orch_arp_pattern_generate(&c->arp,&c->arp_config,
