@@ -2,6 +2,30 @@
 #include "orch_ui.h"
 #include <string.h>
 
+
+static const orch_ui_page_info_t s_page_info[ORCH_UI_PAGE_COUNT] = {
+    {"ORCH HOME", {"SECTION", "PLAYER", "VOICES", "PRESET"}, "CONDUCTOR / ORCHESTRA"},
+    {"PART", {"PLAYER", "REGISTER", "DIVISI", "ENABLE"}, "SECTION / PLAYERS"},
+    {"ENVELOPE", {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}, "INSTRUMENT RESPONSE"},
+    {"PERFORMANCE", {"EXPRESSION", "EXCITATION", "PHRASE", "MEMORY"}, "CONDUCTOR INTERPRETATION"},
+    {"TONNETZ", {"ROOT", "TRANSFORM", "STEP", "GATE"}, "HARMONIC SCORE / SEQUENCE"},
+    {"SPACE", {"WIDTH", "DECAY", "DAMPING", "WET"}, "ONE SHARED CONCERT HALL"}
+};
+
+static const orch_ui_page_info_t s_arp_info = {
+    "TONNETZ / ARP", {"PATTERN", "DIRECTION", "RATE", "GATE"},
+    "ARP TRAVERSAL / SUBDIVISION"
+};
+
+const orch_ui_page_info_t *orch_ui_get_page_info(orch_ui_page_t page,
+                                                  orch_ui_tonnetz_focus_t focus)
+{
+    if(page>=ORCH_UI_PAGE_COUNT) return 0;
+    if(page==ORCH_UI_TONNETZ && focus==ORCH_UI_TONNETZ_ARP)
+        return &s_arp_info;
+    return &s_page_info[page];
+}
+
 void orch_ui_init(orch_ui_state_t *ui)
 {
     if(!ui) return;
