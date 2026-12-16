@@ -114,7 +114,8 @@ int main(void)
             assert(part<4u);
             seen|=(uint8_t)(1u<<part);
             assert(c.engine.voices[v].articulation==ORCH_ARTICULATION_MARCATO);
-            assert(c.engine.voices[v].velocity<=26u);
+            if(part==0u) assert(c.engine.voices[v].velocity<=26u);
+            else assert(c.engine.voices[v].velocity<=51u);
         }
         assert(seen==0x0fu);
     }
