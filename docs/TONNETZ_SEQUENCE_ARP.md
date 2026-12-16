@@ -98,11 +98,10 @@ accent and a tremolo does not replace a pizzicato/legato base gesture.
 ## 10. Percussion mode — MIDI channel 10
 
 Selecting any percussion preset on a conductor part assigns that part to
-zero-based MIDI channel 9 (human-facing MIDI channel 10). The conductor then
-uses the percussion sequencer instead of sending Tonnetz chord pitches to a
-pitched instrument. The Tonnetz clock and step progression still provide the
-shared musical timeline; the percussion lane interprets each step as a
-rhythmic position.
+zero-based MIDI channel 9 (human-facing MIDI channel 10). The conductor adds the percussion pattern as a parallel orchestral section.
+The Tonnetz clock and step progression provide the shared musical timeline;
+the percussion lane interprets each step as a rhythmic position while all
+non-percussion Tonnetz lanes continue to play their pitched instruments.
 
 Five fixed 16-step orchestral patterns are available:
 
@@ -122,8 +121,10 @@ available on keys 82–86.
 ### ARP and sequence remain complementary
 
 The sequence chooses the 16-step drum-pattern position and the orchestral
-instrument hits for that position. If ARP is enabled, it subdivides each
-selected hit into a bounded roll/repetition within the same sequence step.
+instrument hits for that position. The same step also continues to generate
+pitched Tonnetz notes for every enabled non-percussion part. The melodic ARP
+traverses those remaining chord lanes while the percussion ARP subdivides each
+drum hit into a bounded roll/repetition within the same sequence step.
 The ARP inherits the current hit's drum key and velocity; it does not sort
 drum pitches, transpose them by octaves, or replace the sequence pattern.
 With ARP disabled, the sequence plays the pattern hits directly.
@@ -222,3 +223,14 @@ selected hit rather than a pitch-order generator. It keeps the drum key
 fixed, inherits the hit gate, and applies the selected traversal's accent
 contour to repeated strokes. The sequence remains the phrase authority;
 the ARP adds rolls, repeated strokes and dynamic shape inside that phrase.
+
+
+### Simultaneous orchestral and percussion playback
+
+A channel-10 percussion part no longer switches the entire conductor into
+drum-only mode. The drum pattern is scheduled alongside the pitched Tonnetz
+lanes. Only the lane whose part is assigned to channel 10 is removed from the
+pitched chord; the remaining string, woodwind, brass or continuo parts keep
+their normal ARP and instrument processing. The drum lane keeps its kit key,
+table velocity and gate while the melodic ARP uses chord traversal. Both use
+the same step clock and event queue, with independently paired note IDs.
