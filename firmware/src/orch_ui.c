@@ -368,16 +368,23 @@ int orch_ui_adjust_encoder(orch_ui_state_t *ui, orch_conductor_t *c,
             orch_tonnetz_config_t config=c->tonnetz_config;
             uint8_t step;
             if(encoder==0u) {
-                config.root_pc=(uint8_t)(((int16_t)config.root_pc+delta+12)%12);
+                int16_t root=(int16_t)config.root_pc+delta;
+                root=(int16_t)(root%12);
+                if(root<0) root=(int16_t)(root+12);
+                config.root_pc=(uint8_t)root;
             } else if(encoder==1u) {
                 if(!config.step_count || config.step_count>ORCH_TONNETZ_MAX_STEPS) return 0;
                 step=(uint8_t)(ui->selected_tonnetz_step%config.step_count);
-                config.steps[step].transform=(uint8_t)(((int16_t)config.steps[step].transform+delta+4)%4);
+                int16_t transform=(int16_t)config.steps[step].transform+delta;
+                transform=(int16_t)(transform%4);
+                if(transform<0) transform=(int16_t)(transform+4);
+                config.steps[step].transform=(uint8_t)transform;
             } else if(encoder==2u) {
                 if(!config.step_count) return 0;
-                orch_ui_select_tonnetz_step(ui,
-                    (uint8_t)((int16_t)ui->selected_tonnetz_step+delta+config.step_count),
-                    config.step_count);
+                int16_t selected=(int16_t)ui->selected_tonnetz_step+delta;
+                selected=(int16_t)(selected%config.step_count);
+                if(selected<0) selected=(int16_t)(selected+config.step_count);
+                orch_ui_select_tonnetz_step(ui,(uint8_t)selected,config.step_count);
                 return 1;
             } else {
                 if(!config.step_count || config.step_count>ORCH_TONNETZ_MAX_STEPS) return 0;
@@ -388,14 +395,20 @@ int orch_ui_adjust_encoder(orch_ui_state_t *ui, orch_conductor_t *c,
             return 1;
         } else {
             orch_arp_pattern_config_t config=c->arp_config;
-            if(encoder==0u) config.mode=(uint8_t)(((int16_t)config.mode+delta+
-                ORCH_ARP_PATTERN_MODE_COUNT)%ORCH_ARP_PATTERN_MODE_COUNT);
+            if(encoder==0u) {
+                int16_t mode=(int16_t)config.mode+delta;
+                mode=(int16_t)(mode%ORCH_ARP_PATTERN_MODE_COUNT);
+                if(mode<0) mode=(int16_t)(mode+ORCH_ARP_PATTERN_MODE_COUNT);
+                config.mode=(uint8_t)mode;
+            }
             else if(encoder==1u) config.octave_span=ui_step_u8(config.octave_span,delta,1u,4u);
             else if(encoder==2u) {
                 int32_t frames=(int32_t)config.step_frames+(int32_t)delta*128;
                 int32_t ticks=(int32_t)config.step_ticks+(int32_t)delta*12;
-                if(frames<64) frames=64; if(frames>65535) frames=65535;
-                if(ticks<1) ticks=1; if(ticks>65535) ticks=65535;
+                if(frames<64) frames=64;
+                if(frames>65535) frames=65535;
+                if(ticks<1) ticks=1;
+                if(ticks>65535) ticks=65535;
                 config.step_frames=(uint16_t)frames;
                 config.step_ticks=(uint16_t)ticks;
             } else config.gate=ui_step_u8(config.gate,delta,1u,127u);
