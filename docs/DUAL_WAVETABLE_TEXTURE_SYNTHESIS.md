@@ -1,0 +1,111 @@
+# Dual-wavetable texture synthesis
+
+Status: reusable embedded-audio design note. The ORCH percussion renderer is the reference implementation; this document separates the general pattern from the current ORCH-specific choices.
+
+## 1. Idea
+
+Represent one sound as two independently read layers:
+- **Body table**: a short, pitched or resonant waveform. Its phase increment follows the note pitch.
+- **Texture table**: a separate noise-like or transient waveform. Its phase has its own increment and is not tied to musical pitch.
+
+The output is the weighted sum of both layers:
+```c
+sample = body_sample * body_level / 127
+       + texture_sample * texture_level / 127;
+```
+
+This is useful when an instrument needs a stable resonant centre plus an independently adjustable attack, breath, scrape, rattle or noisy edge. A single shared renderer can cover a family of sounds by changing only a few profile values.
+
+## 2. ORCH reference implementation
+
+| Element | Current ORCH choice |
+|---|---|
+| Body table | 32 signed 16-bit samples |
+| Texture table | 64 signed 16-bit deterministic noise-like samples |
+| Body phase | 32-bit accumulator, advanced by the pitch-derived phase increment |
+| Texture phase | Separate 32-bit accumulator, advanced by fixed increment `0x6d2b79f5` |
+| Table reads | Integer index, no interpolation |
+| Texture colour | Coarse table-index offset from `brightness >> 4` |
+| Mix controls | `body`, `noise`, `brightness`, each stored as 0–127 |
+| Storage | Shared static tables in flash; phase and mix values live per voice |
+
+The table lengths are powers of two. The upper phase bits select an index: `phase >> 27` selects one of 32 body entries; `noise_phase >> 26` selects one of 64 texture entries. The texture offset wraps with `& 63`.
+
+The texture phase is seeded per note so simultaneous notes do not all begin at the same point in the texture table. The texture phase advances only when the texture level is non-zero. A zero texture level skips both the texture lookup and its phase update.
+
+## 3. Reusable processing pattern
+
+The following is a structural example, not a drop-in replacement. Adapt types, scaling, saturation and phase increments to the target.
+
+```c
+static int16_t render_dual_table(voice_t *v)
+{
+    int32_t y;
+    uint32_t body_index = v->body_phase >> BODY_INDEX_SHIFT;
+
+    y = (body_table[body_index] * v->body_level) / 127;
+
+    if (v->texture_level != 0) {
+        uint32_t texture_index =
+            ((v->texture_phase >> TEXTURE_INDEX_SHIFT)
+             + v->texture_offset) & TEXTURE_MASK;
+
+        y += (texture_table[texture_index] * v->texture_level) / 127;
+        v->texture_phase += v->texture_phase_increment;
+    }
+
+    v->body_phase += v->body_phase_increment;
+    return saturate_to_output(y);
+}
+```
+
+Keep the tables shared and immutable. Keep only the changing state—phase, phase increment and mix controls—in each voice. Avoid allocating tables, generating random numbers, or running a noise filter inside the audio sample loop unless listening tests show that the table method is insufficient.
+
+## 4. Designing profiles
+
+A profile should describe the balance between the two layers, not select a new DSP kernel for every instrument.
+
+| Sound character | Body layer | Texture layer |
+|---|---:|---:|
+| Clear pitched bar / bell | Strong | Off or very low |
+| Drum with defined resonance | Strong | Low to medium |
+| Snare-like attack | Medium | Medium to strong |
+| Cymbal / tam-tam wash | Low to medium | Strong |
+| Soft rattle / tambourine | Low | Medium to strong |
+
+These are starting relationships, not calibrated values. Set actual levels by listening and measuring peak output. Because the two signals can add, test worst-case combinations for clipping and adjust headroom or normalization.
+
+Brightness in the current ORCH version is deliberately inexpensive: it shifts the texture-table read position. It is not a true spectral filter and does not guarantee a monotonic bright-to-dark response. If a project needs smoother or more predictable colour control, design several precomputed texture tables or a better-indexed texture bank before adding an audio-rate filter.
+
+## 5. Trade-offs and limitations
+
+- **CPU:** two indexed reads and two phase updates when both layers are active; one read and one phase update when texture is disabled. This avoids per-sample PRNG and filter work, but it is not automatically cheaper than every alternative.
+- **Flash:** table memory is shared across voices. ORCH currently stores 96 signed 16-bit samples in total (192 bytes, excluding alignment and metadata).
+- **Periodicity:** a 64-entry table repeats. It is deterministic noise-like texture, not non-repeating white noise. Repetition may become audible, especially on long cymbal or noise-heavy tails. Listen for pitched or cyclic artefacts; if necessary test a longer table or multiple decorrelated tables and measure the flash/CPU cost.
+- **Aliasing and pitch:** the body table is a short cycle and can contain strong harmonics. Check the full pitch range for aliasing; a short table is not automatically band-limited.
+- **Interpolation:** ORCH uses nearest-index reads to minimize work. This can add stepping or spectral artefacts in other applications. Compare with linear interpolation if the target CPU budget permits.
+- **Level:** body and texture can sum beyond the signed output range. Saturation prevents integer overflow at the output but does not replace sensible gain staging.
+- **Determinism:** fixed tables and phase increments make the result reproducible. Different per-voice phase seeds decorrelate starts but do not make the texture truly random.
+
+## 6. Porting checklist
+
+1. Choose a resonant/body cycle that suits the sound family.
+2. Choose a separate texture table; measure its peak and RMS level.
+3. Use power-of-two table lengths if using phase-bit indexing and a bit mask.
+4. Give body and texture independent phase accumulators.
+5. Derive body phase increment from pitch; choose texture increment for the desired texture repetition rate.
+6. Seed texture phase per note or voice to avoid identical starts.
+7. Make texture lookup and phase advancement conditional on a non-zero texture level.
+8. Keep profile data separate from the shared renderer.
+9. Test peak headroom, low/high notes, long decays, repeated notes and simultaneous voices.
+10. Listen specifically for table-loop repetition and aliasing on the actual target hardware.
+11. Measure target CPU and flash use; host tests alone do not establish embedded performance.
+
+## 7. ORCH source locations
+
+- Renderer and tables: `firmware/src/orch_engine.c` (`percussion_sample()`).
+- Per-voice phase state: `firmware/include/orch_engine.h` (`orch_voice_t`).
+- Instrument mix profiles: `firmware/src/orch_instrument_preset.c`.
+- Profile and validation overview: `docs/INSTRUMENT_CATALOGUE.md`.
+
+The ORCH host workflow validates compilation and tests. It does not prove sound quality, target-device timing, or hardware compatibility; those require a firmware build for the target and listening/profiling on the FM1.
