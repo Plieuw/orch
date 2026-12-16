@@ -32,12 +32,13 @@ The MIDI ranges are conservative initial orchestration limits, not definitive in
 - Continuo is a distinct engine family, rather than being incorrectly classified as strings or percussion.
 - Harp and harpsichord have separate low-cost tone models and short plucked-family envelopes.
 - Percussion is deliberately simpler: timpani, snare, bass drum, cymbals, triangle, tam-tam, tambourine, mallet instruments and woodblock all use the same `percussion_sample()` DSP function.
-- Each percussion preset only supplies three static values: body/resonance mix, noise mix and noise brightness. There are no separate percussion oscillators or per-instrument DSP branches.
-- The shared percussion kernel combines one pitched body component with one coloured-noise component. The profile parameters make the same algorithm behave differently for a low drum, noisy snare, bright metal hit or pitched mallet.
+- Each percussion preset supplies only three static values: wavetable/body level, optional noise level and noise colour. There are no separate percussion oscillators or per-instrument DSP branches.
+- All percussion shares one 32-sample cycle table and one renderer. Pitched instruments (timpani, glockenspiel, xylophone, marimba, vibraphone, tubular bells and woodblock) disable noise completely. Cymbals, snare, tam-tam, tambourine and triangle retain optional noise for their less-pitched character.
+- The wavetable uses a single indexed read without interpolation. Noise is generated only for presets whose noise level is non-zero; this avoids the noise-generator and filter work on pitched percussion voices.
 - Tone selection and the three percussion values are copied into each active voice, so changing a kit selection does not alter notes already sounding.
 - A zero-sustain continuo or percussion note completes its decay and frees its voice.
 - CC2 role is metadata for the performance/UI layer. The renderer uses the bounded CC2 value to vary bow/air or instrument attack where applicable.
-- All profile tables are static const data. No per-note allocation or additional audio-rate lookup table is introduced. Percussion adds one noise colour state and a few integer operations per active percussion voice.
+- All profile tables are static const data. No per-note allocation or additional audio-rate lookup table is introduced. Percussion adds one small shared 32-sample table in flash. Pitched percussion uses one table read and integer scaling per sample; optional noise adds the PRNG and one-pole colour filter only on noise-enabled kit pieces.
 
 ## Validation
 
