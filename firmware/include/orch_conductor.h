@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef ORCH_CONDUCTOR_H
+#define ORCH_CONDUCTOR_H
+#include <stdint.h>
+#include "orch_engine.h"
+#include "orch_instrument_preset.h"
+#include "orch_tonnetz.h"
+#include "orch_arp_pattern.h"
+#include "orch_arp.h"
+
+#define ORCH_CONDUCTOR_QUEUE_CAPACITY 96u
+typedef struct {
+    orch_engine_t engine;
+    orch_tonnetz_config_t tonnetz_config;
+    orch_tonnetz_state_t tonnetz;
+    orch_arp_pattern_config_t arp_config;
+    orch_arp_pattern_state_t arp;
+    orch_arp_config_t ornament_config;
+    orch_arp_state_t ornament;
+    orch_preset_id_t part_preset[ORCH_MAX_PARTS];
+    orch_event_t queue[ORCH_CONDUCTOR_QUEUE_CAPACITY];
+    uint8_t queue_count;
+    uint8_t arp_enabled;
+    uint8_t ornaments_enabled;
+    uint32_t frame;
+    uint32_t dropped_events;
+} orch_conductor_t;
+
+void orch_conductor_init(orch_conductor_t *conductor);
+int orch_conductor_set_part_preset(orch_conductor_t *conductor,uint8_t part,
+                                   orch_preset_id_t preset);
+void orch_conductor_set_arp(orch_conductor_t *conductor,uint8_t enabled,
+                            const orch_arp_pattern_config_t *config);
+void orch_conductor_set_ornaments(orch_conductor_t *conductor,uint8_t enabled,
+                                  const orch_arp_config_t *config);
+uint8_t orch_conductor_sequence_step(orch_conductor_t *conductor,
+                                     uint32_t frame,uint32_t tick,
+                                     uint32_t step_frames,uint32_t step_ticks);
+int orch_conductor_schedule(orch_conductor_t *conductor,const orch_event_t *event);
+void orch_conductor_control_change(orch_conductor_t *conductor,uint8_t part,
+                                   uint8_t controller,uint8_t value);
+void orch_conductor_all_notes_off(orch_conductor_t *conductor,uint8_t part);
+/* Renders audio while applying queued events at their exact sample frame. */
+void orch_conductor_render(orch_conductor_t *conductor,int16_t *stereo_out,
+                           uint16_t frames);
+#endif
