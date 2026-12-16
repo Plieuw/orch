@@ -234,3 +234,60 @@ pitched chord; the remaining string, woodwind, brass or continuo parts keep
 their normal ARP and instrument processing. The drum lane keeps its kit key,
 table velocity and gate while the melodic ARP uses chord traversal. Both use
 the same step clock and event queue, with independently paired note IDs.
+
+
+## 12. Musical conductor: phrasing, ensemble coordination and register divisi
+
+The conductor now has a phrase layer above the existing Tonnetz/sequence clock.
+It is an interpreter of the current composition, not a second composer: it
+does not add pitches, rewrite chord lanes, change Tonnetz transforms, or
+insert extra rhythmic events. It shapes section expression (CC11) around the
+sequence that is already present.
+
+### Phrase arc
+
+Phrase position is derived from the Tonnetz step index and a configurable
+phrase length. The default phrase length is 16 sequence steps; callers can
+change it with `orch_conductor_set_phrasing()` or bypass the layer entirely.
+A bounded expression arc gathers energy through roughly the first two thirds
+of the phrase and relaxes toward its close. Changes in the Tonnetz root or
+mode raise a small, decaying tension value; stronger written step velocities
+can add to that tension. The phrase state is updated once per sequence step,
+not in the sample loop.
+
+### Ensemble coordination
+
+All enabled parts continue to receive their existing player and section
+expression. The phrase gain is an additional multiplier, so the existing
+CC11 controls remain meaningful and can still be changed live. Each family
+has a restrained response profile:
+- Strings follow a broad bow-like swell.
+- Woodwinds lead the swell slightly, like a breath pickup.
+- Brass reserve more weight for higher-tension moments.
+- Harp and harpsichord remain comparatively even so their attacks stay clear.
+- Percussion retains its written pattern velocities and gates; phrase shaping
+  does not create new hits or alter the pattern.
+
+### Register-aware divisi
+
+When divisi is enabled, the incoming pitch is compared with the configured
+range and center of each enabled player preset in that section. The closest
+instrument is selected; pitches outside a player's playable range receive a
+penalty. If two or more players are equally suitable, a small round-robin
+tie-break keeps the workload distributed. Existing note-ID routing still
+sends note-offs to the exact player that received the note-on.
+
+This means high string notes naturally favor violin, middle notes viola or
+cello, and low notes cello/contrabass according to the actual preset ranges.
+The conductor does not transpose notes to force a fit. The selected part's
+own expression, velocity scale, articulation and instrument model remain in
+effect.
+
+### Boundaries and verification
+
+All phrase and divisi calculations are bounded control/event-rate work. No
+heap allocation, additional voices, extra FX, or per-sample conductor logic
+is introduced. The conductor continues to use the same event queue and
+Tonnetz progression. Host tests cover phrase activation/bypass and pitch-led
+string divisi; target FM1 timing, CPU headroom and musical listening tests
+remain outstanding.
