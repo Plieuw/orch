@@ -53,6 +53,7 @@ typedef struct {
     uint32_t phase;
     uint32_t phase_inc;
     uint32_t noise;
+    uint32_t noise_phase;
     uint32_t age;
     uint32_t env_level;
     uint32_t env_step;
