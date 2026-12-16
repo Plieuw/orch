@@ -156,7 +156,14 @@ static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
 {
     uint32_t n;
     if (!v->active || v->stage == ORCH_ENV_RELEASE) return;
-    n = ms_samples(e->part_adsr[v->part].release_ms);
+    {
+        uint16_t release_ms = e->part_adsr[v->part].release_ms;
+        if (v->articulation == ORCH_ARTICULATION_DETACHE)
+            release_ms = (uint16_t)((release_ms * 3u) / 5u);
+        else if (v->articulation == ORCH_ARTICULATION_LEGATO)
+            release_ms = (uint16_t)((release_ms * 5u) / 4u);
+        n = ms_samples(release_ms);
+    }
     v->env_step = (v->env_level + n - 1u) / n;
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_RELEASE;
@@ -177,11 +184,14 @@ static void env_tick(orch_engine_t *e, orch_voice_t *v)
             if (!v->env_step) v->env_step = 1u;
         }
     } else if (v->stage == ORCH_ENV_DECAY) {
-        target = (uint32_t)a->sustain * 32767u / 127u;
+        target = (v->articulation == ORCH_ARTICULATION_PIZZICATO &&
+                  v->family == ORCH_FAMILY_STRINGS) ? 0u :
+                 ((uint32_t)a->sustain * 32767u / 127u);
         if (v->env_level <= target + v->env_step) {
             v->env_level = target;
             if ((v->family == ORCH_FAMILY_PERCUSSION ||
-                 v->family == ORCH_FAMILY_CONTINUO) && target == 0u) {
+                 v->family == ORCH_FAMILY_CONTINUO ||
+                 v->articulation == ORCH_ARTICULATION_PIZZICATO) && target == 0u) {
                 v->stage = ORCH_ENV_OFF;
                 v->active = 0u;
             } else {
@@ -283,7 +293,11 @@ static int16_t excitation_scan(orch_voice_t *v)
     uint32_t scan = v->noise_phase >> 26;
     uint32_t cc = v->breath;
     uint32_t index;
-    switch ((orch_tone_model_t)v->tone_model) {
+    if (v->articulation == ORCH_ARTICULATION_PIZZICATO &&
+        v->tone_model == ORCH_TONE_BOWED) {
+        table = s_scan_pluck;
+        index = (scan * 9u + 3u + (cc >> 2)) & 63u;
+    } else switch ((orch_tone_model_t)v->tone_model) {
     case ORCH_TONE_BOWED:
         table = s_scan_strings; index = (scan + (cc >> 1)) & 63u; break;
     case ORCH_TONE_FLUTE:
@@ -298,6 +312,8 @@ static int16_t excitation_scan(orch_voice_t *v)
     default:
         table = s_scan_pluck; index = (scan * 11u + 23u + (cc >> 3)) & 63u; break;
     }
+    if (v->articulation == ORCH_ARTICULATION_TREMOLO)
+        index = (index + ((v->phase >> 27) & 7u)) & 63u;
     v->noise_phase += v->scan_phase_inc;
     return table[index];
 }
@@ -312,11 +328,20 @@ static int16_t voice_sample(orch_voice_t *v)
     if (v->tone_model == ORCH_TONE_PERCUSSION)
         return percussion_sample(v);
     n = excitation_scan(v);
+    if (v->articulation == ORCH_ARTICULATION_MARCATO &&
+        v->stage == ORCH_ENV_ATTACK) n = sat16((int32_t)n * 5 / 4);
     switch ((orch_tone_model_t)v->tone_model) {
     case ORCH_TONE_BOWED: {
         int32_t contact_mix = 10 + (energy * 34) / 127;
-        y = (tri * 3 + sw * 2) / 5;
-        y = (y * (127 - contact_mix) + n * contact_mix) / 127;
+        if (v->articulation == ORCH_ARTICULATION_MARCATO &&
+            v->stage == ORCH_ENV_ATTACK) contact_mix += 12;
+        if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
+            y = (tri * 2 + sw) / 3;
+            y = (y * 3 + n * 2) / 5;
+        } else {
+            y = (tri * 3 + sw * 2) / 5;
+            y = (y * (127 - contact_mix) + n * contact_mix) / 127;
+        }
         break;
     }
     case ORCH_TONE_FLUTE:
@@ -397,6 +422,18 @@ void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
             e->voices[i].pan = e->part_pan[part];
 }
 
+void orch_engine_set_part_articulation(orch_engine_t *e, uint8_t part,
+                                       orch_articulation_t articulation)
+{
+    uint8_t i;
+    if (!e || part >= ORCH_MAX_PARTS || articulation >= ORCH_ARTICULATION_COUNT)
+        return;
+    e->part_articulation[part] = (uint8_t)articulation;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        if (e->voices[i].active && e->voices[i].part == part)
+            e->voices[i].articulation = (uint8_t)articulation;
+}
+
 int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
                              uint8_t velocity, uint8_t part, orch_family_t family,
                              orch_tone_model_t tone)
@@ -443,6 +480,7 @@ int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->phase_inc = s_note_inc[pitch];
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
     v->noise_phase = 0x7f4a7c15u ^ (note_id * 0x9e3779b9u) ^ ((uint32_t)pitch << 20);
+    v->articulation = e->part_articulation[part];
     switch (tone) {
     case ORCH_TONE_BOWED: v->scan_phase_inc = (v->phase_inc >> 1) + (v->phase_inc >> 3); break;
     case ORCH_TONE_FLUTE: v->scan_phase_inc = (v->phase_inc >> 2) + (v->phase_inc >> 4); break;
@@ -452,6 +490,12 @@ int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     case ORCH_TONE_HARPSICHORD: v->scan_phase_inc = v->phase_inc + (v->phase_inc >> 1); break;
     default: v->scan_phase_inc = v->phase_inc; break;
     }
+    if (v->articulation == ORCH_ARTICULATION_LEGATO)
+        v->scan_phase_inc -= (v->scan_phase_inc >> 3);
+    else if (v->articulation == ORCH_ARTICULATION_MARCATO)
+        v->scan_phase_inc += (v->scan_phase_inc >> 2);
+    else if (v->articulation == ORCH_ARTICULATION_PIZZICATO)
+        v->scan_phase_inc += (v->scan_phase_inc >> 1);
     v->age = ++e->age_counter;
     v->pan = e->part_pan[part];
     v->expression = e->part_expression[part];
