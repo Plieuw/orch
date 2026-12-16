@@ -346,7 +346,7 @@ static int queue_insert(orch_conductor_t *c,const orch_event_t *event)
 
 static int route_event(orch_conductor_t *c,const orch_event_t *input,orch_event_t *output)
 {
-    uint8_t section,i,count=0u,target=0u;
+    uint8_t section,i,target=0u;
     if(input->type==ORCH_EVENT_NOTE_OFF) {
         for(i=0u;i<ORCH_CONDUCTOR_ROUTE_CAPACITY;i++)
             if(c->note_routes[i].active && c->note_routes[i].note_id==input->note_id) {
