@@ -133,3 +133,24 @@ decay. They are compact excitation shapes, not physical instrument
 simulations. Host tests check scan progression and CC2 response for all six
 pitched models. FM1 listening, full-range alias checks and target cycle
 measurements remain outstanding.
+
+
+## Articulation as a second-scan performance layer
+
+The dual scan now responds to a per-part articulation state, copied to each
+voice at note-on and changeable while notes are held:
+
+- Normal keeps the instrument's family contour.
+- Legato slows the second scan slightly and lengthens release.
+- Detache shortens release.
+- Marcato increases second-scan energy during the attack and adds a stronger
+  initial contact edge.
+- Tremolo makes a shallow phase-derived offset in the scan index, creating
+  moving spectral shimmer without a separate LFO.
+- Pizzicato on bowed strings switches the second lookup to the pluck contour,
+  accelerates it, and uses a self-decaying envelope.
+
+This uses the same family tables and voice renderer, not separate DSP kernels.
+The public setter is orch_engine_set_part_articulation(); sequencer/player
+articulation events can map directly to it. Listening is still needed to tune
+musical differences and validate the target performance.
