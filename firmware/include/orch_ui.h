@@ -4,6 +4,28 @@
 #include <stdint.h>
 #include "orch_conductor.h"
 
+#define ORCH_UI_WIDTH 240u
+#define ORCH_UI_HEIGHT 124u
+
+typedef struct {
+    void *context;
+    void (*fill_rect)(void *context, int16_t x, int16_t y, uint16_t w,
+                      uint16_t h, uint16_t color);
+    void (*line)(void *context, int16_t x0, int16_t y0, int16_t x1,
+                 int16_t y1, uint16_t color);
+    void (*text)(void *context, int16_t x, int16_t y, const char *value,
+                 uint16_t color);
+} orch_ui_display_t;
+
+#define ORCH_UI_COLOR_BG       0x0862u
+#define ORCH_UI_COLOR_PANEL    0x10A4u
+#define ORCH_UI_COLOR_GOLD     0xD5B2u
+#define ORCH_UI_COLOR_IVORY    0xEF1Bu
+#define ORCH_UI_COLOR_MUTED    0x9C93u
+#define ORCH_UI_COLOR_RED      0xB2A9u
+#define ORCH_UI_COLOR_TEAL     0x5D16u
+#define ORCH_UI_COLOR_AMBER    0xD4A5u
+
 typedef enum {
     ORCH_UI_HOME = 0,
     ORCH_UI_PART,
