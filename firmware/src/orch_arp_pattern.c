@@ -54,7 +54,7 @@ static uint8_t select_index(orch_arp_pattern_state_t *s,
  case ORCH_ARP_PATTERN_UP:
  default:
   idx=(uint8_t)(s->cursor%count);
-  *octave=(uint8_t)((s->cursor/count)%(c->octave_span+1u));
+  *octave=(uint8_t)((s->cursor/count)%(span+1u));
   break;
  }
  s->cursor++;
