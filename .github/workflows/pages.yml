@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docs/install/**"
+      - "docs/ui/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -30,6 +31,8 @@ jobs:
         run: |
           mkdir -p _site
           cp -R docs/install/. _site/
+          mkdir -p _site/ui
+          cp -R docs/ui/. _site/ui/
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact

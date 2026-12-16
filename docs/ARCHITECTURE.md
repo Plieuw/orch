@@ -234,6 +234,7 @@ Represent instrument identity as data-driven profiles rather than hard-coded bra
 
 A profile may specify:
 - playable range and preferred range;
+- a CC2 semantic role (bow energy, air, lip pressure or strike energy);
 - transposition;
 - attack/release characteristics;
 - supported articulations;
@@ -244,7 +245,7 @@ A profile may specify:
 - vibrato behavior;
 - CPU cost class.
 
-Initial development should focus on a convincing string-section prototype, then extend the same interfaces to woodwinds, brass and percussion. Do not claim a complete orchestra until each family has been implemented and tested.
+The initial preset catalogue is defined in [INSTRUMENT_CATALOGUE.md](INSTRUMENT_CATALOGUE.md): 4 strings, 8 woodwinds, 5 brass, 2 plucked-continuo instruments and 13 orchestral percussion instruments. This is a profile/catalogue milestone, not proof of 32 finished acoustic models. The engine currently has a dedicated low-cost plucked-continuo proxy; the other families still need their own validated sound models. Do not claim a complete orchestra until each family has been implemented and tested.
 
 ## 7. Voice allocation
 
@@ -415,3 +416,100 @@ A feature is not complete because it compiles. It must:
 - have a musical A/B test demonstrating its benefit.
 
 The guiding rule: **the user directs the music; ORCH makes the players perform it convincingly.**
+
+
+## Unified conductor and event scheduler
+
+`orch_conductor_t` is the bounded integration point for the current host
+engine. It owns the instrument engine, Tonnetz phrase state, ARP pattern
+state, ornament state, per-part preset selection and a fixed event queue.
+The host-facing player should call `orch_conductor_render()`; it should not
+call the engine renderer directly when scheduled playback is enabled.
+
+### Signal and control path
+
+```text
+MIDI / external events ───────────────────────────┐
+                                                  v
+Tonnetz steps -> chord lanes -> optional ARP pattern -> optional ornaments
+                                                  |
+                                                  v
+                                   fixed, frame-sorted event queue
+                                                  |
+                                  exact-frame note-on / note-off
+                                                  |
+                              per-part preset -> orchestra engine
+                                                  |
+                            dual-table instrument excitation scans
+                                                  |
+                                      stereo voice mixer
+```
+
+- `orch_conductor_set_sequence()` enables an autonomous frame-clocked
+  Tonnetz sequence. The first step is emitted at the current render frame;
+  later steps follow the supplied frame/tick interval.
+- `orch_conductor_set_tonnetz()` atomically replaces phrase configuration
+  and resets its traversal state.
+- `orch_conductor_set_arp()` enables the chord-to-pattern stage;
+  `orch_conductor_set_arp_steps()` bounds each phrase to 1–16 steps.
+- Optional ornament generation runs after ARP pattern generation, so each
+  generated note retains its part, velocity, articulation and parent trace.
+- `orch_conductor_set_part_preset()` selects the instrument model per lane.
+  Percussion presets use their paired body/texture values; melodic presets
+  configure family, tone model, ADSR, CC2 default and pan.
+- CC11 and CC2 are forwarded to active voices. MIDI note-on events with a
+  zero duration remain open until an explicit note-off arrives.
+
+### Timing, memory and CPU
+
+The scheduler uses a fixed 64-event array (no heap and no dynamic allocation).
+Events are inserted in frame order; render is split only at the next event or
+sequence boundary, so note starts and releases are applied at their target
+sample frame. Queue insertion is control/event-rate work, not per-sample work.
+A note-on/note-off pair is reserved atomically to prevent a full queue from
+leaving a voice stuck. Overflow is counted in `dropped_events`.
+
+The renderer retains the existing fixed 16-voice engine. No extra oscillator,
+filter, modulation subsystem, ensemble or effect layer is added. Reverb
+remains outside this scheduler as the sole FX layer. Host integration tests
+cover autonomous sequence timing, ARP phrase scheduling, open MIDI gates,
+CC forwarding and queue overflow. FM1 target compilation, RAM accounting,
+cycle profiling and listening remain required before hardware claims.
+
+
+## Player and section conductor layer
+
+The conductor now contains a compact performance state for each of the eight
+parts (virtual players) and each instrument family (orchestral section).
+Preset assignment automatically moves a player into the matching family
+section and updates that section's player mask.
+
+### Conductor responsibilities
+
+- **Section expression:** one section-level CC11 value, multiplied by each
+  player's own expression value and forwarded to the existing engine.
+- **Section dynamics:** a velocity scale is applied once at event time, not
+  in the audio sample loop.
+- **Section articulation:** a default articulation is inherited only by
+  events that do not explicitly carry one.
+- **Section enable/mute:** prevents new events from entering and releases
+  currently sounding notes in that section.
+- **Player enable/mute:** individual virtual players can be removed from
+  divisi and their current notes released.
+- **Divisi:** when enabled for a section, incoming note events are assigned
+  round-robin to enabled players belonging to that section. A fixed note-ID
+  route table preserves the selected player until the matching note-off.
+  The source pitch and note identity are not changed.
+
+### CPU and memory
+
+Player and section states are fixed-size structs. Divisi uses a fixed 32-entry
+note route table; the scheduler remains a fixed 64-event queue. The section
+and player multipliers are calculated at event/control rate. There is no
+per-sample conductor work and no dynamic allocation. Divisi changes only
+which existing part owns a note; it does not duplicate voices or add DSP.
+
+The first implementation deliberately uses deterministic round-robin
+distribution. It is not yet a full register-aware score divider: range-aware
+orchestral assignment and voice-leading are separate future work. The
+conductor remains interpretive and does not rewrite the composition.

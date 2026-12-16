@@ -17,13 +17,14 @@ int main(void)
     in.duration_frames=1200u; in.duration_ticks=48u;
     in.source_event_id=0x10000001u; in.note_id=0x4001u;
     in.pitch=60u; in.velocity=104u; in.part=1u; in.section=2u; in.player=2u;
+    in.articulation=ORCH_EVENT_ARTIC_MARCATO;
     x.family=ORCH_ARP_FAMILY_STRINGS;
     orch_arp_init(&s); orch_arp_config_init(&c);
     n=orch_arp_articulate(&s,&c,&x,&in,out,ORCH_ARP_MAX_EVENTS);
     assert(n==2u);
     assert(out[0].type==ORCH_EVENT_NOTE_ON && out[1].type==ORCH_EVENT_NOTE_OFF);
     assert(out[0].source==ORCH_EVENT_SOURCE_TONNETZ && out[0].note_id==in.note_id);
-    assert(out[1].target_frame==2200u && out[0].articulation==ORCH_ARP_ARTIC_NONE);
+    assert(out[1].target_frame==2200u && out[0].articulation==ORCH_EVENT_ARTIC_MARCATO);
     c.enabled_mask=ORCH_ARP_MASK(ORCH_ARP_ARTIC_TRILL);
     c.probability=127u; c.ornament_density=127u; c.segments=4u; c.neighbor_interval=2u;
     orch_arp_init(&s);
@@ -34,6 +35,8 @@ int main(void)
     assert(out[1].type==ORCH_EVENT_NOTE_OFF && out[1].target_frame<out[2].target_frame);
     assert(out[2].source==ORCH_EVENT_SOURCE_ARP && out[2].parent_event_id==in.source_event_id);
     assert(out[2].pitch==62u && out[4].pitch==60u && out[6].pitch==62u);
+    assert(out[0].articulation==ORCH_EVENT_ARTIC_MARCATO &&
+           out[0].ornament==ORCH_EVENT_ORNAMENT_TRILL);
     for(i=0u;i<n;i+=2u) {
         assert(out[i].type==ORCH_EVENT_NOTE_ON);
         assert(out[i+1u].type==ORCH_EVENT_NOTE_OFF);
@@ -48,12 +51,12 @@ int main(void)
     c.ornament_density=0u;
     orch_arp_init(&s);
     n=orch_arp_articulate(&s,&c,&x,&in,out,ORCH_ARP_MAX_EVENTS);
-    assert(n==2u && out[0].articulation==ORCH_ARP_ARTIC_NONE);
+    assert(n==2u && out[0].articulation==ORCH_EVENT_ARTIC_MARCATO);
     c.ornament_density=127u;
     c.probability=127u;
     orch_arp_init(&s);
     n=orch_arp_articulate(&s,&c,&x,&in,out,ORCH_ARP_MAX_EVENTS);
-    assert(n==2u && out[0].articulation==ORCH_ARP_ARTIC_LEGATO);
+    assert(n==2u && out[0].articulation==ORCH_EVENT_ARTIC_LEGATO);
     puts("ORCH ARP: opt-in articulations, instrument capability, parent trace, timing: ok");
     return 0;
 }

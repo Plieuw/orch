@@ -38,6 +38,34 @@ int main(void)
  assert(n==8u);
  assert(out[0].pitch==72u && out[2].pitch==68u &&
         out[4].pitch==64u && out[6].pitch==60u);
- puts("ORCH Tonnetz ARP: ordered chord traversal, parent trace and paired note lifecycle: ok");
+ chord[0].articulation=ORCH_EVENT_ARTIC_MARCATO;
+ c.mode=ORCH_ARP_PATTERN_UP_DOWN; c.octave_span=1u;
+ orch_arp_pattern_init(&s);
+ n=orch_arp_pattern_generate(&s,&c,chord,4u,3000u,96u,8u,out,32u);
+ assert(n==16u);
+ assert(out[0].pitch==60u && out[6].pitch==72u && out[8].pitch==68u);
+ assert(out[0].articulation==ORCH_EVENT_ARTIC_MARCATO);
+ c.mode=ORCH_ARP_PATTERN_ROTATE; c.octave_span=1u;
+ orch_arp_pattern_init(&s);
+ n=orch_arp_pattern_generate(&s,&c,chord,4u,4000u,192u,8u,out,32u);
+ assert(n==16u);
+ assert(out[0].pitch==60u && out[2].pitch==64u && out[4].pitch==68u && out[6].pitch==72u);
+ assert(out[8].pitch==76u && out[14].pitch==72u);
+ /* Every named traversal is bounded, produces paired notes and preserves source ownership. */
+ for(uint8_t mode=0u;mode<ORCH_ARP_PATTERN_MODE_COUNT;mode++) {
+  c.mode=mode;
+  orch_arp_pattern_init(&s);
+  assert(strlen(orch_arp_pattern_mode_name((orch_arp_pattern_mode_t)mode))>0u);
+  n=orch_arp_pattern_generate(&s,&c,chord,4u,5000u,240u,8u,out,32u);
+  assert(n==16u);
+  for(i=0u;i<8u;i++) {
+   assert(out[i*2u].type==ORCH_EVENT_NOTE_ON);
+   assert(out[i*2u+1u].type==ORCH_EVENT_NOTE_OFF);
+   assert(out[i*2u].note_id==out[i*2u+1u].note_id);
+   assert(out[i*2u].pitch<=127u);
+  }
+ }
+ assert(strcmp(orch_arp_pattern_mode_name((orch_arp_pattern_mode_t)255u),"")==0);
+ puts("ORCH Tonnetz ARP: traversal, rotating phrase, octave motion, parent trace and paired note lifecycle: ok");
  return 0;
 }

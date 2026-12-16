@@ -46,6 +46,13 @@ SEQ and ARP are two direct focuses of the same TONNETZ page, not two extra pages
 
 ## 3. Page contracts
 
+
+### MIDI / GLO page — orchestral drum kit
+
+The existing GLO/MIDI platform page remains the entry point for channel configuration; do not add a seventh ORCH musical page. Show MIDI channel 10 as **ORCH DRUM KIT** with a compact key-to-instrument legend or current-hit label. The four HOME orchestral parts remain melodic parts; channel-10 drum notes are dispatched to the dedicated drum-kit adapter and use the caller-assigned percussion part/bus. The drum kit is a grouped instrument set, not 13 extra melodic parts and not 13 new UI pages.
+
+The kit map is defined in [INSTRUMENT_CATALOGUE.md](INSTRUMENT_CATALOGUE.md). GM1-compatible keys are used where they match the orchestral kit; keys 82–86 are documented ORCH extensions for pitched percussion. The renderer must make those extension keys visually distinct from the GM1 range.
+
 ### 3.1 ORCH HOME — conductor's desk
 
 **Purpose:** show the state of the whole ensemble at a glance and make the common action—choosing a part/preset—immediate.
@@ -272,3 +279,107 @@ Definition of done:
 ## 9. Current status and non-claims
 
 The six-page interaction contract exists in the HAWK CHUA ORCH branch documentation, but it is not yet wired to the ORCH engine. The ORCH repository currently contains engine prototypes and host tests, not the finished LCD UI. The audit of `firmware/src/ui.c` on `Plieuw/hawk-chua:orch/first-engine` found no `FELUCCA_ORCH` references, so the compile-time isolation guard still has to be introduced. The existing renderer documents a 240 × 124 drawing canvas and a legacy page/button system; the ORCH plan must integrate through that system rather than assume a new display framework. This plan records the intended integration. It does not claim that any page, scene persistence or hardware interaction has already been implemented or tested.
+
+
+## 10. Unified conductor UI binding (2026-12-16)
+
+The six-page visual hierarchy now follows the current ORCH conductor/player/
+section model. The uploaded six-panel concert-console reference is the
+composition guide, while the actual FM1 renderer remains a one-page-at-a-time
+240 × 124 interface.
+
+The engine exposes a read-only `orch_conductor_status_t` through
+`orch_conductor_get_status()`. The snapshot is intended for the main/control
+loop and includes:
+
+- orchestra-wide active voice count, voice steals and dropped events;
+- per-player enabled state, family, preset, active notes and active voices;
+- player expression and velocity scale, section expression/enabled state and
+  divisi state;
+- phrase role, previous phrase role, phrase transition, current/peak/carried
+  tension and measure position.
+
+The page binding is:
+
+| UI page | Snapshot / control ownership |
+|---|---|
+| HOME | Four principal seats; aggregate active voices, steals and dropped events |
+| PART | Selected player preset/family/range, enable and section/divisi status |
+| ENVELOPE | Selected part's actual profile ADSR via envelope API |
+| PERFORMANCE | Phrase role/transition/tension plus player and section expression; CC2 stays profile-aware |
+| TONNETZ | Existing Tonnetz path, four lanes, sequence and ARP configuration |
+| SPACE | Shared room state and section sends only; no per-player FX |
+
+The current conductor supports up to eight virtual players while the reference
+HOME composition shows four principal orchestral seats. These are different
+concepts: HOME remains a readable four-seat overview, while PART/section focus
+can inspect the additional virtual players. Do not silently truncate the
+engine's player model or suggest that each Tonnetz lane is a fixed DSP voice.
+
+Phrase role and transition are heuristic conductor interpretation. The UI
+must show them as performance cues, not as verified score/cadence analysis.
+When phrasing is bypassed, display neutral/bypass state rather than a stale
+phrase label.
+
+### Integration boundary and status
+
+The status snapshot is implemented and host-test coverage checks its
+per-player voice counts, preset/family identity and phrase-transition fields.
+The six-page UI navigation/state model now lives in this repository at
+`firmware/include/orch_ui.h` and `firmware/src/orch_ui.c`. It owns the six
+screen identities, selected player, Tonnetz step and SEQ/ARP focus, and reads
+the conductor through the read-only snapshot API. Host tests exercise its
+navigation and data binding. The six SVG previews remain the visual reference.
+A pixel-level FM1 LCD renderer and hardware input adapter are not yet present
+in this repository; those are the next ORCH implementation layer, not a
+reason to move the UI work into another repository.
+
+
+## 11. Six-page UI model implementation
+
+The UI model is now implemented in the ORCH firmware tree:
+
+- `orch_ui_page_t`: HOME, PART, ENVELOPE, PERFORMANCE, TONNETZ and SPACE.
+- `orch_ui_tonnetz_focus_t`: SEQUENCE and ARP remain two focuses within TONNETZ.
+- `orch_ui_state_t`: current page, selected player, selected Tonnetz step and focus.
+- `orch_ui_read()`: produces one coherent UI snapshot by combining UI selection
+  state with `orch_conductor_get_status()`.
+
+Navigation is bounded and allocation-free. Player selection wraps over the
+conductor's configured player capacity; Tonnetz step selection is bounded by
+the supplied active step count. Invalid page/focus values are ignored.
+The model is deliberately independent of a particular LCD driver, so the
+six-page UI, tests and visual contract remain owned by `/orch`. A future
+FM1 display adapter will draw these six scenes using the target's native
+primitives and call the model from its main/control loop only.
+
+
+## 12. ORCH renderer and contextual encoder implementation (2026-12-16)
+
+The ORCH repository now includes a platform-neutral six-page renderer:
+
+- `orch_ui_display_t` supplies three host callbacks: RGB565 fill-rectangle, line and text drawing. The renderer does not depend on a particular LCD library and never enters the audio callback.
+- `orch_ui_render()` draws the current page into a 240 × 124 logical canvas. The FM1 adapter must map these callbacks to the actual panel driver and confirm that this logical size matches the selected hardware revision.
+- `orch_ui_read()` copies the live selected-part ADSR, Tonnetz root and step, ARP mode/gate/rate and selected player's CC2 excitation into the snapshot. Performance bars use live CC11 expression and CC2 excitation, not sample values.
+- `orch_ui_adjust_encoder()` maps detents to bounded control-rate operations: HOME/PART player and preset focus, player enable and section divisi; ENVELOPE ADSR; PERFORMANCE CC11, CC2 and phrase enable; TONNETZ root, transform, step and gate; ARP mode, octave span, rate and gate.
+- SPACE deliberately remains a visual shared-room page without active parameter adjustment. The current ORCH engine does not yet contain the shared reverb DSP/parameter state; the UI must not display pretend values or write non-existent room controls.
+
+Example integration from the FM1 main/UI loop (not the audio callback):
+
+```c
+orch_ui_snapshot_t snapshot;
+orch_ui_display_t display = {
+    .context = lcd_context,
+    .fill_rect = lcd_fill_rect_rgb565,
+    .line = lcd_draw_line_rgb565,
+    .text = lcd_draw_text
+};
+
+orch_ui_read(&ui_state, &conductor, &snapshot);
+orch_ui_render(&snapshot, &display);
+
+/* On a real encoder detent: */
+(void)orch_ui_adjust_encoder(&ui_state, &conductor, encoder_index, detents);
+```
+
+This is the renderer and control contract, not yet a board-specific FM1 integration. This repository does not contain the FM1 LCD driver, button/encoder scan codes, legacy CHUA page router, or firmware build target. The adapter still has to be implemented in the actual FM1 platform repository, with an ORCH-mode guard so CHUA remains behaviorally unchanged when ORCH is disabled. Hardware rendering, encoder feel, frame timing and sound response remain unverified until that adapter is built and tested on the device. Host CI covers the renderer callbacks and contextual control mapping only.

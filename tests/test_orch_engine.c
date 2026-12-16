@@ -86,6 +86,46 @@ int main(void)
     orch_engine_render(&e, audio, 12000u);
     assert(orch_engine_active_voices(&e) == 0u);
 
-    puts("ORCH engine: four instrument families, ADSR, CC11/CC2, note ownership, 16-voice allocation: ok");
+    /* Scheduled Tonnetz/ARP events enter the same engine path. Event
+       velocity changes the precomputed second-table scan rate; articulation
+       is translated once at event time, never in the sample loop. */
+    {
+        orch_event_t event;
+        orch_engine_t soft, strong, overlap;
+        memset(&event, 0, sizeof(event));
+        orch_engine_init(&soft);
+        orch_engine_init(&strong);
+        event.type = ORCH_EVENT_NOTE_ON;
+        event.source = ORCH_EVENT_SOURCE_ARP;
+        event.pitch = 60u;
+        event.velocity = 32u;
+        event.part = 0u;
+        event.articulation = ORCH_EVENT_ARTIC_MARCATO;
+        event.ornament = ORCH_EVENT_ORNAMENT_TRILL;
+        event.note_id = 700u;
+        assert(orch_engine_apply_event(&soft, &event));
+        event.velocity = 120u;
+        event.note_id = 701u;
+        assert(orch_engine_apply_event(&strong, &event));
+        assert(soft.voices[0].articulation == ORCH_ARTICULATION_MARCATO);
+        assert(soft.voices[0].ornament == ORCH_EVENT_ORNAMENT_TRILL);
+        assert(strong.voices[0].articulation == ORCH_ARTICULATION_MARCATO);
+        assert(soft.voices[0].scan_phase_inc != strong.voices[0].scan_phase_inc);
+        event.type = ORCH_EVENT_NOTE_OFF;
+        event.note_id = 700u;
+        assert(orch_engine_apply_event(&soft, &event));
+        assert(soft.voices[0].stage == ORCH_ENV_RELEASE);
+        orch_engine_init(&overlap);
+        event.type = ORCH_EVENT_NOTE_ON;
+        event.articulation = ORCH_EVENT_ARTIC_NONE;
+        event.note_id = 702u;
+        assert(orch_engine_apply_event(&overlap, &event));
+        event.articulation = ORCH_EVENT_ARTIC_MARCATO;
+        event.note_id = 703u;
+        assert(orch_engine_apply_event(&overlap, &event));
+        assert(overlap.voices[0].articulation == ORCH_ARTICULATION_NORMAL);
+        assert(overlap.voices[1].articulation == ORCH_ARTICULATION_MARCATO);
+    }
+    puts("ORCH engine: scheduled events, phrase dynamics, ADSR, CC11/CC2, ownership, 16-voice allocation: ok");
     return 0;
 }
