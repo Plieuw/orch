@@ -14,6 +14,7 @@ int main(void)
     c.steps[0].transform=ORCH_TONNETZ_HOLD;
     c.steps[1].transform=ORCH_TONNETZ_L;
     c.steps[2].transform=ORCH_TONNETZ_R;
+    c.steps[1].articulation=ORCH_EVENT_ARTIC_MARCATO;
     for(i=0u;i<3u;i++) { c.steps[i].velocity=100u; c.steps[i].gate=80u; }
     orch_tonnetz_init(&s,&c);
     n=orch_tonnetz_next_step(&s,&c,1000u,0u,1000u,24u,e,ORCH_TONNETZ_LANES);
@@ -28,6 +29,7 @@ int main(void)
     }
     n=orch_tonnetz_next_step(&s,&c,2000u,24u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==4u && s.root_pc==4u && s.minor==1u);
+    assert(e[0].articulation==ORCH_EVENT_ARTIC_MARCATO);
     orch_tonnetz_get_metrics(&s,&d,&t,&m);
     assert(d==4u && t==72u);
     n=orch_tonnetz_next_step(&s,&c,3000u,48u,1000u,24u,e,ORCH_TONNETZ_LANES);
