@@ -22,22 +22,23 @@ static int queue_insert(orch_conductor_t *c,const orch_event_t *event)
     c->queue_count++;
     return 1;
 }
-static void queue_note_pair(orch_conductor_t *c,const orch_event_t *on)
+static int queue_note_pair(orch_conductor_t *c,const orch_event_t *on)
 {
     orch_event_t off;
     uint8_t needed=on->duration_frames?2u:1u;
     if((uint16_t)c->queue_count+needed>ORCH_CONDUCTOR_QUEUE_CAPACITY) {
         c->dropped_events++;
-        return;
+        return 0;
     }
     (void)queue_insert(c,on);
-    if(!on->duration_frames) return;
+    if(!on->duration_frames) return 1;
     off=*on;
     off.type=ORCH_EVENT_NOTE_OFF;
     off.target_frame=on->target_frame+on->duration_frames;
     off.duration_frames=0u;
     off.duration_ticks=0u;
     (void)queue_insert(c,&off);
+    return 1;
 }
 static void schedule_generated(orch_conductor_t *c,const orch_event_t *events,
                                uint8_t count,uint8_t include_offs)
@@ -53,7 +54,7 @@ static void schedule_generated(orch_conductor_t *c,const orch_event_t *events,
     }
     for(i=0u;i<count;i++) {
         if(events[i].type==ORCH_EVENT_NOTE_ON) {
-            if(include_offs) queue_note_pair(c,&events[i]);
+            if(include_offs) (void)queue_note_pair(c,&events[i]);
             else (void)queue_insert(c,&events[i]);
         } else if(!include_offs) {
             (void)queue_insert(c,&events[i]);
@@ -171,7 +172,8 @@ int orch_conductor_schedule(orch_conductor_t *c,const orch_event_t *event)
     if(!c || !event || event->part>=ORCH_MAX_PARTS) return 0;
     if(event->type==ORCH_EVENT_NOTE_OFF) return queue_insert(c,event);
     if(event->type!=ORCH_EVENT_NOTE_ON) return 0;
-    if(!c->ornaments_enabled) { queue_note_pair(c,event); return 1; }
+    if(!c->ornaments_enabled || !event->duration_frames)
+        return queue_note_pair(c,event);
     context.family=(uint8_t)c->engine.part_family[event->part];
     n=orch_arp_articulate(&c->ornament,&c->ornament_config,&context,event,
                           generated,ORCH_ARP_MAX_EVENTS);
