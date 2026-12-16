@@ -59,6 +59,37 @@ typedef enum {
 } orch_phrase_transition_t;
 
 typedef struct {
+    uint8_t enabled;
+    uint8_t family;
+    uint8_t preset;
+    uint8_t active_notes;
+    uint8_t active_voices;
+    uint8_t expression;
+    uint8_t velocity_scale;
+    uint8_t section_expression;
+    uint8_t section_enabled;
+    uint8_t divisi_enabled;
+} orch_player_snapshot_t;
+
+typedef struct {
+    uint8_t active_voices;
+    uint8_t phrase_enabled;
+    uint8_t phrase_position;
+    uint8_t phrase_length_steps;
+    uint8_t phrase_role;
+    uint8_t previous_phrase_role;
+    uint8_t phrase_transition;
+    uint8_t phrase_tension;
+    uint8_t phrase_peak_tension;
+    uint8_t phrase_memory_tension;
+    uint8_t measure_position;
+    uint16_t measure_index;
+    uint32_t dropped_events;
+    uint32_t voice_steals;
+    orch_player_snapshot_t players[ORCH_MAX_PARTS];
+} orch_conductor_status_t;
+
+typedef struct {
     orch_engine_t engine;
     orch_tonnetz_config_t tonnetz_config;
     orch_tonnetz_state_t tonnetz;
@@ -103,6 +134,9 @@ typedef struct {
 } orch_conductor_t;
 
 void orch_conductor_init(orch_conductor_t *conductor);
+/* Read-only UI/telemetry snapshot; safe for the main/control loop. */
+void orch_conductor_get_status(const orch_conductor_t *conductor,
+                               orch_conductor_status_t *status);
 int orch_conductor_set_part_preset(orch_conductor_t *conductor,uint8_t part,
                                    orch_preset_id_t preset);
 void orch_conductor_set_drum_pattern(orch_conductor_t *conductor,orch_drum_pattern_t pattern);
