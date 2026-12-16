@@ -21,32 +21,26 @@ footer{border-top:1px solid var(--line);padding-top:20px;margin-top:42px;color:v
 </style>
 </head>
 <body><main>
-<header><div class="kicker">ORCH · M-VAVE FM1</div><h1>Installatiehandleiding</h1>
-<p>De praktische route om de ORCH-prototypebuild te vinden, te downloaden en op de FM1 te installeren. Deze handleiding wordt gepubliceerd vanuit de zelfstandige ORCH-repository.</p></header>
-<section class="panel warning"><strong>Experimentele build</strong><p>ORCH is nog in ontwikkeling. De hosttests en firmwarebuild zijn geen bewijs van correcte werking op fysieke FM1-hardware. Maak eerst een back-up van je presets. Flashen is op eigen risico; onderbreek het flashproces niet.</p></section>
-<h2>1. Download de firmwarebuild</h2>
+<header><div class="kicker">ORCH · M-VAVE FM1</div><h1>Firmware & installatie</h1>
+<p>ORCH wordt een zelfstandige orkestfirmware. De FM1 Open SDK is de gekozen hardwarelaag, zodat USB-MIDI, TRS/DIN-MIDI én Bluetooth LE MIDI behouden blijven.</p></header>
+<section class="panel warning"><strong>Nog geen hardware-vrijgegeven ORCH-build</strong><p>De software en hosttests zijn in ontwikkeling. Een geslaagde host- of cross-compile bewijst niet dat de firmware veilig en correct op een fysieke FM1 draait. De eerdere FM1 Open beta's 1 en 2 zijn ingetrokken; gebruik die niet. Ik publiceer hier pas een installatiebuild wanneer de nieuwe ORCH-integratie opnieuw gebouwd en op hardware gevalideerd is.</p></section>
+<h2>Gekozen platform</h2>
+<p>ORCH gebruikt de FM1 Open SDK voor audio, toetsen, encoders, LEDs, scherm, flash, updates en MIDI-transport. De SDK-MIDI-laag blijft behouden voor:</p>
+<ul><li>USB-MIDI in en uit.</li><li>TRS/DIN-MIDI in en uit.</li><li>Bluetooth LE MIDI in en uit.</li><li>MIDI-clock, transport, kanaalroutering en expressiecontrollers.</li></ul>
+<p>De kale Felucca-MIDI-route is niet de releasebasis, omdat die niet dezelfde SDK-BLE-MIDI-poorten levert. CHUA als instrument, de CHUA-presetbank en de oude synth-/FX-interface horen niet in de uiteindelijke ORCH-build.</p>
+<h2>Voortgang controleren</h2>
 <ol class="steps">
-<li>Open de <a href="https://github.com/Plieuw/hawk-chua/tree/orch/first-engine">HAWK CHUA-branch <code>orch/first-engine</code></a>. De FM1-integratie staat momenteel daar; deze ORCH-repository bevat de architectuur en documentatie.</li>
-<li>Open <a href="https://github.com/Plieuw/hawk-chua/actions">GitHub Actions</a> en kies de meest recente geslaagde <strong>firmware</strong>-workflow-run voor <code>orch/first-engine</code>.</li>
-<li>Scroll naar <strong>Artifacts</strong> en download het firmware-artefact. Pak de ZIP uit; zoek het bestand <code>.fwsc</code>.</li>
-<li>Controleer dat je de ORCH-branchbuild hebt geselecteerd, niet een gewone HAWK CHUA-build van een andere branch.</li>
+<li>Bekijk de <a href="https://github.com/Plieuw/orch/tree/feature/full-instrument-catalogue">ORCH-engine en UI-broncode</a>.</li>
+<li>Bekijk de <a href="https://github.com/Plieuw/hawk-chua/tree/orch/first-engine/open">FM1 Open-platformintegratie</a> en de <a href="https://github.com/Plieuw/hawk-chua/blob/orch/first-engine/open/app/hc_midi.c">MIDI/BLE-transportbrug</a>.</li>
+<li>Controleer de <a href="https://github.com/Plieuw/hawk-chua/actions/workflows/open.yml">FM1 Open-buildworkflow</a> en de hosttests voordat je een nieuwe build als kandidaat beschouwt.</li>
 </ol>
-<h2>2. Flash de FM1</h2>
-<ol class="steps">
-<li>Open de bestaande <a href="https://plieuw.github.io/hawk-chua/webapp/installer/?beta">HAWK CHUA beta-installer</a>.</li>
-<li>Volg de instructies van de installer en selecteer het gedownloade <code>.fwsc</code>-bestand wanneer daarom wordt gevraagd.</li>
-<li>Wacht tot de installer volledig klaar is voordat je de FM1 loskoppelt of opnieuw opstart.</li>
-</ol>
-<div class="panel"><strong>Als de installer de FM1 niet herkent</strong><p>Stop dan en probeer niet willekeurig andere firmwarebestanden. Gebruik de herstelprocedure uit de <a href="https://github.com/Plieuw/hawk-chua/tree/main">HAWK CHUA-repository</a> en controleer eerst chipset/firmwarevariant.</p></div>
-<h2>3. Wat zit er in deze prototype?</h2>
-<ul><li>Vier orkestpartijen als uitgangspunt: contrabas, cello, altviool en viool.</li><li>Een begrensde voice allocator en instrumentprofielen.</li><li>Tonnetz- en ARP/SEQ-integratie als prototype, met behoud van de bronnotensequentie.</li><li>Instrumentgerichte ADSR/one-shot-enveloppen.</li></ul>
-<p>De interface, presetopslag, gedeelde reverb en volledige hardwarevalidatie zijn nog niet afgerond. Het aantal softwarevoices is geen gegarandeerde hardwarepolyfonie.</p>
+<div class="panel"><strong>Waarom de oude CHUA-firmware niet gebruiken?</strong><p>De oude firmwarebasis bevat instrument-, preset- en UI-code die ORCH niet nodig heeft. We isoleren die onderdelen, maar behouden de FM1-hardwarelaag en alle benodigde MIDI/BLE-transportcode. De opruiming gebeurt pas na controle van afhankelijkheden en de uiteindelijke linkmap.</p></div>
 <h2>Projectlinks</h2><div class="links">
 <a href="https://github.com/Plieuw/orch">ORCH-bronrepository</a>
-<a href="https://github.com/Plieuw/orch/tree/main/docs">Technische documentatie</a>
-<a href="https://github.com/Plieuw/orch/blob/main/docs/ORCH_UI_IMPLEMENTATION_PLAN.md">ORCH UI-plan (6 pagina’s)</a>
-<a href="https://github.com/Plieuw/hawk-chua/pull/8">FM1-integratie PR</a>
-<a href="https://github.com/Plieuw/hawk-chua/actions">Firmwarebuilds</a>
+<a href="https://github.com/Plieuw/orch/blob/feature/full-instrument-catalogue/docs/ORCH_PLATFORM_BOUNDARY.md">Platform- en opruimcontract</a>
+<a href="https://github.com/Plieuw/orch/blob/feature/full-instrument-catalogue/docs/ORCH_UI_IMPLEMENTATION_PLAN.md">ORCH UI-plan (6 pagina’s)</a>
+<a href="https://github.com/Plieuw/hawk-chua/tree/orch/first-engine/open">FM1 Open-integratie</a>
+<a href="https://github.com/Plieuw/hawk-chua/actions">Builds en tests</a>
 </div>
 <footer>ORCH · Experimenteel FM1-project · Deze pagina wordt vanuit de ORCH-repository gepubliceerd.</footer>
 </main></body></html>
