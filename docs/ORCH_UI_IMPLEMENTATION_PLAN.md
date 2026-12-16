@@ -352,3 +352,34 @@ The model is deliberately independent of a particular LCD driver, so the
 six-page UI, tests and visual contract remain owned by `/orch`. A future
 FM1 display adapter will draw these six scenes using the target's native
 primitives and call the model from its main/control loop only.
+
+
+## 12. ORCH renderer and contextual encoder implementation (2026-12-16)
+
+The ORCH repository now includes a platform-neutral six-page renderer:
+
+- `orch_ui_display_t` supplies three host callbacks: RGB565 fill-rectangle, line and text drawing. The renderer does not depend on a particular LCD library and never enters the audio callback.
+- `orch_ui_render()` draws the current page into a 240 × 124 logical canvas. The FM1 adapter must map these callbacks to the actual panel driver and confirm that this logical size matches the selected hardware revision.
+- `orch_ui_read()` copies the live selected-part ADSR, Tonnetz root and step, ARP mode/gate/rate and selected player's CC2 excitation into the snapshot. Performance bars use live CC11 expression and CC2 excitation, not sample values.
+- `orch_ui_adjust_encoder()` maps detents to bounded control-rate operations: HOME/PART player and preset focus, player enable and section divisi; ENVELOPE ADSR; PERFORMANCE CC11, CC2 and phrase enable; TONNETZ root, transform, step and gate; ARP mode, octave span, rate and gate.
+- SPACE deliberately remains a visual shared-room page without active parameter adjustment. The current ORCH engine does not yet contain the shared reverb DSP/parameter state; the UI must not display pretend values or write non-existent room controls.
+
+Example integration from the FM1 main/UI loop (not the audio callback):
+
+```c
+orch_ui_snapshot_t snapshot;
+orch_ui_display_t display = {
+    .context = lcd_context,
+    .fill_rect = lcd_fill_rect_rgb565,
+    .line = lcd_draw_line_rgb565,
+    .text = lcd_draw_text
+};
+
+orch_ui_read(&ui_state, &conductor, &snapshot);
+orch_ui_render(&snapshot, &display);
+
+/* On a real encoder detent: */
+(void)orch_ui_adjust_encoder(&ui_state, &conductor, encoder_index, detents);
+```
+
+This is the renderer and control contract, not yet a board-specific FM1 integration. This repository does not contain the FM1 LCD driver, button/encoder scan codes, legacy CHUA page router, or firmware build target. The adapter still has to be implemented in the actual FM1 platform repository, with an ORCH-mode guard so CHUA remains behaviorally unchanged when ORCH is disabled. Hardware rendering, encoder feel, frame timing and sound response remain unverified until that adapter is built and tested on the device. Host CI covers the renderer callbacks and contextual control mapping only.
