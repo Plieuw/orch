@@ -61,6 +61,27 @@ int main(void)
     assert(engine.voices[1].tone_model == ORCH_TONE_HARPSICHORD);
     assert(!orch_preset_note_on(&engine, 5u, 110u, 100u, 2u, ORCH_PRESET_HARPSICHORD));
 
-    puts("ORCH presets: 32 instruments, tone models, ranges and CC2 roles: ok");
+    /* Channel 10 is a note-mapped drum kit, not a melodic program change. */
+    assert(orch_drum_map_find(36u)->preset == ORCH_PRESET_BASS_DRUM);
+    assert(orch_drum_map_find(38u)->preset == ORCH_PRESET_CONCERT_SNARE);
+    assert(orch_drum_map_find(54u)->preset == ORCH_PRESET_TAMBOURINE);
+    assert(orch_drum_map_find(81u)->preset == ORCH_PRESET_TRIANGLE);
+    assert(orch_drum_map_find(82u)->preset == ORCH_PRESET_GLOCKENSPIEL);
+    assert(orch_drum_map_find(86u)->preset == ORCH_PRESET_TUBULAR_BELLS);
+    assert(orch_drum_map_find(34u) == 0);
+    assert(orch_drum_map_find(39u) == 0); /* GM hand clap not in this orchestra kit */
+
+    assert(orch_midi_note_on(&engine, 6u, ORCH_MIDI_CHANNEL_DRUMS,
+                             36u, 100u, 3u, ORCH_PRESET_VIOLIN));
+    assert(engine.voices[2].family == ORCH_FAMILY_PERCUSSION);
+    assert(engine.voices[2].tone_model == ORCH_TONE_MEMBRANE);
+    assert(engine.voices[2].pitch == 36u);
+    assert(orch_midi_note_on(&engine, 7u, 0u, 60u, 100u, 4u,
+                             ORCH_PRESET_VIOLIN));
+    assert(engine.voices[3].family == ORCH_FAMILY_STRINGS);
+    assert(!orch_midi_note_on(&engine, 8u, ORCH_MIDI_CHANNEL_DRUMS,
+                              39u, 100u, 3u, ORCH_PRESET_VIOLIN));
+
+    puts("ORCH presets: 32 instruments, channel-10 drum map, tone models and ranges: ok");
     return 0;
 }
