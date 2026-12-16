@@ -23,6 +23,20 @@ typedef enum {
 } orch_family_t;
 
 typedef enum {
+    ORCH_TONE_BOWED = 0,
+    ORCH_TONE_FLUTE,
+    ORCH_TONE_REED,
+    ORCH_TONE_BRASS,
+    ORCH_TONE_HARP,
+    ORCH_TONE_HARPSICHORD,
+    ORCH_TONE_MEMBRANE,
+    ORCH_TONE_METAL,
+    ORCH_TONE_MALLET,
+    ORCH_TONE_WOODBLOCK,
+    ORCH_TONE_COUNT
+} orch_tone_model_t;
+
+typedef enum {
     ORCH_ENV_OFF = 0,
     ORCH_ENV_ATTACK,
     ORCH_ENV_DECAY,
@@ -49,6 +63,7 @@ typedef struct {
     uint8_t velocity;
     uint8_t part;
     uint8_t family;
+    uint8_t tone_model;
     uint8_t pan;
     uint8_t expression;
     uint8_t breath;
@@ -61,6 +76,7 @@ typedef struct {
     orch_adsr_t adsr[ORCH_FAMILY_COUNT];
     orch_adsr_t part_adsr[ORCH_MAX_PARTS];
     uint8_t part_family[ORCH_MAX_PARTS];
+    uint8_t part_tone_model[ORCH_MAX_PARTS];
     uint8_t part_expression[ORCH_MAX_PARTS];
     uint8_t part_breath[ORCH_MAX_PARTS];
     uint8_t part_pan[ORCH_MAX_PARTS];
@@ -75,6 +91,9 @@ void orch_engine_set_adsr(orch_engine_t *engine, orch_family_t family,
 void orch_engine_set_part_pan(orch_engine_t *engine, uint8_t part, uint8_t pan);
 int orch_engine_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
                         uint8_t velocity, uint8_t part, orch_family_t family);
+int orch_engine_note_on_tone(orch_engine_t *engine, uint32_t note_id,
+                             uint8_t pitch, uint8_t velocity, uint8_t part,
+                             orch_family_t family, orch_tone_model_t tone);
 void orch_engine_note_off(orch_engine_t *engine, uint32_t note_id);
 void orch_engine_control_change(orch_engine_t *engine, uint8_t part,
                                 uint8_t controller, uint8_t value);
