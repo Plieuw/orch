@@ -18,6 +18,8 @@ static void refresh_player_expression(orch_conductor_t *c,uint8_t part)
     orch_engine_control_change(&c->engine,part,11u,scaled_midi(p->expression,s->expression));
 }
 
+static int queue_note_pair(orch_conductor_t *c,const orch_event_t *on);
+static void schedule_generated(orch_conductor_t *c,const orch_event_t *events,uint8_t count,uint8_t include_offs);
 typedef struct { uint8_t note[3]; } orch_drum_step_t;
 static const orch_drum_step_t s_drum_patterns[ORCH_DRUM_PATTERN_COUNT][16] = {
     { /* orchestral punctuation: timpani, bass drum, cymbal, snare */
@@ -83,9 +85,8 @@ static uint8_t schedule_drum_step(orch_conductor_t *c,uint8_t part,uint8_t step,
         base.target_frame=frame;
         base.musical_tick=tick;
         base.duration_frames=step_frames?((step_frames*3u)/4u):1u;
-        base.note_id=0x50000000u | ((uint32_t)(step&15u)<<12) |
-                     ((uint32_t)slot<<8) | (uint32_t)(c->sequence_tick&0xffu);
-        base.source_event_id=0x51000000u | ((uint32_t)(step&15u)<<8) | slot;
+        base.note_id=c->next_drum_note_id++;
+        base.source_event_id=base.note_id ^ 0x01000000u;
         if(c->arp_enabled) {
             orch_arp_pattern_config_t cfg=c->arp_config;
             uint8_t subdivisions=c->arp_steps>8u?8u:c->arp_steps;
@@ -243,6 +244,7 @@ void orch_conductor_init(orch_conductor_t *c)
     }
     c->arp_steps=4u;
     c->drum_pattern=ORCH_DRUM_PATTERN_ORCHESTRAL;
+    c->next_drum_note_id=0x50000000u;
 }
 int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
                                    orch_preset_id_t preset)
@@ -476,9 +478,10 @@ static void apply_event(orch_conductor_t *c,const orch_event_t *event)
     if(e.articulation==ORCH_EVENT_ARTIC_NONE &&
        section->articulation!=ORCH_ARTICULATION_NORMAL)
         e.articulation=section->articulation;
-    if(c->part_preset[e.part]<ORCH_PRESET_COUNT &&
-       orch_preset_get(c->part_preset[e.part])->family==ORCH_FAMILY_PERCUSSION) {
-        const orch_instrument_preset_t *p=orch_preset_get(c->part_preset[e.part]);
+    if(c->part_midi_channel[e.part]==ORCH_MIDI_CHANNEL_DRUMS) {
+        const orch_drum_map_entry_t *entry=orch_drum_map_find(e.pitch);
+        const orch_instrument_preset_t *p=entry?orch_preset_get(entry->preset):0;
+        if(!p) return;
         accepted=orch_engine_note_on_percussion(&c->engine,e.note_id,e.pitch,
             e.velocity,e.part,p->percussion_body,p->percussion_noise,p->percussion_brightness);
     } else accepted=orch_engine_apply_event(&c->engine,&e);
