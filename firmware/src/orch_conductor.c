@@ -6,6 +6,17 @@ static int32_t frame_delta(uint32_t a,uint32_t b)
 {
     return (int32_t)(a-b);
 }
+static uint8_t clamp_midi(uint8_t value) { return value>127u?127u:value; }
+static uint8_t scaled_midi(uint8_t a,uint8_t b)
+{
+    return (uint8_t)(((uint16_t)a*(uint16_t)b+63u)/127u);
+}
+static void refresh_player_expression(orch_conductor_t *c,uint8_t part)
+{
+    orch_player_state_t *p=&c->players[part];
+    orch_section_state_t *s=&c->sections[p->section];
+    orch_engine_control_change(&c->engine,part,11u,scaled_midi(p->expression,s->expression));
+}
 static int queue_insert(orch_conductor_t *c,const orch_event_t *event)
 {
     uint8_t i;
@@ -73,7 +84,20 @@ void orch_conductor_init(orch_conductor_t *c)
     orch_arp_pattern_init(&c->arp);
     orch_arp_config_init(&c->ornament_config);
     orch_arp_init(&c->ornament);
-    for(i=0u;i<ORCH_MAX_PARTS;i++) c->part_preset[i]=ORCH_PRESET_VIOLIN;
+    for(i=0u;i<ORCH_FAMILY_COUNT;i++) {
+        c->sections[i].enabled=1u;
+        c->sections[i].expression=127u;
+        c->sections[i].velocity_scale=127u;
+        c->sections[i].articulation=ORCH_ARTICULATION_NORMAL;
+    }
+    for(i=0u;i<ORCH_MAX_PARTS;i++) {
+        c->part_preset[i]=ORCH_PRESET_VIOLIN;
+        c->players[i].enabled=1u;
+        c->players[i].section=ORCH_FAMILY_STRINGS;
+        c->players[i].expression=127u;
+        c->players[i].velocity_scale=127u;
+        c->sections[ORCH_FAMILY_STRINGS].player_mask|=(uint8_t)(1u<<i);
+    }
     c->arp_steps=4u;
 }
 int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
@@ -81,9 +105,63 @@ int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
 {
     if(!c || part>=ORCH_MAX_PARTS || !orch_preset_get(preset)) return 0;
     if(!orch_preset_apply(&c->engine,part,preset)) return 0;
+    c->sections[c->players[part].section].player_mask&=(uint8_t)~(1u<<part);
+    c->players[part].section=(uint8_t)orch_preset_get(preset)->family;
+    c->sections[c->players[part].section].player_mask|=(uint8_t)(1u<<part);
     c->part_preset[part]=preset;
+    refresh_player_expression(c,part);
     return 1;
 }
+
+void orch_conductor_set_section_expression(orch_conductor_t *c,uint8_t section,uint8_t value)
+{
+    uint8_t i;
+    if(!c || section>=ORCH_FAMILY_COUNT) return;
+    c->sections[section].expression=clamp_midi(value);
+    for(i=0u;i<ORCH_MAX_PARTS;i++)
+        if(c->players[i].section==section) refresh_player_expression(c,i);
+}
+void orch_conductor_set_section_velocity(orch_conductor_t *c,uint8_t section,uint8_t scale)
+{
+    if(c && section<ORCH_FAMILY_COUNT) c->sections[section].velocity_scale=clamp_midi(scale);
+}
+void orch_conductor_set_section_articulation(orch_conductor_t *c,uint8_t section,orch_articulation_t articulation)
+{
+    if(c && section<ORCH_FAMILY_COUNT && articulation<ORCH_ARTICULATION_COUNT)
+        c->sections[section].articulation=(uint8_t)articulation;
+}
+void orch_conductor_set_section_enabled(orch_conductor_t *c,uint8_t section,uint8_t enabled)
+{
+    uint8_t i;
+    if(!c || section>=ORCH_FAMILY_COUNT) return;
+    c->sections[section].enabled=(uint8_t)(enabled!=0u);
+    if(!enabled) for(i=0u;i<ORCH_MAX_PARTS;i++)
+        if(c->players[i].section==section) orch_engine_all_notes_off(&c->engine,i);
+}
+void orch_conductor_set_section_divisi(orch_conductor_t *c,uint8_t section,uint8_t enabled)
+{
+    if(c && section<ORCH_FAMILY_COUNT) {
+        c->sections[section].divisi_enabled=(uint8_t)(enabled!=0u);
+        c->sections[section].divisi_cursor=0u;
+    }
+}
+void orch_conductor_set_player_enabled(orch_conductor_t *c,uint8_t part,uint8_t enabled)
+{
+    if(!c || part>=ORCH_MAX_PARTS) return;
+    c->players[part].enabled=(uint8_t)(enabled!=0u);
+    if(!enabled) orch_engine_all_notes_off(&c->engine,part);
+}
+void orch_conductor_set_player_expression(orch_conductor_t *c,uint8_t part,uint8_t value)
+{
+    if(!c || part>=ORCH_MAX_PARTS) return;
+    c->players[part].expression=clamp_midi(value);
+    refresh_player_expression(c,part);
+}
+void orch_conductor_set_player_velocity(orch_conductor_t *c,uint8_t part,uint8_t scale)
+{
+    if(c && part<ORCH_MAX_PARTS) c->players[part].velocity_scale=clamp_midi(scale);
+}
+
 void orch_conductor_set_tonnetz(orch_conductor_t *c,const orch_tonnetz_config_t *config)
 {
     if(!c || !config) return;
