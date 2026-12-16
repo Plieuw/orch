@@ -5,7 +5,10 @@
 #define ORCH_ARP_PATTERN_MAX_STEPS 16u
 typedef enum {
  ORCH_ARP_PATTERN_AS_PLAYED=0, ORCH_ARP_PATTERN_UP, ORCH_ARP_PATTERN_DOWN,
- ORCH_ARP_PATTERN_UP_DOWN, ORCH_ARP_PATTERN_ROTATE
+ ORCH_ARP_PATTERN_UP_DOWN, ORCH_ARP_PATTERN_ROTATE, ORCH_ARP_PATTERN_DOWN_UP,
+ ORCH_ARP_PATTERN_PAIRS, ORCH_ARP_PATTERN_OCTAVE_ALTERNATE,
+ ORCH_ARP_PATTERN_CONVERGE, ORCH_ARP_PATTERN_DIVERGE,
+ ORCH_ARP_PATTERN_MODE_COUNT
 } orch_arp_pattern_mode_t;
 typedef struct {
  uint8_t mode, gate, octave_span;
@@ -15,7 +18,7 @@ typedef struct {
  uint8_t cursor, direction;
  uint32_t next_note_id, next_event_id;
 } orch_arp_pattern_state_t;
-void orch_arp_pattern_config_init(orch_arp_pattern_config_t *config);
+const char *orch_arp_pattern_mode_name(orch_arp_pattern_mode_t mode);\nvoid orch_arp_pattern_config_init(orch_arp_pattern_config_t *config);
 void orch_arp_pattern_init(orch_arp_pattern_state_t *state);
 uint8_t orch_arp_pattern_generate(orch_arp_pattern_state_t *state,
  const orch_arp_pattern_config_t *config,const orch_event_t *chord,uint8_t chord_count,
