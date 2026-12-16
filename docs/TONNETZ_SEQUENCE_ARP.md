@@ -93,3 +93,54 @@ the ARP adds a trill or tremolo ornament. Trill pitch alternation is already
 encoded in generated note events; tremolo adds the existing scan shimmer.
 The engine stores both values per voice, so a trill does not erase a marcato
 accent and a tremolo does not replace a pizzicato/legato base gesture.
+
+
+## 10. Percussion mode — MIDI channel 10
+
+Selecting any percussion preset on a conductor part assigns that part to
+zero-based MIDI channel 9 (human-facing MIDI channel 10). The conductor then
+uses the percussion sequencer instead of sending Tonnetz chord pitches to a
+pitched instrument. The Tonnetz clock and step progression still provide the
+shared musical timeline; the percussion lane interprets each step as a
+rhythmic position.
+
+Five fixed 16-step orchestral patterns are available:
+
+- **Orchestral:** timpani and bass-drum punctuation with cymbal and snare
+  responses.
+- **March:** bass drum and cymbal accents with alternating snare strokes.
+- **Timpani:** a rising/falling timpani register with a tam-tam opening accent.
+- **Texture:** woodblock, tambourine and triangle details.
+- **Roll:** continuous snare pattern with a rising velocity contour.
+
+The generated pitches are channel-10 kit keys, not chromatic notes. Each key
+is resolved through orch_drum_map_find() at note-on time, so bass drum,
+snare, cymbal, timpani, triangle, tam-tam, tambourine and woodblock use their
+own preset excitation profiles. The pitched percussion extensions remain
+available on keys 82–86.
+
+### ARP and sequence remain complementary
+
+The sequence chooses the 16-step drum-pattern position and the orchestral
+instrument hits for that position. If ARP is enabled, it subdivides each
+selected hit into a bounded roll/repetition within the same sequence step.
+The ARP inherits the current hit's drum key and velocity; it does not sort
+drum pitches, transpose them by octaves, or replace the sequence pattern.
+With ARP disabled, the sequence plays the pattern hits directly.
+
+The drum ARP uses the existing ARP step count (bounded to eight subdivisions
+for percussion) and gate setting. Note IDs remain unique and note-off events
+are paired through the same scheduler. Ornament processing is intentionally
+not layered over percussion ARP repetitions, avoiding duplicate rolls and
+keeping the two rhythmic layers predictable.
+
+### CPU and boundaries
+
+Pattern lookup is a small fixed table; no random generation, heap allocation,
+new DSP voice type or per-sample processing is introduced. All drum events
+are generated at sequence-step rate and enter the same 64-event conductor
+queue. The channel-10 part assignment is exposed through
+orch_conductor_get_part_midi_channel(). The external FM1 MIDI callback still
+needs to pass its incoming channel-10 events into the conductor's part/event
+adapter; host CI verifies the conductor behavior, not the physical FM1 MIDI
+wiring or sound.
