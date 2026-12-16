@@ -160,7 +160,8 @@ static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
         uint16_t release_ms = e->part_adsr[v->part].release_ms;
         if (v->articulation == ORCH_ARTICULATION_DETACHE)
             release_ms = (uint16_t)((release_ms * 3u) / 5u);
-        else if (v->articulation == ORCH_ARTICULATION_LEGATO)
+        else if (v->articulation == ORCH_ARTICULATION_LEGATO ||
+            v->ornament == ORCH_EVENT_ORNAMENT_LEGATO)
             release_ms = (uint16_t)((release_ms * 5u) / 4u);
         n = ms_samples(release_ms);
     }
@@ -315,7 +316,8 @@ static int16_t excitation_scan(orch_voice_t *v)
     default:
         table = s_scan_pluck; index = (scan * 11u + 23u + (cc >> 3) + attack) & 63u; break;
     }
-    if (v->articulation == ORCH_ARTICULATION_TREMOLO)
+    if (v->articulation == ORCH_ARTICULATION_TREMOLO ||
+        v->ornament == ORCH_EVENT_ORNAMENT_TREMOLO)
         index = (index + ((v->phase >> 27) & 7u)) & 63u;
     v->noise_phase += v->scan_phase_inc;
     return table[index];
@@ -437,7 +439,8 @@ static void configure_scan_phase(orch_voice_t *v)
     case ORCH_TONE_HARPSICHORD: v->scan_phase_inc = v->phase_inc + (v->phase_inc >> 1); break;
     default: v->scan_phase_inc = v->phase_inc; break;
     }
-    if (v->articulation == ORCH_ARTICULATION_LEGATO)
+    if (v->articulation == ORCH_ARTICULATION_LEGATO ||
+        v->ornament == ORCH_EVENT_ORNAMENT_LEGATO)
         v->scan_phase_inc -= (v->scan_phase_inc >> 3);
     else if (v->articulation == ORCH_ARTICULATION_MARCATO)
         v->scan_phase_inc += (v->scan_phase_inc >> 2);
@@ -461,6 +464,7 @@ void orch_engine_set_part_articulation(orch_engine_t *e, uint8_t part,
         orch_voice_t *v = &e->voices[i];
         if (v->active && v->part == part) {
             v->articulation = (uint8_t)articulation;
+            v->ornament = event->ornament;
             configure_scan_phase(v);
             if (articulation == ORCH_ARTICULATION_PIZZICATO &&
                 v->family == ORCH_FAMILY_STRINGS && v->stage == ORCH_ENV_SUSTAIN) {
