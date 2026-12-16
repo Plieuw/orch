@@ -79,11 +79,13 @@ static uint8_t select_index(orch_arp_pattern_state_t *s,
  case ORCH_ARP_PATTERN_DIVERGE:
   if(count==1u) idx=0u;
   else {
-   uint8_t center=(uint8_t)((count-1u)/2u);
-   uint8_t distance=(uint8_t)((s->cursor+1u)/2u);
-   if(s->cursor==0u) idx=center;
-   else if(s->cursor&1u) idx=(uint8_t)(center>=distance?center-distance:0u);
-   else idx=(uint8_t)(center+distance<count?center+distance:count-1u);
+   uint8_t left=(uint8_t)((count-1u)/2u);
+   uint8_t right=(uint8_t)(count/2u);
+   uint8_t distance=(uint8_t)(s->cursor/2u);
+   if((s->cursor&1u)==0u)
+    idx=left>distance?(uint8_t)(left-distance):0u;
+   else
+    idx=(uint8_t)(right+distance<count?right+distance:count-1u);
   }
   break;
  case ORCH_ARP_PATTERN_AS_PLAYED:
