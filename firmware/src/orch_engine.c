@@ -223,21 +223,32 @@ static uint32_t noise_next(uint32_t x)
     return x;
 }
 
+/* One tiny shared, band-limited-ish metallic partial cycle.
+   32 signed samples, no interpolation: one indexed read per voice/sample. */
+static const int16_t s_percussion_wave[32] = {
+     0,  15124,  24576,  27245,  24576,  19660,  13107,  6553,
+     0,  -6553, -13107, -19660, -24576, -27245, -24576, -15124,
+     0,  10000,  16384,  18000,  16384,  12000,  7000,  3000,
+     0,  -3000,  -7000, -12000, -16384, -18000, -16384, -10000
+};
+
 static int16_t percussion_sample(orch_voice_t *v)
 {
-    int32_t raw;
     int32_t body;
-    int32_t colored;
     int32_t y;
-    v->noise = noise_next(v->noise);
-    raw = (int16_t)(v->noise >> 16);
-    /* One-pole noise colour shared by every kit piece. */
-    v->noise_color_state += ((raw - v->noise_color_state) *
-                             (int32_t)v->percussion_brightness) >> 7;
-    colored = v->noise_color_state;
-    body = triangle(v->phase);
-    y = (body * (int32_t)v->percussion_body +
-         colored * (int32_t)v->percussion_noise) / 127;
+    /* Pitched percussion uses a tiny shared cycle; no noise generator. */
+    body = s_percussion_wave[v->phase >> 27];
+    y = (body * (int32_t)v->percussion_body) / 127;
+    if (v->percussion_noise) {
+        int32_t raw;
+        int32_t colored;
+        v->noise = noise_next(v->noise);
+        raw = (int16_t)(v->noise >> 16);
+        v->noise_color_state += ((raw - v->noise_color_state) *
+                                 (int32_t)v->percussion_brightness) >> 7;
+        colored = v->noise_color_state;
+        y += (colored * (int32_t)v->percussion_noise) / 127;
+    }
     v->phase += v->phase_inc;
     return sat16(y);
 }
