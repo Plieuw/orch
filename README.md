@@ -56,6 +56,7 @@ FM1 platform audio output
 
 - [ORCH FM1 installation guide](https://plieuw.github.io/orch/)
 - [ORCH identity and Hawk Chua boundary](docs/ORCH_IDENTITY.md)
+- [FM1 platform boundary: remove CHUA instrument code, preserve MIDI and BLE-MIDI](docs/ORCH_PLATFORM_BOUNDARY.md)
 - [Architecture and implementation plan, including the unified conductor](docs/ARCHITECTURE.md)
 - [Tonnetz, sequencer and ARP interpretation](docs/TONNETZ_SEQUENCE_ARP.md)
 - [32-instrument catalogue and profile metadata](docs/INSTRUMENT_CATALOGUE.md)
