@@ -62,7 +62,14 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
  if(!accepted || art==ORCH_ARP_ARTIC_LEGATO) {
   emit(&out[0],in,ORCH_EVENT_NOTE_ON,in->pitch,in->target_frame,in->duration_frames,
        in->note_id,in->source_event_id,in->source);
-  out[0].articulation=accepted?event_articulation(art):ORCH_EVENT_ARTIC_NONE;
+  out[0].articulation=in->articulation;
+  out[0].ornament=in->ornament;
+  if(accepted) {
+   out[0].ornament=(uint8_t)art;
+   if(art==ORCH_ARP_ARTIC_LEGATO ||
+      (art==ORCH_ARP_ARTIC_TREMOLO && in->articulation==ORCH_EVENT_ARTIC_NONE))
+    out[0].articulation=event_articulation(art);
+  }
   emit(&out[1],in,ORCH_EVENT_NOTE_OFF,in->pitch,in->target_frame+in->duration_frames,0u,
        in->note_id,in->source_event_id,in->source);
   out[1].parent_event_id=in->source_event_id;
@@ -84,7 +91,11 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
   id=(i==0u)?in->note_id:s->next_note_id++;
   ev=(i==0u)?in->source_event_id:s->next_event_id++;
   emit(&out[n++],in,ORCH_EVENT_NOTE_ON,p,start,len,id,ev,source);
-  out[n-1u].articulation=event_articulation(art);
+  out[n-1u].articulation=in->articulation;
+  out[n-1u].ornament=(uint8_t)art;
+  if(art==ORCH_ARP_ARTIC_LEGATO ||
+     (art==ORCH_ARP_ARTIC_TREMOLO && in->articulation==ORCH_EVENT_ARTIC_NONE))
+   out[n-1u].articulation=event_articulation(art);
   emit(&out[n++],in,ORCH_EVENT_NOTE_OFF,p,start+len,0u,id,ev,source);
  }
  return n;
