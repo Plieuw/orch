@@ -67,6 +67,9 @@ typedef struct {
     uint8_t arp_octave_span;
     uint16_t arp_step_ticks;
     uint8_t selected_excitation;
+    uint8_t selected_articulation;
+    uint8_t selected_midi_channel;
+    uint8_t selected_pan;
 } orch_ui_snapshot_t;
 
 /* UI navigation/model only: no display, audio callback or heap dependency. */
