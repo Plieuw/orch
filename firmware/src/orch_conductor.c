@@ -33,17 +33,61 @@ static int queue_insert(orch_conductor_t *c,const orch_event_t *event)
     c->queue_count++;
     return 1;
 }
+
+static int route_event(orch_conductor_t *c,const orch_event_t *input,orch_event_t *output)
+{
+    uint8_t section,part,i,count=0u,target=0u;
+    if(input->type==ORCH_EVENT_NOTE_OFF) {
+        for(i=0u;i<ORCH_CONDUCTOR_ROUTE_CAPACITY;i++)
+            if(c->note_routes[i].active && c->note_routes[i].note_id==input->note_id) {
+                *output=*input;
+                output->part=c->note_routes[i].part;
+                c->note_routes[i].active=0u;
+                return 1;
+            }
+        *output=*input;
+        return input->part<ORCH_MAX_PARTS;
+    }
+    if(input->type!=ORCH_EVENT_NOTE_ON || input->part>=ORCH_MAX_PARTS) return 0;
+    section=c->players[input->part].section;
+    if(section>=ORCH_FAMILY_COUNT || !c->sections[section].enabled) return 0;
+    if(c->sections[section].divisi_enabled) {
+        uint8_t available[ORCH_MAX_PARTS];
+        for(i=0u;i<ORCH_MAX_PARTS;i++)
+            if((c->sections[section].player_mask&(uint8_t)(1u<<i)) && c->players[i].enabled)
+                available[count++]=i;
+        if(!count) return 0;
+        target=available[c->sections[section].divisi_cursor%count];
+        c->sections[section].divisi_cursor=(uint8_t)((c->sections[section].divisi_cursor+1u)%count);
+    } else {
+        target=input->part;
+        if(!c->players[target].enabled) return 0;
+    }
+    for(i=0u;i<ORCH_CONDUCTOR_ROUTE_CAPACITY;i++)
+        if(!c->note_routes[i].active) break;
+    if(i>=ORCH_CONDUCTOR_ROUTE_CAPACITY) { c->dropped_events++; return 0; }
+    c->note_routes[i].active=1u;
+    c->note_routes[i].note_id=input->note_id;
+    c->note_routes[i].part=target;
+    *output=*input;
+    output->part=target;
+    output->player=target;
+    output->section=section;
+    return 1;
+}
+
 static int queue_note_pair(orch_conductor_t *c,const orch_event_t *on)
 {
-    orch_event_t off;
+    orch_event_t off,routed;
     uint8_t needed=on->duration_frames?2u:1u;
+    if(!route_event(c,on,&routed)) return 0;
     if((uint16_t)c->queue_count+needed>ORCH_CONDUCTOR_QUEUE_CAPACITY) {
         c->dropped_events++;
         return 0;
     }
-    (void)queue_insert(c,on);
+    (void)queue_insert(c,&routed);
     if(!on->duration_frames) return 1;
-    off=*on;
+    off=routed;
     off.type=ORCH_EVENT_NOTE_OFF;
     off.target_frame=on->target_frame+on->duration_frames;
     off.duration_frames=0u;
@@ -66,9 +110,13 @@ static void schedule_generated(orch_conductor_t *c,const orch_event_t *events,
     for(i=0u;i<count;i++) {
         if(events[i].type==ORCH_EVENT_NOTE_ON) {
             if(include_offs) (void)queue_note_pair(c,&events[i]);
-            else (void)queue_insert(c,&events[i]);
+            else {
+                orch_event_t routed;
+                if(route_event(c,&events[i],&routed)) (void)queue_insert(c,&routed);
+            }
         } else if(!include_offs) {
-            (void)queue_insert(c,&events[i]);
+            orch_event_t routed;
+            if(route_event(c,&events[i],&routed)) (void)queue_insert(c,&routed);
         }
     }
 }
@@ -248,7 +296,10 @@ int orch_conductor_schedule(orch_conductor_t *c,const orch_event_t *event)
     orch_arp_context_t context;
     uint8_t n;
     if(!c || !event || event->part>=ORCH_MAX_PARTS) return 0;
-    if(event->type==ORCH_EVENT_NOTE_OFF) return queue_insert(c,event);
+    if(event->type==ORCH_EVENT_NOTE_OFF) {
+        orch_event_t routed;
+        return route_event(c,event,&routed)?queue_insert(c,&routed):0;
+    }
     if(event->type!=ORCH_EVENT_NOTE_ON) return 0;
     if(!c->ornaments_enabled || !event->duration_frames)
         return queue_note_pair(c,event);
@@ -261,23 +312,46 @@ int orch_conductor_schedule(orch_conductor_t *c,const orch_event_t *event)
 void orch_conductor_control_change(orch_conductor_t *c,uint8_t part,
                                    uint8_t controller,uint8_t value)
 {
-    if(c) orch_engine_control_change(&c->engine,part,controller,value);
+    if(!c || part>=ORCH_MAX_PARTS) return;
+    if(controller==11u) {
+        c->players[part].expression=clamp_midi(value);
+        refresh_player_expression(c,part);
+    } else if(controller==2u) orch_engine_control_change(&c->engine,part,controller,value);
 }
 void orch_conductor_all_notes_off(orch_conductor_t *c,uint8_t part)
 {
     if(c) orch_engine_all_notes_off(&c->engine,part);
 }
-static void apply_event(orch_conductor_t *c,const orch_event_t *e)
+static void apply_event(orch_conductor_t *c,const orch_event_t *event)
 {
-    if(e->type==ORCH_EVENT_NOTE_ON &&
-       c->part_preset[e->part]<ORCH_PRESET_COUNT &&
-       orch_preset_get(c->part_preset[e->part])->family==ORCH_FAMILY_PERCUSSION) {
-        const orch_instrument_preset_t *p=orch_preset_get(c->part_preset[e->part]);
-        (void)orch_engine_note_on_percussion(&c->engine,e->note_id,e->pitch,
-            e->velocity,e->part,p->percussion_body,p->percussion_noise,
-            p->percussion_brightness);
-    } else {
-        (void)orch_engine_apply_event(&c->engine,e);
+    orch_event_t e=*event;
+    orch_player_state_t *player;
+    orch_section_state_t *section;
+    int accepted=0;
+    if(e.part>=ORCH_MAX_PARTS) return;
+    player=&c->players[e.part];
+    section=&c->sections[player->section];
+    if(e.type==ORCH_EVENT_NOTE_OFF) {
+        orch_engine_apply_event(&c->engine,&e);
+        if(player->active_notes) player->active_notes--;
+        return;
+    }
+    if(!player->enabled || !section->enabled) return;
+    e.velocity=scaled_midi(scaled_midi(clamp_midi(e.velocity),section->velocity_scale),
+                           player->velocity_scale);
+    if(!e.velocity) return;
+    if(e.articulation==ORCH_EVENT_ARTIC_NONE &&
+       section->articulation!=ORCH_ARTICULATION_NORMAL)
+        e.articulation=section->articulation;
+    if(c->part_preset[e.part]<ORCH_PRESET_COUNT &&
+       orch_preset_get(c->part_preset[e.part])->family==ORCH_FAMILY_PERCUSSION) {
+        const orch_instrument_preset_t *p=orch_preset_get(c->part_preset[e.part]);
+        accepted=orch_engine_note_on_percussion(&c->engine,e.note_id,e.pitch,
+            e.velocity,e.part,p->percussion_body,p->percussion_noise,p->percussion_brightness);
+    } else accepted=orch_engine_apply_event(&c->engine,&e);
+    if(accepted) {
+        player->last_pitch=e.pitch;
+        if(player->active_notes<255u) player->active_notes++;
     }
 }
 void orch_conductor_render(orch_conductor_t *c,int16_t *out,uint16_t frames)
