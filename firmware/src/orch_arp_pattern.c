@@ -2,6 +2,14 @@
 #include "orch_arp_pattern.h"
 #include <string.h>
 
+const char *orch_arp_pattern_mode_name(orch_arp_pattern_mode_t mode)
+{
+ static const char *const names[ORCH_ARP_PATTERN_MODE_COUNT]={
+  "As Played","Up","Down","Up-Down","Rotate","Down-Up",
+  "Pairs","Octave Alternate","Converge","Diverge"
+ };
+ return mode<ORCH_ARP_PATTERN_MODE_COUNT?names[mode]:"";
+}
 void orch_arp_pattern_config_init(orch_arp_pattern_config_t *c)
 {
  if(!c) return;
@@ -32,15 +40,13 @@ static uint8_t select_index(orch_arp_pattern_state_t *s,
   *octave=(uint8_t)((s->cursor/count)%(span+1u));
   break;
  case ORCH_ARP_PATTERN_UP_DOWN:
-  if(count==1u) {
-   idx=0u;
-   *octave=(uint8_t)((s->cursor)%(span+1u));
-  } else {
+  if(count==1u) idx=0u;
+  else {
    period=(uint16_t)(2u*count-2u);
    idx=(uint8_t)(s->cursor%period);
    if(idx>=count) idx=(uint8_t)(period-idx);
-   *octave=(uint8_t)((s->cursor/period)%(span+1u));
   }
+  *octave=(uint8_t)((s->cursor/(count>1u?2u*count-2u:1u))%(span+1u));
   break;
  case ORCH_ARP_PATTERN_ROTATE: {
   uint8_t cycle=(uint8_t)(s->cursor/count);
@@ -48,13 +54,41 @@ static uint8_t select_index(orch_arp_pattern_state_t *s,
   *octave=(uint8_t)(cycle%(span+1u));
   break;
  }
- case ORCH_ARP_PATTERN_AS_PLAYED:
-  idx=(uint8_t)(s->cursor%count);
+ case ORCH_ARP_PATTERN_DOWN_UP:
+  if(count==1u) idx=0u;
+  else {
+   period=(uint16_t)(2u*count-2u);
+   idx=(uint8_t)(s->cursor%period);
+   if(idx<count) idx=(uint8_t)(count-1u-idx);
+   else idx=(uint8_t)(idx-(count-1u));
+  }
+  *octave=(uint8_t)((s->cursor/(count>1u?2u*count-2u:1u))%(span+1u));
   break;
- case ORCH_ARP_PATTERN_UP:
+ case ORCH_ARP_PATTERN_PAIRS:
+  idx=(uint8_t)((s->cursor/2u)%count);
+  *octave=(uint8_t)((s->cursor/(2u*count))%(span+1u));
+  break;
+ case ORCH_ARP_PATTERN_OCTAVE_ALTERNATE:
+  idx=(uint8_t)(s->cursor%count);
+  *octave=(uint8_t)((s->cursor&1u)%(span+1u));
+  break;
+ case ORCH_ARP_PATTERN_CONVERGE:
+  idx=(uint8_t)((s->cursor&1u)?(count-1u-(s->cursor/2u)%count):
+                                  ((s->cursor/2u)%count));
+  break;
+ case ORCH_ARP_PATTERN_DIVERGE:
+  if(count==1u) idx=0u;
+  else {
+   uint8_t center=(uint8_t)((count-1u)/2u);
+   uint8_t distance=(uint8_t)((s->cursor+1u)/2u);
+   if(s->cursor==0u) idx=center;
+   else if(s->cursor&1u) idx=(uint8_t)(center>=distance?center-distance:0u);
+   else idx=(uint8_t)(center+distance<count?center+distance:count-1u);
+  }
+  break;
+ case ORCH_ARP_PATTERN_AS_PLAYED:
  default:
   idx=(uint8_t)(s->cursor%count);
-  *octave=(uint8_t)((s->cursor/count)%(span+1u));
   break;
  }
  s->cursor++;
