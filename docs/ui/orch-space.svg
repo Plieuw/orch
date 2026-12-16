@@ -1,25 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="248" viewBox="0 0 480 248">
 <defs>
- <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#101923"/><stop offset=".48" stop-color="#090f16"/><stop offset="1" stop-color="#05090e"/></linearGradient>
- <linearGradient id="gold"><stop stop-color="#9b713b"/><stop offset=".48" stop-color="#f6dba5"/><stop offset="1" stop-color="#b18143"/></linearGradient>
- <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#18232c"/><stop offset="1" stop-color="#0b1219"/></linearGradient>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#111820"/><stop offset=".45" stop-color="#080e14"/><stop offset="1" stop-color="#030609"/></linearGradient>
+ <linearGradient id="gold"><stop stop-color="#9d713b"/><stop offset=".45" stop-color="#ffe2a5"/><stop offset="1" stop-color="#a97839"/></linearGradient>
+ <linearGradient id="stage" x2="0" y2="1"><stop stop-color="#58412a"/><stop offset=".45" stop-color="#211b18"/><stop offset="1" stop-color="#080d12"/></linearGradient>
+ <linearGradient id="amber" x2="0" y2="1"><stop stop-color="#ffd88b"/><stop offset="1" stop-color="#a65c24"/></linearGradient>
+ <radialGradient id="spot"><stop stop-color="#f8d08b" stop-opacity=".55"/><stop offset="1" stop-color="#f8d08b" stop-opacity="0"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="2.2"/></filter>
  <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="grain" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".55" fill="#d2b17b" opacity=".18"/><circle cx="14" cy="12" r=".45" fill="#d2b17b" opacity=".13"/></pattern>
 </defs>
-<rect width="480" height="248" rx="8" fill="url(#bg)"/><rect x="1" y="1" width="478" height="246" rx="8" fill="none" stroke="#8f7046" stroke-opacity=".7"/>
-<path d="M12 37H468" stroke="#87683e" stroke-opacity=".8"/>
-<g fill="#e9d3a9"><text x="15" y="25" font-family="Georgia,serif" font-size="17">♬</text><text x="49" y="25" font-family="Georgia,serif" font-size="16" letter-spacing="2">ORCH</text><text x="100" y="25" font-family="Georgia,serif" font-size="10" fill="#bba27a">/ 06  /  SPACE</text></g>
-<text x="463" y="23" text-anchor="end" fill="#bca57f" font-family="Arial" font-size="8" letter-spacing="1">FM1  •  LIVE</text>
+<rect width="480" height="248" rx="8" fill="url(#bg)"/><rect x="1" y="1" width="478" height="246" rx="8" fill="none" stroke="#8e7048" stroke-opacity=".8"/>
+<path d="M8 37H472" stroke="#89683d"/><path d="M8 39H472" stroke="#e1c18b" stroke-opacity=".13"/>
+<g fill="#e8cb97"><text x="17" y="26" font-family="Georgia" font-size="21">♬</text><text x="91" y="25" font-family="Georgia" font-size="10" letter-spacing="2">06</text><text x="139" y="26" font-family="Georgia" font-size="19" letter-spacing=".7">SPACE</text></g>
+<g fill="#d6bd91" opacity=".9"><text x="453" y="26" text-anchor="end" font-family="Georgia" font-size="17">♧</text></g>
+<rect x="9" y="40" width="462" height="112" fill="url(#stage)"/><path d="M12 147V86.68 Q12 43 240 43 Q468 43 468 86.68V147" fill="none" stroke="#a27a48" stroke-opacity=".4" stroke-width="2"/><path d="M42 143V88.47999999999999 Q42 49 240 49 Q438 49 438 88.47999999999999V143" fill="none" stroke="#a27a48" stroke-opacity=".4" stroke-width="2"/><path d="M72 135V89.75999999999999 Q72 57 240 57 Q408 57 408 89.75999999999999V135" fill="none" stroke="#a27a48" stroke-opacity=".4" stroke-width="2"/><ellipse cx="240" cy="98" rx="225" ry="82" fill="url(#spot)"/><path d="M24 137Q24 62 240 57Q456 62 456 137" fill="#c59b5d" fill-opacity=".09" stroke="#d2a968" stroke-width="1.4"/><path d="M55 137Q55 78 240 75Q425 78 425 137" fill="none" stroke="#b18a55" stroke-opacity=".65"/><path d="M20 140H460" stroke="#d5b47d"/><g fill="#090d11"><circle cx="20" cy="117" r="3"/><circle cx="35.5" cy="121" r="3"/><circle cx="51" cy="125" r="3"/><circle cx="66.5" cy="129" r="3"/><circle cx="82" cy="117" r="3"/><circle cx="97.5" cy="121" r="3"/><circle cx="113" cy="125" r="3"/><circle cx="128.5" cy="129" r="3"/><circle cx="144" cy="117" r="3"/><circle cx="159.5" cy="121" r="3"/><circle cx="175" cy="125" r="3"/><circle cx="190.5" cy="129" r="3"/><circle cx="206" cy="117" r="3"/><circle cx="221.5" cy="121" r="3"/><circle cx="237" cy="125" r="3"/><circle cx="252.5" cy="129" r="3"/><circle cx="268" cy="117" r="3"/><circle cx="283.5" cy="121" r="3"/><circle cx="299" cy="125" r="3"/><circle cx="314.5" cy="129" r="3"/><circle cx="330" cy="117" r="3"/><circle cx="345.5" cy="121" r="3"/><circle cx="361" cy="125" r="3"/><circle cx="376.5" cy="129" r="3"/><circle cx="392" cy="117" r="3"/><circle cx="407.5" cy="121" r="3"/><circle cx="423" cy="125" r="3"/><circle cx="438.5" cy="129" r="3"/><circle cx="454" cy="117" r="3"/></g><text x="240" y="127" text-anchor="middle" fill="#f0d7ae" font-family="Georgia" font-size="12">CONCERT HALL</text>
+<rect x="8" y="39" width="464" height="190" fill="url(#grain)" opacity=".55"/>
 
-<rect x="14" y="48" width="452" height="134" rx="4" fill="url(#panel)" stroke="#4b4030"/>
-<path d="M35 151 Q35 72 240 65 Q445 72 445 151" fill="#b98b4b" fill-opacity=".08" stroke="#c49a5b" stroke-width="1.5"/>
-<path d="M66 151 Q66 91 240 84 Q414 91 414 151" fill="none" stroke="#8d795c" stroke-dasharray="4 4"/>
-<path d="M240 150V70M120 150L166 90M360 150L314 90" stroke="#667b7a"/>
-<path d="M30 151H450" stroke="#d1ad70" stroke-width="1.5"/>
-<text x="240" y="132" text-anchor="middle" fill="#f0d9b2" font-family="Georgia" font-size="13">CONCERT HALL</text>
-<g fill="#d9c9ad" font-size="9"><text x="25" y="199">DECAY  3.8 s</text><text x="165" y="199">DAMPING  45%</text><text x="315" y="199">WET  32%</text></g>
-<g><circle cx="35" cy="215" r="4" fill="#b75d50"/><circle cx="145" cy="215" r="4" fill="#5fa69b"/><circle cx="255" cy="215" r="4" fill="#d2a65e"/><circle cx="365" cy="215" r="4" fill="#b86b43"/><g fill="#d9c9ad" font-size="8"><text x="45" y="218">STRINGS</text><text x="155" y="218">WINDS</text><text x="265" y="218">BRASS</text><text x="375" y="218">PERC.</text></g></g>
-
-<path d="M12 231H468" stroke="#765b39" stroke-opacity=".7"/>
-<text x="15" y="243" fill="#bba27a" font-family="Arial" font-size="7" letter-spacing="1">01 HOME   02 PART   03 ENV   04 PERF   05 TONNETZ   06 SPACE</text>
-<text x="465" y="243" text-anchor="end" fill="#e2c58f" font-family="Georgia,serif" font-size="8" font-style="italic">ONE SHARED CONCERT HALL</text>
+<rect x="10" y="153" width="460" height="75" fill="#080d12" stroke="#55432e"/><text x="24" y="173" fill="#e8d4b0" font-family="Georgia" font-size="11">Stereo Width</text><rect x="24" y="180" width="430" height="9" rx="4" fill="#1e282e" stroke="#997546"/><rect x="24" y="181" width="270" height="7" rx="3" fill="url(#amber)"/><circle cx="294" cy="184.5" r="7" fill="#e7c17d" stroke="#fff0ca"/><g fill="#e8d4b0" font-family="Georgia" font-size="10"><text x="24" y="210">Room Decay</text><text x="132" y="210" fill="#f1d39a">3.8s</text><text x="205" y="210">Damping</text><text x="281" y="210" fill="#f1d39a">45%</text><text x="352" y="210">Wet 32%</text></g><text x="24" y="224" fill="#d8c29d" font-family="Georgia" font-size="9">● Strings     ● Winds     ● Brass     ● Percussion</text>
+<path d="M9 231H471" stroke="#81633d" stroke-opacity=".8"/><text x="16" y="243" fill="#bda47b" font-family="Georgia" font-size="7.5">01 HOME   02 PART   03 ENVELOPE   04 PERFORMANCE   05 TONNETZ   06 SPACE</text>
 </svg>
