@@ -6,13 +6,13 @@
 static const orch_ui_page_info_t s_page_info[ORCH_UI_PAGE_COUNT] = {
     {"ORCH HOME", {"PLAYER", "PRESET", "MUTE", "PAGE"}, "CONDUCTOR / ORCHESTRA"},
     {"PART", {"PLAYER", "PRESET", "DIVISI", "ENABLE"}, "SECTION / PLAYERS"},
-    {"ENVELOPE", {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"}, "INSTRUMENT RESPONSE"},
-    {"PERFORMANCE", {"EXPRESSION", "EXCITATION", "PHRASE", "MEMORY"}, "CONDUCTOR INTERPRETATION"},
-    {"TONNETZ", {"ROOT", "TRANSFORM", "STEP", "GATE"}, "HARMONIC SCORE / SEQUENCE"},
-    {"SPACE", {"ROOM N/A", "DECAY N/A", "DAMP N/A", "WET N/A"}, "ONE SHARED CONCERT HALL"}
+    {"ENVELOPE", {"ATK", "DEC", "SUS", "REL"}, "INSTRUMENT RESPONSE"},
+    {"PERFORMANCE", {"EXPR", "CC2", "PHRASE", "MEMORY"}, "CONDUCTOR INTERPRETATION"},
+    {"TONNETZ", {"ROOT", "MOVE", "STEP", "GATE"}, "HARMONIC SCORE / SEQUENCE"},
+    {"SPACE", {"ROOM —", "DECAY —", "DAMP —", "WET —"}, "ONE SHARED CONCERT HALL"}
 };
 static const orch_ui_page_info_t s_arp_info = {
-    "TONNETZ / ARP", {"PATTERN", "OCTAVE", "RATE", "GATE"},
+    "TONNETZ / ARP", {"PATTERN", "OCT", "RATE", "GATE"},
     "ARP TRAVERSAL / SUBDIVISION"
 };
 
@@ -159,7 +159,7 @@ static void draw_header(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
     rect(d,0,0,ORCH_UI_WIDTH,ORCH_UI_HEIGHT,ORCH_UI_COLOR_BG);
     text_at(d,4,3,"ORCH",ORCH_UI_COLOR_GOLD);
     text_at(d,53,3,p?p->title:"ORCHESTRA",ORCH_UI_COLOR_IVORY);
-    text_at(d,210,3,"FM1",ORCH_UI_COLOR_MUTED);
+    { char page[8]; snprintf(page,sizeof(page),"%02u/06",(unsigned)s->state.page+1u); text_at(d,207,3,page,ORCH_UI_COLOR_MUTED); }
     line(d,3,14,237,14,ORCH_UI_COLOR_GOLD);
     line(d,3,15,237,15,ORCH_UI_COLOR_PANEL);
 }
