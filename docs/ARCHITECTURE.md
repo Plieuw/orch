@@ -234,6 +234,7 @@ Represent instrument identity as data-driven profiles rather than hard-coded bra
 
 A profile may specify:
 - playable range and preferred range;
+- a CC2 semantic role (bow energy, air, lip pressure or strike energy);
 - transposition;
 - attack/release characteristics;
 - supported articulations;
@@ -244,7 +245,7 @@ A profile may specify:
 - vibrato behavior;
 - CPU cost class.
 
-Initial development should focus on a convincing string-section prototype, then extend the same interfaces to woodwinds, brass and percussion. Do not claim a complete orchestra until each family has been implemented and tested.
+The initial preset catalogue is defined in [INSTRUMENT_CATALOGUE.md](INSTRUMENT_CATALOGUE.md): 4 strings, 8 woodwinds, 5 brass, 2 plucked-continuo instruments and 13 orchestral percussion instruments. This is a profile/catalogue milestone, not proof of 32 finished acoustic models. The engine currently has a dedicated low-cost plucked-continuo proxy; the other families still need their own validated sound models. Do not claim a complete orchestra until each family has been implemented and tested.
 
 ## 7. Voice allocation
 
