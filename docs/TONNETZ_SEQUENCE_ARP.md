@@ -167,3 +167,23 @@ Pattern names are available through
 orch_conductor_get_drum_pattern_name() for UI labels. Pattern lookup and
 scheduling remain control/event-rate operations; there is no per-sample table
 lookup.
+
+
+### Drum ARP timing and accent coupling
+
+The percussion ARP is a subdivision layer over each sequencer hit, not a
+second independent drum pattern. Every subdivision stays on the same kit
+key. Its interval is derived from the current sequence-step duration, so
+changing sequence tempo automatically keeps the roll inside that step.
+
+The final note length is the product of the pattern hit's gate and the ARP
+gate. Thus a short woodblock hit remains short when repeated, while a longer
+timpani or cymbal gate can retain more resonance. ARP mode shapes subdivision
+velocity instead of pitch order: Up crescendos, Down decrescendos, Up-Down
+swells, Rotate cycles accents, and As-Played keeps the table velocity flat.
+With ARP disabled, the table's exact velocity and gate are used unchanged.
+
+This keeps the hierarchy clear: the sequencer decides *what* and *when*;
+the ARP decides *how that hit is subdivided and accented*. Every generated
+sub-hit has its own paired note-off and unique note ID. The drum lane does
+not inherit melodic octave movement or chord sorting.
