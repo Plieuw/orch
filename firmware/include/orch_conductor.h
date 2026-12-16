@@ -50,6 +50,14 @@ typedef enum {
     ORCH_PHRASE_CLOSE
 } orch_phrase_role_t;
 
+typedef enum {
+    ORCH_PHRASE_TRANSITION_REST = 0,
+    ORCH_PHRASE_TRANSITION_RELEASE,
+    ORCH_PHRASE_TRANSITION_CARRY,
+    ORCH_PHRASE_TRANSITION_TURN,
+    ORCH_PHRASE_TRANSITION_ANSWER
+} orch_phrase_transition_t;
+
 typedef struct {
     orch_engine_t engine;
     orch_tonnetz_config_t tonnetz_config;
@@ -89,6 +97,8 @@ typedef struct {
     uint8_t phrase_harmonic_change;
     uint8_t phrase_role;
     uint8_t previous_phrase_role;
+    uint8_t phrase_memory_tension;
+    uint8_t phrase_transition;
     uint8_t phrase_gain[ORCH_FAMILY_COUNT];
 } orch_conductor_t;
 
