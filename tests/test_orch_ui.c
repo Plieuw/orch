@@ -27,7 +27,7 @@ int main(void)
     orch_ui_init(&ui);
     page_info=orch_ui_get_page_info(ORCH_UI_HOME,ORCH_UI_TONNETZ_SEQUENCE);
     assert(page_info!=0 && page_info->title[0]=='O');
-    assert(page_info->encoder[0][0]=='S');
+    assert(page_info->encoder[0][0]=='P');
     page_info=orch_ui_get_page_info(ORCH_UI_TONNETZ,ORCH_UI_TONNETZ_ARP);
     assert(page_info!=0 && page_info->encoder[0][0]=='P');
     page_info=orch_ui_get_page_info(ORCH_UI_SPACE,ORCH_UI_TONNETZ_SEQUENCE);
