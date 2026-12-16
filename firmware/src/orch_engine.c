@@ -225,6 +225,20 @@ static uint32_t noise_next(uint32_t x)
 
 /* Dual shared percussion wavetable: tonal body + decorrelated noise bed.
    Both are read by index; no per-sample PRNG or noise filter is required. */
+/* Bowed-string contact table: asymmetric stick/slip cycle with a rounded
+   return stroke. It is phase-locked to the string, not an independent noise
+   source. CC2 shifts the read position (bow contact) and blend (bow pressure). */
+static const int16_t s_bow_contact[64] = {
+    -24500,-19000,-12500,-6500,-1000, 4200, 8800,12600,
+     15700,18100,19800,21000,21800,22200,22100,21600,
+     20700,19500,18000,16300,14400,12400,10400, 8400,
+      6500, 4700, 3000, 1500,    0,-1400,-2700,-3900,
+     -5000,-6000,-6900,-7700,-8400,-9000,-9500,-9900,
+    -10200,-10400,-10500,-10500,-10400,-10200, -9900, -9500,
+     -9000,-8400,-7700,-6900,-6000,-5000,-3900,-2700,
+     -1500,  100, 1800, 3700, 5900, 8500,11800,16000
+};
+
 static const int16_t s_percussion_body[32] = {
      0,  15124,  24576,  27245,  24576,  19660,  13107,  6553,
      0,  -6553, -13107, -19660, -24576, -27245, -24576, -15124,
@@ -272,10 +286,19 @@ static int16_t voice_sample(orch_voice_t *v)
     v->noise = noise_next(v->noise);
     n = (int16_t)(v->noise >> 16);
     switch ((orch_tone_model_t)v->tone_model) {
-    case ORCH_TONE_BOWED:
-        y = (tri * 3 + sw * 2) / 5 + (n >> 5);
-        y += (n * (int32_t)v->breath) >> 10;
+    case ORCH_TONE_BOWED: {
+        uint32_t contact_index = ((v->phase >> 26) +
+                                  ((uint32_t)v->breath >> 1)) & 63u;
+        int32_t contact = s_bow_contact[contact_index];
+        int32_t contact_mix = 8 + ((int32_t)v->breath * 24) / 127;
+        /* Main string partials remain the body. The second lookup contributes
+           a phase-locked stick/slip edge; CC2 moves its contact point and
+           gradually brings that edge forward without adding another oscillator. */
+        y = (tri * 3 + sw * 2) / 5 + (n >> 6);
+        y = (y * (127 - contact_mix) + contact * contact_mix) / 127;
+        y += (n * (int32_t)v->breath) >> 12;
         break;
+    }
     case ORCH_TONE_FLUTE:
         y = (tri * 4 + sw) / 5 + (n >> 7);
         break;
