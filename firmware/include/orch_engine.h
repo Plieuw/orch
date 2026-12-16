@@ -78,6 +78,7 @@ typedef struct {
     uint8_t percussion_brightness;
     uint32_t scan_phase_inc;
     uint8_t articulation;
+    uint8_t ornament;
     uint8_t pan;
     uint8_t expression;
     uint8_t breath;
