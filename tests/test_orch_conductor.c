@@ -138,8 +138,32 @@ int main(void)
     orch_conductor_init(&c);
     assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_BASS_DRUM));
     assert(orch_conductor_get_part_midi_channel(&c,0u)==ORCH_MIDI_CHANNEL_DRUMS);
+    assert(strcmp(orch_conductor_get_drum_pattern_name(ORCH_DRUM_PATTERN_ORCHESTRAL),
+                  "Orchestral")==0);
+    assert(strcmp(orch_conductor_get_drum_pattern_name(ORCH_DRUM_PATTERN_ROLL),
+                  "Roll")==0);
+
     assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==3u);
     assert(c.queue_count==6u);
+    {
+        uint8_t found_timpani=0u,found_bass=0u,found_cymbal=0u;
+        for(uint8_t q=0u;q<c.queue_count;q++) if(c.queue[q].type==ORCH_EVENT_NOTE_ON) {
+            if(c.queue[q].pitch==48u) {
+                found_timpani=1u;
+                assert(c.queue[q].velocity==112u);
+                assert(c.queue[q].duration_frames==328u);
+            } else if(c.queue[q].pitch==36u) {
+                found_bass=1u;
+                assert(c.queue[q].velocity==104u);
+                assert(c.queue[q].duration_frames==312u);
+            } else if(c.queue[q].pitch==49u) {
+                found_cymbal=1u;
+                assert(c.queue[q].velocity==96u);
+                assert(c.queue[q].duration_frames==288u);
+            }
+        }
+        assert(found_timpani && found_bass && found_cymbal);
+    }
     orch_conductor_render(&c,audio,1u);
     assert(orch_engine_active_voices(&c.engine)==3u);
     {
