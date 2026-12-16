@@ -110,6 +110,28 @@ int main(void)
         assert(engine.voices[4].noise_phase == before + (uint32_t)(0x6d2b79f5u * 32u));
     }
 
+    /* Strings use a second phase-locked bow-contact lookup. CC2 changes
+       both its contact position and its contribution to the bowed waveform. */
+    {
+        orch_engine_t soft_bow, hard_bow;
+        int16_t soft_audio[32], hard_audio[32];
+        unsigned different = 0u;
+        unsigned j;
+        orch_engine_init(&soft_bow);
+        orch_engine_init(&hard_bow);
+        assert(orch_engine_note_on_tone(&soft_bow, 101u, 60u, 110u, 0u,
+                                        ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED));
+        assert(orch_engine_note_on_tone(&hard_bow, 101u, 60u, 110u, 0u,
+                                        ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED));
+        orch_engine_control_change(&soft_bow, 0u, 2u, 0u);
+        orch_engine_control_change(&hard_bow, 0u, 2u, 127u);
+        orch_engine_render(&soft_bow, soft_audio, 16u);
+        orch_engine_render(&hard_bow, hard_audio, 16u);
+        for (j = 0u; j < 32u; ++j)
+            if (soft_audio[j] != hard_audio[j]) ++different;
+        assert(different > 0u);
+    }
+
     puts("ORCH presets: 32 instruments, channel-10 drum map, tone models and ranges: ok");
     return 0;
 }
