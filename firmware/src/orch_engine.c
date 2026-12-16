@@ -228,7 +228,7 @@ static uint32_t noise_next(uint32_t x)
 /* Bowed-string contact table: asymmetric stick/slip cycle with a rounded
    return stroke. It is phase-locked to the string, not an independent noise
    source. CC2 shifts the read position (bow contact) and blend (bow pressure). */
-static const int16_t s_bow_contact[64] = {
+static const int16_t s_excitation_scan[64] = {
     -24500,-19000,-12500,-6500,-1000, 4200, 8800,12600,
      15700,18100,19800,21000,21800,22200,22100,21600,
      20700,19500,18000,16300,14400,12400,10400, 8400,
@@ -274,60 +274,82 @@ static int16_t percussion_sample(orch_voice_t *v)
     return sat16(y);
 }
 
+/* One compact excitation contour is scanned differently by each family.
+   Odd index multipliers permute the same 64 values; the independent phase
+   accumulator supplies a second, pitch-related scan rate. */
+static int16_t excitation_scan(orch_voice_t *v)
+{
+    uint32_t scan = v->noise_phase >> 26;
+    uint32_t cc = v->breath;
+    uint32_t index, increment;
+    switch ((orch_tone_model_t)v->tone_model) {
+    case ORCH_TONE_BOWED:
+        index = (scan + (cc >> 1)) & 63u;
+        increment = (v->phase_inc >> 1) + (v->phase_inc >> 3);
+        break;
+    case ORCH_TONE_FLUTE:
+        index = (scan * 3u + 11u + (cc >> 2)) & 63u;
+        increment = (v->phase_inc >> 2) + (v->phase_inc >> 4);
+        break;
+    case ORCH_TONE_REED:
+        index = (scan * 5u + 7u + (cc >> 2)) & 63u;
+        increment = v->phase_inc - (v->phase_inc >> 3);
+        break;
+    case ORCH_TONE_BRASS:
+        index = (scan * 7u + 19u + (cc >> 3)) & 63u;
+        increment = v->phase_inc + (v->phase_inc >> 2);
+        break;
+    case ORCH_TONE_HARP:
+        index = (scan * 9u + 3u + (cc >> 2)) & 63u;
+        increment = (v->phase_inc << 1) - (v->phase_inc >> 2);
+        break;
+    case ORCH_TONE_HARPSICHORD:
+    default:
+        index = (scan * 11u + 23u + (cc >> 3)) & 63u;
+        increment = v->phase_inc + (v->phase_inc >> 1);
+        break;
+    }
+    v->noise_phase += increment;
+    return s_excitation_scan[index];
+}
+
 static int16_t voice_sample(orch_voice_t *v)
 {
     int32_t tri = triangle(v->phase);
     int32_t sw = saw(v->phase);
     int32_t pulse = (v->phase & 0x80000000u) ? 24575 : -24576;
-    int32_t n;
-    int32_t y;
+    int32_t n, y;
+    int32_t energy = v->breath;
     if (v->tone_model == ORCH_TONE_PERCUSSION)
         return percussion_sample(v);
-    v->noise = noise_next(v->noise);
-    n = (int16_t)(v->noise >> 16);
+    n = excitation_scan(v);
     switch ((orch_tone_model_t)v->tone_model) {
     case ORCH_TONE_BOWED: {
-        uint32_t contact_index = ((v->phase >> 26) +
-                                  ((uint32_t)v->breath >> 1)) & 63u;
-        int32_t contact = s_bow_contact[contact_index];
-        int32_t contact_mix = 8 + ((int32_t)v->breath * 24) / 127;
-        /* Main string partials remain the body. The second lookup contributes
-           a phase-locked stick/slip edge; CC2 moves its contact point and
-           gradually brings that edge forward without adding another oscillator. */
-        y = (tri * 3 + sw * 2) / 5 + (n >> 6);
-        y = (y * (127 - contact_mix) + contact * contact_mix) / 127;
-        y += (n * (int32_t)v->breath) >> 12;
+        int32_t contact_mix = 10 + (energy * 34) / 127;
+        y = (tri * 3 + sw * 2) / 5;
+        y = (y * (127 - contact_mix) + n * contact_mix) / 127;
         break;
     }
     case ORCH_TONE_FLUTE:
-        y = (tri * 4 + sw) / 5 + (n >> 7);
+        y = (tri * 4 + sw) / 5 + ((n * energy) >> 13);
         break;
     case ORCH_TONE_REED:
-        y = (tri * 2 + sw * 3) / 5 + (n >> 5);
+        y = (tri * 2 + sw * 3) / 5 + ((n * energy) >> 12);
         break;
     case ORCH_TONE_BRASS:
-        y = (pulse * 2 + sw * 3) / 5;
+        y = (pulse * 2 + sw * 3) / 5 + ((n * energy) >> 13);
         break;
     case ORCH_TONE_HARP:
-        y = (tri * 2 + sw) / 3 + ((n * (int32_t)v->breath) >> 11);
+        y = (tri * 2 + sw) / 3 + ((n * energy) >> 11);
         break;
     case ORCH_TONE_HARPSICHORD:
-        y = (pulse + sw * 2 + tri) / 4 + (n >> 7);
-        break;
-    case ORCH_TONE_PERCUSSION:
-        y = 0;
+        y = (pulse + sw * 2 + tri) / 4 + ((n * energy) >> 13);
         break;
     default:
         y = (tri + n) / 2;
         break;
     }
     v->phase += v->phase_inc;
-    if (v->tone_model == ORCH_TONE_FLUTE ||
-        v->tone_model == ORCH_TONE_REED ||
-        v->tone_model == ORCH_TONE_BRASS) {
-        int32_t air = (int32_t)v->breath * 256;
-        y = (y * (32767 - air / 2)) / 32767 + ((n * air) >> 16);
-    }
     return sat16(y);
 }
 
@@ -431,6 +453,7 @@ int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->tone_model = (uint8_t)tone;
     v->phase_inc = s_note_inc[pitch];
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
+    v->noise_phase = 0x7f4a7c15u ^ (note_id * 0x9e3779b9u) ^ ((uint32_t)pitch << 20);
     v->age = ++e->age_counter;
     v->pan = e->part_pan[part];
     v->expression = e->part_expression[part];
