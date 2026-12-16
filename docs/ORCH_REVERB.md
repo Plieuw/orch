@@ -11,6 +11,7 @@ The DSP is deliberately bounded for the FM1-class target:
 
 - 44.1 kHz, one sample per section per call.
 - Q15 integer processing; no floating point, heap allocation, locks, or callbacks.
+- Feedback and damping coefficients are precomputed when room parameters change; the per-sample comb/allpass loop performs no coefficient divisions.
 - Four independent section sends: bass, cello, viola, violin.
 - One shared room, not a separate reverb per voice or per part.
 - Configurable room size, decay, damping, wet return, and section sends.
