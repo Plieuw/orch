@@ -293,7 +293,8 @@ static int16_t excitation_scan(orch_voice_t *v)
 {
     const int16_t *table;
     uint32_t scan = v->noise_phase >> 26;
-    uint32_t cc = v->breath;\n    uint32_t attack = v->velocity >> 4;
+    uint32_t cc = v->breath;
+    uint32_t attack = v->velocity >> 4;
     uint32_t index;
     if (v->articulation == ORCH_ARTICULATION_PIZZICATO &&
         v->tone_model == ORCH_TONE_BOWED) {
@@ -334,7 +335,8 @@ static int16_t voice_sample(orch_voice_t *v)
         v->stage == ORCH_ENV_ATTACK) n = sat16((int32_t)n * 5 / 4);
     switch ((orch_tone_model_t)v->tone_model) {
     case ORCH_TONE_BOWED: {
-        int32_t contact_mix = 8 + (energy * 26) / 127 +\n                             ((int32_t)v->velocity * 12) / 127;
+        int32_t contact_mix = 8 + (energy * 26) / 127 +
+                             ((int32_t)v->velocity * 12) / 127;
         if (v->articulation == ORCH_ARTICULATION_MARCATO &&
             v->stage == ORCH_ENV_ATTACK) contact_mix += 12;
         if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
