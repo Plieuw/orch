@@ -8,7 +8,7 @@
 #include "orch_arp_pattern.h"
 #include "orch_arp.h"
 
-#define ORCH_CONDUCTOR_QUEUE_CAPACITY 96u
+#define ORCH_CONDUCTOR_QUEUE_CAPACITY 64u
 typedef struct {
     orch_engine_t engine;
     orch_tonnetz_config_t tonnetz_config;
@@ -23,6 +23,11 @@ typedef struct {
     uint8_t arp_enabled;
     uint8_t ornaments_enabled;
     uint8_t arp_steps;
+    uint8_t sequence_enabled;
+    uint32_t sequence_step_frames;
+    uint32_t sequence_step_ticks;
+    uint32_t next_sequence_frame;
+    uint32_t sequence_tick;
     uint32_t frame;
     uint32_t dropped_events;
 } orch_conductor_t;
@@ -30,6 +35,9 @@ typedef struct {
 void orch_conductor_init(orch_conductor_t *conductor);
 int orch_conductor_set_part_preset(orch_conductor_t *conductor,uint8_t part,
                                    orch_preset_id_t preset);
+void orch_conductor_set_tonnetz(orch_conductor_t *conductor,const orch_tonnetz_config_t *config);
+void orch_conductor_set_sequence(orch_conductor_t *conductor,uint8_t enabled,
+                                 uint32_t step_frames,uint32_t step_ticks);
 void orch_conductor_set_arp_steps(orch_conductor_t *conductor,uint8_t steps);
 void orch_conductor_set_arp(orch_conductor_t *conductor,uint8_t enabled,
                             const orch_arp_pattern_config_t *config);
