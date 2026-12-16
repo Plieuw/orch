@@ -70,9 +70,9 @@ The native drawing code belongs in HAWK CHUA because it depends on its LCD primi
 ### Phase B — FM1 platform adapter (HAWK CHUA)
 - [ ] Freeze and consume the canonical ORCH public headers.
 - [ ] Port the six-page renderer to the current canonical APIs.
-- [x] Wire primary HOME/PART/ENVELOPE/PERFORMANCE/TONNETZ/SPACE controls through the existing FM1 page buttons and four encoders in `orch/beta-0.2.0` (secondary section-send focus remains open).
+- [x] Wire primary HOME/PART/ENVELOPE/PERFORMANCE/TONNETZ/SPACE controls through the existing FM1 page buttons and four encoders in `orch/beta-0.2.0` (SELECT-switched section-send focus is also wired).
 - [ ] Implement preset selection and scene save/load without changing legacy presets.
-- [x] Add stage position, part range, expression/pressure, Tonnetz path, ornament controls and primary shared-room controls in the beta; [ ] finish editable section sends, full ARP-pattern focus and versioned scene persistence.
+- [x] Add stage position, part range, expression/pressure, Tonnetz path, ornament controls and primary shared-room controls in the beta; [ ] finish full ARP-pattern focus and versioned scene persistence.
 - [ ] Verify actual button scan codes, LED behavior, LCD bounds and encoder scaling.
 - [ ] Compile both `FELUCCA_ORCH=1` and `FELUCCA_ORCH=0` target configurations.
 
