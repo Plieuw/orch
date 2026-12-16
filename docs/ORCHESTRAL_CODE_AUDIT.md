@@ -202,3 +202,10 @@ Next implementation phases:
 - **G — Validation:** host regression, target build, DMA/CPU/RAM measurements and physical listening.
 
 Until these pass, describe ORCH as a host-tested orchestral control prototype, not a working FM1 orchestra or flashable release.
+
+
+## 8. FM1 beta integration update (2026-12-16)
+
+A separate test candidate now exists at [`Plieuw/hawk-chua:orch/beta-0.2.0`](https://github.com/Plieuw/hawk-chua/tree/orch/beta-0.2.0), with draft [PR #9](https://github.com/Plieuw/hawk-chua/pull/9). It extends the HAWK-side renderer with primary controls for all six ORCH pages, per-part pan/range, CC11/CC2 readback, Tonnetz lane-mask/register focus, and SELECT-switched shared-room section sends. One static stereo Schroeder room is connected to the four part buses; no other FX were added. Its feedback and damping coefficients are now cached on control updates, removing coefficient divisions from the per-sample room loop.
+
+The platform beta still uses the HAWK branch's earlier ORCH engine/sequence implementation. It is not yet a full source/API reconciliation with this repository's canonical portable engine, and it does not yet include versioned scene persistence or the independent chord-ARP-pattern module. The latest strict C99 host tests and ASan/UBSan workflow passed; the JieLi target firmware build and hardware CPU/RAM/DMA/listening validation remain pending. Do not treat the beta as release-ready until those checks pass.
