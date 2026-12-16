@@ -214,15 +214,6 @@ static int16_t saw(uint32_t phase)
     return (int16_t)(phase >> 16);
 }
 
-static uint32_t noise_next(uint32_t x)
-{
-    if (!x) x = 0x6d2b79f5u;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    return x;
-}
-
 /* Dual shared percussion wavetable: tonal body + decorrelated noise bed.
    Both are read by index; no per-sample PRNG or noise filter is required. */
 /* Bowed-string contact table: asymmetric stick/slip cycle with a rounded
