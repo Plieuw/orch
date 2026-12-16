@@ -187,3 +187,38 @@ This keeps the hierarchy clear: the sequencer decides *what* and *when*;
 the ARP decides *how that hit is subdivided and accented*. Every generated
 sub-hit has its own paired note-off and unique note ID. The drum lane does
 not inherit melodic octave movement or chord sorting.
+
+
+## 11. Expanded orchestral ARP and percussion library
+
+The chord ARP now offers ten named traversals, available to every pitched
+instrument part. The pattern changes note order and register while preserving
+the source chord, part ownership, parent IDs and paired note-offs:
+
+- **As Played** — preserves incoming lane order.
+- **Up / Down** — ascending or descending register.
+- **Up-Down / Down-Up** — pendulum phrases in either direction.
+- **Rotate** — shifts the starting lane on each cycle.
+- **Pairs** — repeats each chord tone before advancing.
+- **Octave Alternate** — alternates register on successive notes.
+- **Converge** — alternates outer chord tones toward the middle.
+- **Diverge** — starts in the middle and opens outward.
+
+These are event-order patterns, not extra synthesis voices. They are usable
+with strings, woodwinds, brass, plucked continuo, and pitched percussion.
+The existing instrument-aware ornament layer remains independent, so an
+orchestral part can combine a traversal with its own supported articulation
+or ornament without replacing the base note identity.
+
+The channel-10 percussion catalogue now contains sixteen table-driven
+patterns: Orchestral, March, Timpani, Texture, Roll, Waltz, Ostinato,
+Syncopated, Processional, Mallet, Bells, Timpani Cadence, Cymbal Swell,
+Snare Rudiment, Chamber and Cinematic. Each pattern is a 16-step phrase
+with up to three independent hits per step. Every hit stores its own kit
+key, velocity and gate. Pattern lookup is fixed-table and event-rate only.
+
+For percussion, the ARP is deliberately a rhythmic subdivision of each
+selected hit rather than a pitch-order generator. It keeps the drum key
+fixed, inherits the hit gate, and applies the selected traversal's accent
+contour to repeated strokes. The sequence remains the phrase authority;
+the ARP adds rolls, repeated strokes and dynamic shape inside that phrase.
