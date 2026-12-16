@@ -40,3 +40,28 @@ The MIDI ranges are conservative initial orchestration limits, not definitive in
 ## Validation
 
 `tests/test_instrument_presets.c` checks the 32-entry count, family totals, profile validity, CC2 roles, range rejection and successful continuo note allocation. Host CI compiles this test together with the engine and preset layer.
+
+
+## MIDI channel 10: ORCH orchestral drum kit
+
+The percussion presets are grouped as one note-mapped kit on MIDI channel 10 (MIDI channel index 9 in the zero-based API). They are not selected as separate melodic parts. A note-on on channel 10 selects the kit piece by MIDI key; velocity is passed through as the strike level. A note on any other channel continues through the selected melodic preset.
+
+| MIDI key | Kit piece |
+|---:|---|
+| 35–36 | Bass drum |
+| 37–38, 40 | Concert snare |
+| 41, 43, 45, 47, 48, 50 | Timpani (ORCH uses the GM tom-key positions as a playable timpani range) |
+| 49, 51, 57, 59 | Cymbals |
+| 52, 55 | Tam-tam |
+| 54 | Tambourine |
+| 76–77 | Woodblock |
+| 80–81 | Triangle |
+| 82 | Glockenspiel (ORCH extension) |
+| 83 | Xylophone (ORCH extension) |
+| 84 | Marimba (ORCH extension) |
+| 85 | Vibraphone (ORCH extension) |
+| 86 | Tubular bells (ORCH extension) |
+
+Keys 35–81 follow the General MIDI Level 1 percussion key map where those sounds are available. Keys 82–86 are an ORCH extension for pitched orchestral percussion and are not part of the GM1 standard map. Unmapped keys are rejected instead of silently triggering a different instrument.
+
+The firmware-facing adapter is `orch_midi_note_on()`; it accepts a zero-based MIDI channel and routes channel index 9 to `orch_drum_note_on()`. The caller supplies the ORCH part/bus used for the kit. The current repository contains the engine-side adapter and tests; wiring it into the target's actual MIDI receive callback remains an integration step.
