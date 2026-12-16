@@ -42,7 +42,6 @@ static int route_event(orch_conductor_t *c,const orch_event_t *input,orch_event_
             if(c->note_routes[i].active && c->note_routes[i].note_id==input->note_id) {
                 *output=*input;
                 output->part=c->note_routes[i].part;
-                c->note_routes[i].active=0u;
                 return 1;
             }
         *output=*input;
@@ -80,11 +79,11 @@ static int queue_note_pair(orch_conductor_t *c,const orch_event_t *on)
 {
     orch_event_t off,routed;
     uint8_t needed=on->duration_frames?2u:1u;
-    if(!route_event(c,on,&routed)) return 0;
     if((uint16_t)c->queue_count+needed>ORCH_CONDUCTOR_QUEUE_CAPACITY) {
         c->dropped_events++;
         return 0;
     }
+    if(!route_event(c,on,&routed)) return 0;
     (void)queue_insert(c,&routed);
     if(!on->duration_frames) return 1;
     off=routed;
@@ -332,8 +331,12 @@ static void apply_event(orch_conductor_t *c,const orch_event_t *event)
     player=&c->players[e.part];
     section=&c->sections[player->section];
     if(e.type==ORCH_EVENT_NOTE_OFF) {
+        uint8_t i;
         orch_engine_apply_event(&c->engine,&e);
         if(player->active_notes) player->active_notes--;
+        for(i=0u;i<ORCH_CONDUCTOR_ROUTE_CAPACITY;i++)
+            if(c->note_routes[i].active && c->note_routes[i].note_id==e.note_id)
+                c->note_routes[i].active=0u;
         return;
     }
     if(!player->enabled || !section->enabled) return;
