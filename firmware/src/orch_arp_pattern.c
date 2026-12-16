@@ -32,16 +32,22 @@ static uint8_t select_index(orch_arp_pattern_state_t *s,
   *octave=(uint8_t)((s->cursor/count)%(span+1u));
   break;
  case ORCH_ARP_PATTERN_UP_DOWN:
-  if(count==1u) idx=0u;
-  else {
+  if(count==1u) {
+   idx=0u;
+   *octave=(uint8_t)((s->cursor)%(span+1u));
+  } else {
    period=(uint16_t)(2u*count-2u);
    idx=(uint8_t)(s->cursor%period);
    if(idx>=count) idx=(uint8_t)(period-idx);
+   *octave=(uint8_t)((s->cursor/period)%(span+1u));
   }
   break;
- case ORCH_ARP_PATTERN_ROTATE:
-  idx=(uint8_t)(s->cursor%count);
+ case ORCH_ARP_PATTERN_ROTATE: {
+  uint8_t cycle=(uint8_t)(s->cursor/count);
+  idx=(uint8_t)((s->cursor+cycle)%count);
+  *octave=(uint8_t)(cycle%(span+1u));
   break;
+ }
  case ORCH_ARP_PATTERN_AS_PLAYED:
   idx=(uint8_t)(s->cursor%count);
   break;
