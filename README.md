@@ -56,7 +56,7 @@ FM1 platform audio output
 
 - [ORCH FM1 installation guide](https://plieuw.github.io/orch/)
 - [ORCH identity and Hawk Chua boundary](docs/ORCH_IDENTITY.md)
-- [Architecture and implementation plan](docs/ARCHITECTURE.md)
+- [Architecture and implementation plan, including the unified conductor](docs/ARCHITECTURE.md)
 - [Tonnetz, sequencer and ARP interpretation](docs/TONNETZ_SEQUENCE_ARP.md)
 - [32-instrument catalogue and profile metadata](docs/INSTRUMENT_CATALOGUE.md)
 - [ORCH six-page UI implementation plan and agent handoff](docs/ORCH_UI_IMPLEMENTATION_PLAN.md)
@@ -68,4 +68,13 @@ FM1 platform audio output
 
 ## Status
 
-Early architecture stage. No claim of working firmware, measured polyphony or validated FM1 performance is made yet.
+Host-side orchestral engine prototype: instrument catalogue, shared dual-table excitation, Tonnetz, ARP pattern/ornament generation, articulation-aware events and the unified conductor scheduler are implemented and covered by host CI. This is not yet a complete FM1 firmware integration. No target build, measured polyphony, CPU/RAM profile or hardware listening result is claimed.
+
+## Host conductor integration
+
+The current integration entry point is `orch_conductor_t`. The FM1 player/audio
+callback should own one instance, configure the part presets and Tonnetz phrase,
+then call `orch_conductor_render()` for each output block. Enable the autonomous
+sequence clock with `orch_conductor_set_sequence()`; ARP and ornaments remain
+optional bounded event-rate stages. See [the conductor architecture](docs/ARCHITECTURE.md)
+for the API path and the remaining target-firmware integration boundary.
