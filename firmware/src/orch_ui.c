@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_ui.h"
+#include <stdio.h>
 #include <string.h>
-
 
 static const orch_ui_page_info_t s_page_info[ORCH_UI_PAGE_COUNT] = {
     {"ORCH HOME", {"SECTION", "PLAYER", "VOICES", "PRESET"}, "CONDUCTOR / ORCHESTRA"},
@@ -11,11 +11,58 @@ static const orch_ui_page_info_t s_page_info[ORCH_UI_PAGE_COUNT] = {
     {"TONNETZ", {"ROOT", "TRANSFORM", "STEP", "GATE"}, "HARMONIC SCORE / SEQUENCE"},
     {"SPACE", {"WIDTH", "DECAY", "DAMPING", "WET"}, "ONE SHARED CONCERT HALL"}
 };
-
 static const orch_ui_page_info_t s_arp_info = {
     "TONNETZ / ARP", {"PATTERN", "DIRECTION", "RATE", "GATE"},
     "ARP TRAVERSAL / SUBDIVISION"
 };
+
+static const char *family_name(uint8_t family)
+{
+    static const char *const names[ORCH_FAMILY_COUNT] = {
+        "STR", "WND", "BRASS", "CONT", "PERC"
+    };
+    return family < ORCH_FAMILY_COUNT ? names[family] : "----";
+}
+
+static const char *phrase_name(uint8_t role)
+{
+    static const char *const names[] = {
+        "OPEN", "CONTINUE", "RESPONSE", "CLIMAX", "CLOSE"
+    };
+    return role < sizeof(names)/sizeof(names[0]) ? names[role] : "----";
+}
+
+static const char *transition_name(uint8_t transition)
+{
+    static const char *const names[] = {
+        "REST", "RELEASE", "CARRY", "TURN", "ANSWER"
+    };
+    return transition < sizeof(names)/sizeof(names[0]) ? names[transition] : "----";
+}
+
+static const char *pitch_name(uint8_t pitch)
+{
+    static const char *const names[12] = {
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
+    };
+    return names[pitch % 12u];
+}
+
+static void text_at(const orch_ui_display_t *d, int16_t x, int16_t y,
+                    const char *s, uint16_t color)
+{
+    if (d->text && s) d->text(d->context, x, y, s, color);
+}
+static void line(const orch_ui_display_t *d, int16_t x0, int16_t y0,
+                 int16_t x1, int16_t y1, uint16_t color)
+{
+    if (d->line) d->line(d->context, x0, y0, x1, y1, color);
+}
+static void rect(const orch_ui_display_t *d, int16_t x, int16_t y,
+                 uint16_t w, uint16_t h, uint16_t color)
+{
+    if (d->fill_rect) d->fill_rect(d->context, x, y, w, h, color);
+}
 
 const orch_ui_page_info_t *orch_ui_get_page_info(orch_ui_page_t page,
                                                   orch_ui_tonnetz_focus_t focus)
@@ -33,14 +80,11 @@ void orch_ui_init(orch_ui_state_t *ui)
     ui->page=ORCH_UI_HOME;
     ui->tonnetz_focus=ORCH_UI_TONNETZ_SEQUENCE;
 }
-
 void orch_ui_set_page(orch_ui_state_t *ui,orch_ui_page_t page)
 {
-    if(!ui) return;
-    if(page>=ORCH_UI_PAGE_COUNT) return;
+    if(!ui || page>=ORCH_UI_PAGE_COUNT) return;
     ui->page=(uint8_t)page;
 }
-
 void orch_ui_step_page(orch_ui_state_t *ui,int8_t direction)
 {
     int16_t page;
@@ -50,7 +94,6 @@ void orch_ui_step_page(orch_ui_state_t *ui,int8_t direction)
     if(page>=ORCH_UI_PAGE_COUNT) page=0;
     ui->page=(uint8_t)page;
 }
-
 void orch_ui_select_player(orch_ui_state_t *ui,int8_t direction)
 {
     int16_t player;
@@ -60,23 +103,18 @@ void orch_ui_select_player(orch_ui_state_t *ui,int8_t direction)
     if(player>=(int16_t)ORCH_MAX_PARTS) player=0;
     ui->selected_player=(uint8_t)player;
 }
-
 void orch_ui_select_tonnetz_step(orch_ui_state_t *ui,uint8_t step,
                                  uint8_t step_count)
 {
     if(!ui) return;
-    if(!step_count) { ui->selected_tonnetz_step=0u; return; }
-    ui->selected_tonnetz_step=(uint8_t)(step%step_count);
+    ui->selected_tonnetz_step=step_count?(uint8_t)(step%step_count):0u;
 }
-
 void orch_ui_set_tonnetz_focus(orch_ui_state_t *ui,
                                orch_ui_tonnetz_focus_t focus)
 {
-    if(!ui) return;
-    if(focus>ORCH_UI_TONNETZ_ARP) return;
+    if(!ui || focus>ORCH_UI_TONNETZ_ARP) return;
     ui->tonnetz_focus=(uint8_t)focus;
 }
-
 void orch_ui_read(const orch_ui_state_t *ui,const orch_conductor_t *conductor,
                   orch_ui_snapshot_t *snapshot)
 {
@@ -85,4 +123,151 @@ void orch_ui_read(const orch_ui_state_t *ui,const orch_conductor_t *conductor,
     orch_conductor_get_status(conductor,&snapshot->conductor);
     if(snapshot->state.selected_player>=ORCH_MAX_PARTS)
         snapshot->state.selected_player=(uint8_t)(ORCH_MAX_PARTS-1u);
+}
+
+static void draw_header(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    const orch_ui_page_info_t *p=orch_ui_get_page_info(
+        (orch_ui_page_t)s->state.page,
+        (orch_ui_tonnetz_focus_t)s->state.tonnetz_focus);
+    rect(d,0,0,ORCH_UI_WIDTH,ORCH_UI_HEIGHT,ORCH_UI_COLOR_BG);
+    text_at(d,4,3,"ORCH",ORCH_UI_COLOR_GOLD);
+    text_at(d,53,3,p?p->title:"ORCHESTRA",ORCH_UI_COLOR_IVORY);
+    text_at(d,210,3,"FM1",ORCH_UI_COLOR_MUTED);
+    line(d,3,14,237,14,ORCH_UI_COLOR_GOLD);
+    line(d,3,15,237,15,ORCH_UI_COLOR_PANEL);
+}
+
+static void draw_encoders(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    const orch_ui_page_info_t *p=orch_ui_get_page_info(
+        (orch_ui_page_t)s->state.page,
+        (orch_ui_tonnetz_focus_t)s->state.tonnetz_focus);
+    uint8_t i;
+    line(d,3,104,237,104,ORCH_UI_COLOR_GOLD);
+    for(i=0;i<4u;i++) {
+        int16_t x=(int16_t)(5u+i*59u);
+        text_at(d,x,108,p?p->encoder[i]:"",ORCH_UI_COLOR_GOLD);
+        if(i) line(d,(int16_t)(x-3),106,(int16_t)(x-3),122,ORCH_UI_COLOR_PANEL);
+    }
+}
+
+static void draw_home(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    uint8_t i, shown=0u;
+    char b[32];
+    /* Engraved proscenium and conductor silhouette. */
+    line(d,8,83,8,30,ORCH_UI_COLOR_MUTED); line(d,8,30,232,30,ORCH_UI_COLOR_MUTED);
+    line(d,232,30,232,83,ORCH_UI_COLOR_MUTED);
+    line(d,20,80,120,40,ORCH_UI_COLOR_PANEL); line(d,120,40,220,80,ORCH_UI_COLOR_PANEL);
+    rect(d,116,43,8,8,ORCH_UI_COLOR_GOLD); line(d,120,51,120,70,ORCH_UI_COLOR_GOLD);
+    for(i=0;i<ORCH_MAX_PARTS && shown<4u;i++) {
+        const orch_player_snapshot_t *p=&s->conductor.players[i];
+        if(!p->enabled) continue;
+        snprintf(b,sizeof(b),"%u %s  %uV",i+1u,family_name(p->family),p->active_voices);
+        text_at(d,8,(int16_t)(84u+shown*5u),b,p->active_notes?ORCH_UI_COLOR_IVORY:ORCH_UI_COLOR_MUTED);
+        shown++;
+    }
+    snprintf(b,sizeof(b),"VOICES %u/%u",s->conductor.active_voices,ORCH_MAX_VOICES);
+    text_at(d,151,87,b,ORCH_UI_COLOR_GOLD);
+}
+
+static void draw_part(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    const orch_player_snapshot_t *p=&s->conductor.players[s->state.selected_player];
+    const orch_instrument_preset_t *preset=orch_preset_get((orch_preset_id_t)p->preset);
+    char b[32];
+    uint8_t lo=preset?preset->range_low:0u, hi=preset?preset->range_high:127u;
+    text_at(d,8,23,"SELECTED PLAYER",ORCH_UI_COLOR_MUTED);
+    snprintf(b,sizeof(b),"P%u  %s",s->state.selected_player+1u,preset?preset->name:family_name(p->family));
+    text_at(d,8,35,b,ORCH_UI_COLOR_IVORY);
+    text_at(d,8,50,"REGISTER",ORCH_UI_COLOR_GOLD);
+    rect(d,8,62,224,8,ORCH_UI_COLOR_PANEL);
+    rect(d,(int16_t)(8u+(uint16_t)lo*224u/128u),62,
+         (uint16_t)(((uint16_t)(hi-lo+1u)*224u)/128u),8,ORCH_UI_COLOR_GOLD);
+    snprintf(b,sizeof(b),"MIDI %u  NOTES %u",s->state.selected_player+1u,p->active_notes);
+    text_at(d,8,79,b,ORCH_UI_COLOR_IVORY);
+    snprintf(b,sizeof(b),"DIVISI %s  %s",p->divisi_enabled?"ON":"OFF",p->enabled?"ACTIVE":"MUTED");
+    text_at(d,8,91,b,ORCH_UI_COLOR_MUTED);
+}
+
+static void draw_envelope(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    uint8_t part=s->state.selected_player;
+    const orch_adsr_t *a=&s->conductor.players[part].enabled ?
+        &s->conductor.players[part].section_expression, (const orch_adsr_t *)0;
+    (void)a;
+    /* Envelope data is held in the engine; the status snapshot intentionally
+       stays compact. Draw a clear envelope silhouette; values are not faked. */
+    line(d,8,89,8,29,ORCH_UI_COLOR_MUTED);
+    line(d,8,89,231,89,ORCH_UI_COLOR_MUTED);
+    line(d,8,89,39,30,ORCH_UI_COLOR_GOLD);
+    line(d,39,30,66,50,ORCH_UI_COLOR_GOLD);
+    line(d,66,50,150,62,ORCH_UI_COLOR_GOLD);
+    line(d,150,62,226,89,ORCH_UI_COLOR_GOLD);
+    text_at(d,8,96,"ADSR GRAPH · SELECTED PLAYER",ORCH_UI_COLOR_MUTED);
+}
+
+static void draw_performance(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    const orch_player_snapshot_t *p=&s->conductor.players[s->state.selected_player];
+    char b[32];
+    uint8_t e=p->expression, x=p->velocity_scale;
+    text_at(d,8,23,"EXPRESSION",ORCH_UI_COLOR_IVORY);
+    rect(d,90,25,140,7,ORCH_UI_COLOR_PANEL); rect(d,90,25,(uint16_t)e*140u/127u,7,ORCH_UI_COLOR_GOLD);
+    snprintf(b,sizeof(b),"%u",e); text_at(d,205,36,b,ORCH_UI_COLOR_GOLD);
+    text_at(d,8,47,"VELOCITY / EXCITATION",ORCH_UI_COLOR_IVORY);
+    rect(d,90,49,140,7,ORCH_UI_COLOR_PANEL); rect(d,90,49,(uint16_t)x*140u/127u,7,ORCH_UI_COLOR_TEAL);
+    snprintf(b,sizeof(b),"%u",x); text_at(d,205,60,b,ORCH_UI_COLOR_GOLD);
+    snprintf(b,sizeof(b),"PHRASE %s",phrase_name(s->conductor.phrase_role));
+    text_at(d,8,75,b,ORCH_UI_COLOR_IVORY);
+    snprintf(b,sizeof(b),"MEMORY %u  %s",s->conductor.phrase_memory_tension,
+             transition_name(s->conductor.phrase_transition));
+    text_at(d,8,90,b,ORCH_UI_COLOR_MUTED);
+}
+
+static void draw_tonnetz(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    const orch_conductor_t *unused=0;
+    char b[32];
+    uint8_t i;
+    (void)unused;
+    /* Four-lane constellation: node placement is fixed; activity is live. */
+    for(i=0;i<4u;i++) {
+        int16_t y=(int16_t)(32u+i*14u);
+        line(d,35,y,204,(int16_t)(58u+(i%2u)*18u),ORCH_UI_COLOR_PANEL);
+        rect(d,31,y-2,5,5,i==0?ORCH_UI_COLOR_RED:(i==1?ORCH_UI_COLOR_AMBER:(i==2?ORCH_UI_COLOR_TEAL:ORCH_UI_COLOR_GOLD)));
+        snprintf(b,sizeof(b),"%c", "SATB"[i]); text_at(d,8,y-3,b,ORCH_UI_COLOR_IVORY);
+    }
+    snprintf(b,sizeof(b),"STEP %u",s->state.selected_tonnetz_step+1u);
+    text_at(d,8,91,b,ORCH_UI_COLOR_GOLD);
+    text_at(d,70,91,s->state.tonnetz_focus==ORCH_UI_TONNETZ_ARP?"ARP":"SEQUENCE",ORCH_UI_COLOR_IVORY);
+}
+
+static void draw_space(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    (void)s;
+    text_at(d,8,24,"SHARED CONCERT HALL",ORCH_UI_COLOR_GOLD);
+    line(d,12,86,120,33,ORCH_UI_COLOR_MUTED);
+    line(d,120,33,228,86,ORCH_UI_COLOR_MUTED);
+    line(d,35,86,120,48,ORCH_UI_COLOR_PANEL);
+    line(d,205,86,120,48,ORCH_UI_COLOR_PANEL);
+    text_at(d,8,94,"REVERB CONTROLS NOT YET IN ENGINE",ORCH_UI_COLOR_MUTED);
+}
+
+void orch_ui_render(const orch_ui_snapshot_t *snapshot,
+                    const orch_ui_display_t *display)
+{
+    if(!snapshot || !display) return;
+    draw_header(snapshot,display);
+    switch(snapshot->state.page) {
+    case ORCH_UI_HOME: draw_home(snapshot,display); break;
+    case ORCH_UI_PART: draw_part(snapshot,display); break;
+    case ORCH_UI_ENVELOPE: draw_envelope(snapshot,display); break;
+    case ORCH_UI_PERFORMANCE: draw_performance(snapshot,display); break;
+    case ORCH_UI_TONNETZ: draw_tonnetz(snapshot,display); break;
+    case ORCH_UI_SPACE: draw_space(snapshot,display); break;
+    default: text_at(display,8,40,"INVALID PAGE",ORCH_UI_COLOR_RED); break;
+    }
+    draw_encoders(snapshot,display);
 }
