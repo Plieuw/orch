@@ -1,1 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="124" viewBox="0 0 240 124"><defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#17212b"/><stop offset="1" stop-color="#080d13"/></linearGradient><linearGradient id="gold"><stop stop-color="#8d6634"/><stop offset=".5" stop-color="#f2d59a"/><stop offset="1" stop-color="#9b713b"/></linearGradient></defs><rect width="240" height="124" rx="3" fill="url(#bg)"/><path d="M5 17H235" stroke="#81633d"/><text x="8" y="12" fill="#e9d5ad" font-family="serif" font-size="8">♬ ORCH</text><text x="232" y="12" fill="#b9a17b" font-size="6" text-anchor="end">FM1 • LIVE</text><text x="8" y="29" fill="#f3e7d0" font-family="serif" font-size="10">TONNETZ / SEQUENCE</text><text x="232" y="29" fill="#c8a66b" font-size="7" text-anchor="end">SEQ PATH</text><g stroke="#586b70" stroke-width=".7" fill="none"><path d="M28 46L62 36L96 46L130 36L164 46M28 46L45 68L79 78L113 68L147 78M62 36L79 78M96 46L113 68M130 36L147 78M164 46L181 68"/></g><path d="M28 46L62 36L79 78L113 68L147 78" stroke="#e0b96f" stroke-width="1.8" fill="none"/><g fill="#e9d09a"><circle cx="28" cy="46" r="3"/><circle cx="62" cy="36" r="3"/><circle cx="79" cy="78" r="3"/><circle cx="113" cy="68" r="3"/><circle cx="147" cy="78" r="3"/></g><g font-size="6" fill="#d8c8a9"><text x="190" y="43">P</text><text x="202" y="43">L</text><text x="214" y="43">R</text><text x="190" y="56">HOLD</text></g><path d="M8 91H232M8 98H232M8 105H232M8 112H232" stroke="#58616a" stroke-width=".45"/><g fill="#e9d5ad" font-size="6"><text x="10" y="89">S</text><text x="10" y="96">A</text><text x="10" y="103">T</text><text x="10" y="110">B</text></g><text x="232" y="120" fill="#b99b6a" font-size="6" text-anchor="end">ARP FOCUS: ARP KEY</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="248" viewBox="0 0 480 248">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#101923"/><stop offset=".48" stop-color="#090f16"/><stop offset="1" stop-color="#05090e"/></linearGradient>
+ <linearGradient id="gold"><stop stop-color="#9b713b"/><stop offset=".48" stop-color="#f6dba5"/><stop offset="1" stop-color="#b18143"/></linearGradient>
+ <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#18232c"/><stop offset="1" stop-color="#0b1219"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="480" height="248" rx="8" fill="url(#bg)"/><rect x="1" y="1" width="478" height="246" rx="8" fill="none" stroke="#8f7046" stroke-opacity=".7"/>
+<path d="M12 37H468" stroke="#87683e" stroke-opacity=".8"/>
+<g fill="#e9d3a9"><text x="15" y="25" font-family="Georgia,serif" font-size="17">♬</text><text x="49" y="25" font-family="Georgia,serif" font-size="16" letter-spacing="2">ORCH</text><text x="100" y="25" font-family="Georgia,serif" font-size="10" fill="#bba27a">/ 05  /  TONNETZ</text></g>
+<text x="463" y="23" text-anchor="end" fill="#bca57f" font-family="Arial" font-size="8" letter-spacing="1">FM1  •  LIVE</text>
+
+<rect x="14" y="48" width="452" height="174" rx="4" fill="url(#panel)" stroke="#4b4030"/>
+<g stroke="#52656b" stroke-width="1" fill="none"><path d="M56 91L116 68L176 91L236 68L296 91L356 68M56 91L86 139L146 162L206 139L266 162L326 139L386 162M116 68L146 162M176 91L206 139M236 68L266 162M296 91L326 139M356 68L386 162M56 91L146 162L236 68L326 139"/></g>
+<path d="M56 91L116 68L206 139L296 91L386 162" fill="none" stroke="#f2cb80" stroke-width="2.5" filter="url(#glow)"/>
+<g fill="#e9d09a"><circle cx="56" cy="91" r="5"/><circle cx="116" cy="68" r="5"/><circle cx="206" cy="139" r="5"/><circle cx="296" cy="91" r="5"/><circle cx="386" cy="162" r="5"/></g>
+<g fill="#cbb894" font-size="8"><text x="25" y="205">BASS</text><text x="93" y="205">TENOR</text><text x="166" y="205">ALTO</text><text x="236" y="205">SOPRANO</text><text x="454" y="205" text-anchor="end">STEP 07 / 16  •  GATE 95%</text></g>
+
+<path d="M12 231H468" stroke="#765b39" stroke-opacity=".7"/>
+<text x="15" y="243" fill="#bba27a" font-family="Arial" font-size="7" letter-spacing="1">01 HOME   02 PART   03 ENV   04 PERF   05 TONNETZ   06 SPACE</text>
+<text x="465" y="243" text-anchor="end" fill="#e2c58f" font-family="Georgia,serif" font-size="8" font-style="italic">SEQUENCE  •  ARP FOCUS</text>
+</svg>
