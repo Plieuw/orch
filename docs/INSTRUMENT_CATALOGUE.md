@@ -19,7 +19,7 @@ Pizzicato is an articulation of the string instruments, not a separate instrumen
 
 Every preset currently provides:
 - family / DSP routing class;
-- a compact tone-model selection (bowed, flute, reed, brass, harp, harpsichord, membrane, metal, mallet or woodblock);
+- a compact tone-model selection for pitched instruments; all percussion presets use one shared percussion DSP kernel with three small parameters (body, noise and brightness);
 - default ADSR;
 - default stage pan and CC2 initial value;
 - approximate playable MIDI range in concert pitch;
@@ -31,15 +31,17 @@ The MIDI ranges are conservative initial orchestration limits, not definitive in
 
 - Continuo is a distinct engine family, rather than being incorrectly classified as strings or percussion.
 - Harp and harpsichord have separate low-cost tone models and short plucked-family envelopes.
-- Flute and reed instruments no longer share the exact same source blend; brass, bowed strings, membranes, metal percussion, mallet percussion and woodblock also have distinct source blends.
-- Tone selection is stored per active voice, so switching a part's preset does not retroactively change the timbre of notes already held.
-- A zero-sustain continuo note completes its decay and frees its voice, like a one-shot percussion note.
-- CC2 role is metadata for the performance/UI layer. The renderer uses the same bounded CC2 value to vary bow noise, air/pressure noise or struck transients according to tone model; a richer per-family gesture model remains future work.
-- All profile tables are static const data. No per-note allocation or additional audio-rate lookup table is introduced by the catalogue. The audio path adds only a bounded tone-model switch and integer blends.
+- Percussion is deliberately simpler: timpani, snare, bass drum, cymbals, triangle, tam-tam, tambourine, mallet instruments and woodblock all use the same `percussion_sample()` DSP function.
+- Each percussion preset only supplies three static values: body/resonance mix, noise mix and noise brightness. There are no separate percussion oscillators or per-instrument DSP branches.
+- The shared percussion kernel combines one pitched body component with one coloured-noise component. The profile parameters make the same algorithm behave differently for a low drum, noisy snare, bright metal hit or pitched mallet.
+- Tone selection and the three percussion values are copied into each active voice, so changing a kit selection does not alter notes already sounding.
+- A zero-sustain continuo or percussion note completes its decay and frees its voice.
+- CC2 role is metadata for the performance/UI layer. The renderer uses the bounded CC2 value to vary bow/air or instrument attack where applicable.
+- All profile tables are static const data. No per-note allocation or additional audio-rate lookup table is introduced. Percussion adds one noise colour state and a few integer operations per active percussion voice.
 
 ## Validation
 
-`tests/test_instrument_presets.c` checks the 32-entry count, family totals, profile validity, CC2 roles, range rejection and successful continuo note allocation. Host CI compiles this test together with the engine and preset layer.
+`tests/test_instrument_presets.c` checks the 32-entry count, family totals, profile validity, CC2 roles, range rejection, shared percussion-model selection and distinct per-kit parameter routing. Host CI compiles this test together with the engine and preset layer.
 
 
 ## MIDI channel 10: ORCH orchestral drum kit
