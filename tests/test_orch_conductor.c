@@ -21,6 +21,7 @@ int main(void)
     assert(c.queue_count==8u);
     orch_conductor_render(&c,audio,1u);
     assert(orch_engine_active_voices(&c.engine)==4u);
+    assert(c.queue_count==4u);
 
     orch_conductor_init(&c);
     orch_arp_pattern_config_init(&arp);
@@ -34,8 +35,8 @@ int main(void)
     assert(c.queue_count==8u);
     orch_conductor_render(&c,audio,1u);
     assert(orch_engine_active_voices(&c.engine)==1u);
-    orch_conductor_render(&c,audio,89u);
-    assert(c.frame==90u);
+    orch_conductor_render(&c,audio,90u);
+    assert(c.frame==91u);
     assert(c.queue_count==6u);
 
     orch_conductor_init(&c);
