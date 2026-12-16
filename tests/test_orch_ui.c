@@ -31,7 +31,7 @@ int main(void)
     page_info=orch_ui_get_page_info(ORCH_UI_TONNETZ,ORCH_UI_TONNETZ_ARP);
     assert(page_info!=0 && page_info->encoder[0][0]=='P');
     page_info=orch_ui_get_page_info(ORCH_UI_SPACE,ORCH_UI_TONNETZ_SEQUENCE);
-    assert(page_info!=0 && page_info->encoder[3][0]=='R');
+    assert(page_info!=0 && page_info->encoder[3][0]=='W');
     assert(orch_ui_get_page_info(ORCH_UI_PAGE_COUNT,ORCH_UI_TONNETZ_SEQUENCE)==0);
     assert(ui.page==ORCH_UI_HOME);
     assert(ui.tonnetz_focus==ORCH_UI_TONNETZ_SEQUENCE);
