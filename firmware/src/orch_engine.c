@@ -581,7 +581,8 @@ void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
 int orch_engine_apply_event(orch_engine_t *e, const orch_event_t *event)
 {
     orch_articulation_t articulation;
-    uint8_t part;
+    uint8_t part, i;
+    int accepted;
     if (!e || !event || event->part >= ORCH_MAX_PARTS) return 0;
     part = event->part;
     if (event->type == ORCH_EVENT_NOTE_OFF) {
@@ -589,6 +590,9 @@ int orch_engine_apply_event(orch_engine_t *e, const orch_event_t *event)
         return 1;
     }
     if (event->type != ORCH_EVENT_NOTE_ON || !event->note_id) return 0;
+    /* NONE and TRILL preserve the part's chosen articulation. A trill is
+       already represented by alternating pitches in its generated events. */
+    articulation = (orch_articulation_t)e->part_articulation[part];
     switch ((orch_event_articulation_t)event->articulation) {
     case ORCH_EVENT_ARTIC_LEGATO: articulation = ORCH_ARTICULATION_LEGATO; break;
     case ORCH_EVENT_ARTIC_DETACHE: articulation = ORCH_ARTICULATION_DETACHE; break;
@@ -597,12 +601,23 @@ int orch_engine_apply_event(orch_engine_t *e, const orch_event_t *event)
     case ORCH_EVENT_ARTIC_PIZZICATO: articulation = ORCH_ARTICULATION_PIZZICATO; break;
     case ORCH_EVENT_ARTIC_TRILL:
     case ORCH_EVENT_ARTIC_NONE:
-    default: articulation = ORCH_ARTICULATION_NORMAL; break;
+    default: break;
     }
-    orch_engine_set_part_articulation(e, part, articulation);
-    return orch_engine_note_on_tone(e, event->note_id, event->pitch,
+    accepted = orch_engine_note_on_tone(e, event->note_id, event->pitch,
         event->velocity, part, (orch_family_t)e->part_family[part],
         (orch_tone_model_t)e->part_tone_model[part]);
+    if (!accepted) return 0;
+    /* Event articulations belong to this note, not every currently sounding
+       note in the same part. This preserves independent overlapping gates. */
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (v->active && v->note_id == event->note_id) {
+            v->articulation = (uint8_t)articulation;
+            configure_scan_phase(v);
+            break;
+        }
+    }
+    return 1;
 }
 
 void orch_engine_control_change(orch_engine_t *e, uint8_t part,
