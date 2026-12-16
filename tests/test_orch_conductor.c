@@ -9,6 +9,7 @@ int main(void)
     orch_conductor_t c;
     orch_arp_pattern_config_t arp;
     orch_event_t event;
+    orch_conductor_status_t status;
     int16_t audio[256u*2u];
     orch_conductor_init(&c);
     assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_VIOLIN));
@@ -22,6 +23,12 @@ int main(void)
     orch_conductor_render(&c,audio,1u);
     assert(orch_engine_active_voices(&c.engine)==4u);
     assert(c.queue_count==4u);
+    orch_conductor_get_status(&c,&status);
+    assert(status.active_voices==4u);
+    assert(status.players[0].active_voices==1u);
+    assert(status.players[0].preset==ORCH_PRESET_VIOLIN);
+    assert(status.players[1].family==ORCH_FAMILY_WOODWINDS);
+    assert(status.players[1].active_voices==1u);
 
     orch_conductor_init(&c);
     orch_arp_pattern_config_init(&arp);
@@ -96,6 +103,10 @@ int main(void)
     assert(c.phrase_start && c.phrase_role==ORCH_PHRASE_OPENING);
     assert(c.phrase_memory_tension>=28u);
     assert(c.phrase_transition==ORCH_PHRASE_TRANSITION_ANSWER);
+    orch_conductor_get_status(&c,&status);
+    assert(status.phrase_role==ORCH_PHRASE_OPENING);
+    assert(status.phrase_transition==ORCH_PHRASE_TRANSITION_ANSWER);
+    assert(status.phrase_memory_tension>=28u);
     assert(c.phrase_gain[ORCH_FAMILY_WOODWINDS]>
            c.phrase_gain[ORCH_FAMILY_CONTINUO]);
 
