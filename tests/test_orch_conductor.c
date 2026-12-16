@@ -181,21 +181,34 @@ int main(void)
     orch_conductor_set_drum_pattern(&c,ORCH_DRUM_PATTERN_MARCH);
     orch_arp_pattern_config_init(&arp);
     arp.step_frames=100u; arp.step_ticks=4u; arp.gate=85u;
+    arp.mode=ORCH_ARP_PATTERN_UP;
     orch_conductor_set_arp(&c,1u,&arp);
     orch_conductor_set_arp_steps(&c,4u);
-    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==2u);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==8u);
     assert(c.queue_count==16u);
     {
-        uint8_t ons=0u,offs=0u;
+        uint8_t ons=0u,offs=0u,seen_bass=0u,seen_cymbal=0u;
+        uint32_t bass_frames[4]={0u,100u,200u,300u};
+        uint8_t bass_vel[4]={89u,96u,104u,112u};
         for(uint8_t q=0u;q<c.queue_count;q++) {
-            if(c.queue[q].type==ORCH_EVENT_NOTE_ON) {
+            const orch_event_t *e=&c.queue[q];
+            if(e->type==ORCH_EVENT_NOTE_ON) {
                 ons++;
-                assert(c.queue[q].pitch==36u || c.queue[q].pitch==51u ||
-                       c.queue[q].pitch==38u);
-                assert(c.queue[q].source==ORCH_EVENT_SOURCE_ARP);
+                assert(e->pitch==36u || e->pitch==51u);
+                assert(e->source==ORCH_EVENT_SOURCE_ARP);
+                assert(e->target_frame==bass_frames[(e->target_frame/100u)&3u]);
+                if(e->pitch==36u) {
+                    uint8_t ix=(uint8_t)(e->target_frame/100u);
+                    assert(e->velocity==bass_vel[ix]);
+                    assert(e->duration_frames==64u);
+                    seen_bass++;
+                } else {
+                    assert(e->duration_frames==57u);
+                    seen_cymbal++;
+                }
             } else offs++;
         }
-        assert(ons==8u && offs==8u);
+        assert(ons==8u && offs==8u && seen_bass==4u && seen_cymbal==4u);
     }
     orch_conductor_init(&c);
     assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_TIMPANI));
