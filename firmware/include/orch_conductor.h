@@ -57,6 +57,7 @@ typedef struct {
     uint32_t sequence_tick;
     uint32_t frame;
     uint32_t dropped_events;
+    uint32_t next_drum_note_id;
 } orch_conductor_t;
 
 void orch_conductor_init(orch_conductor_t *conductor);
