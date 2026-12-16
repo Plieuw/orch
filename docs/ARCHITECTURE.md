@@ -475,3 +475,41 @@ remains outside this scheduler as the sole FX layer. Host integration tests
 cover autonomous sequence timing, ARP phrase scheduling, open MIDI gates,
 CC forwarding and queue overflow. FM1 target compilation, RAM accounting,
 cycle profiling and listening remain required before hardware claims.
+
+
+## Player and section conductor layer
+
+The conductor now contains a compact performance state for each of the eight
+parts (virtual players) and each instrument family (orchestral section).
+Preset assignment automatically moves a player into the matching family
+section and updates that section's player mask.
+
+### Conductor responsibilities
+
+- **Section expression:** one section-level CC11 value, multiplied by each
+  player's own expression value and forwarded to the existing engine.
+- **Section dynamics:** a velocity scale is applied once at event time, not
+  in the audio sample loop.
+- **Section articulation:** a default articulation is inherited only by
+  events that do not explicitly carry one.
+- **Section enable/mute:** prevents new events from entering and releases
+  currently sounding notes in that section.
+- **Player enable/mute:** individual virtual players can be removed from
+  divisi and their current notes released.
+- **Divisi:** when enabled for a section, incoming note events are assigned
+  round-robin to enabled players belonging to that section. A fixed note-ID
+  route table preserves the selected player until the matching note-off.
+  The source pitch and note identity are not changed.
+
+### CPU and memory
+
+Player and section states are fixed-size structs. Divisi uses a fixed 32-entry
+note route table; the scheduler remains a fixed 64-event queue. The section
+and player multipliers are calculated at event/control rate. There is no
+per-sample conductor work and no dynamic allocation. Divisi changes only
+which existing part owns a note; it does not duplicate voices or add DSP.
+
+The first implementation deliberately uses deterministic round-robin
+distribution. It is not yet a full register-aware score divider: range-aware
+orchestral assignment and voice-leading are separate future work. The
+conductor remains interpretive and does not rewrite the composition.
