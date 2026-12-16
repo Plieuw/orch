@@ -62,7 +62,23 @@ typedef struct {
     orch_cc2_role_t cc2_role;
 } orch_instrument_preset_t;
 
+/* MIDI channel numbers are zero-based here: channel 10 is value 9. */
+#define ORCH_MIDI_CHANNEL_DRUMS 9u
+#define ORCH_DRUM_NOTE_MIN 35u
+#define ORCH_DRUM_NOTE_MAX 86u
+
+typedef struct {
+    uint8_t midi_note;
+    orch_preset_id_t preset;
+} orch_drum_map_entry_t;
+
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id);
+const orch_drum_map_entry_t *orch_drum_map_find(uint8_t midi_note);
+int orch_drum_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t midi_note,
+                      uint8_t velocity, uint8_t part);
+int orch_midi_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t midi_channel,
+                      uint8_t pitch, uint8_t velocity, uint8_t part,
+                      orch_preset_id_t melodic_preset);
 int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id);
 int orch_preset_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
                         uint8_t velocity, uint8_t part, orch_preset_id_t id);
