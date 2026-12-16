@@ -17,6 +17,7 @@ typedef enum {
     ORCH_FAMILY_STRINGS = 0,
     ORCH_FAMILY_WOODWINDS,
     ORCH_FAMILY_BRASS,
+    ORCH_FAMILY_CONTINUO,
     ORCH_FAMILY_PERCUSSION,
     ORCH_FAMILY_COUNT
 } orch_family_t;
@@ -48,9 +49,9 @@ typedef struct {
     uint8_t velocity;
     uint8_t part;
     uint8_t family;
-    uint8_t pan;       /* 0 = left, 64 = centre, 127 = right */
-    uint8_t expression;/* CC11, 0..127 */
-    uint8_t breath;    /* CC2, 0..127 */
+    uint8_t pan;
+    uint8_t expression;
+    uint8_t breath;
     uint8_t stage;
     uint8_t active;
 } orch_voice_t;
