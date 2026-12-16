@@ -172,6 +172,21 @@ static uint8_t drum_arp_velocity(uint8_t base,uint8_t mode,
         case ORCH_ARP_PATTERN_ROTATE:
             scale=(index%3u)==0u?100u:((index%3u)==1u?78u:88u);
             break;
+        case ORCH_ARP_PATTERN_DOWN_UP:
+            scale=(uint16_t)(100u-(20u*(index<=count/2u?index:count-1u-index))/(count/2u?count/2u:1u));
+            break;
+        case ORCH_ARP_PATTERN_PAIRS:
+            scale=(index&1u)?78u:100u;
+            break;
+        case ORCH_ARP_PATTERN_OCTAVE_ALTERNATE:
+            scale=(index&1u)?82u:100u;
+            break;
+        case ORCH_ARP_PATTERN_CONVERGE:
+            scale=(index&1u)?84u:100u;
+            break;
+        case ORCH_ARP_PATTERN_DIVERGE:
+            scale=(index&1u)?100u:84u;
+            break;
         case ORCH_ARP_PATTERN_AS_PLAYED:
         default:
             scale=100u;
