@@ -25,6 +25,8 @@ The first implementation slice is present on the `fm1-integration` branch:
 
 This is a CPU-oriented first excitation model, not yet a complete realistic string instrument. More detailed legato transitions, dedicated trill/tremolo behavior, section resonances, calibrated instrument spectra and target measurements remain open. No target build or measured CPU claim is implied.
 
+- Preset event gate scaling now uses quotient/remainder arithmetic instead of multiplying a 32-bit duration by a percentage first. This prevents overflow for very long sequence durations, preserves integer-floor behavior, and runs only during event preparation; no audio-loop cost or memory is added. A boundary test covers `UINT32_MAX` durations.
+
 ## 1. Core decision: one engine, four family renderers
 
 Do not build 30 independent synths. Build one bounded voice renderer with four family engines: strings, woodwinds, brass and percussion. Each instrument preset selects a compact profile inside its family engine. A violin and cello must sound different, but should not require unrelated DSP implementations. Differences come from register, excitation, spectral balance, resonance, articulation and performance response.
