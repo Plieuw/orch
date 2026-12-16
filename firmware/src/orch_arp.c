@@ -25,6 +25,15 @@ uint8_t orch_arp_family_capabilities(orch_arp_family_t f)
  default: return 0u;
  }
 }
+static uint8_t event_articulation(uint8_t art)
+{
+ switch ((orch_arp_articulation_t)art) {
+ case ORCH_ARP_ARTIC_LEGATO: return ORCH_EVENT_ARTIC_LEGATO;
+ case ORCH_ARP_ARTIC_TRILL: return ORCH_EVENT_ARTIC_TRILL;
+ case ORCH_ARP_ARTIC_TREMOLO: return ORCH_EVENT_ARTIC_TREMOLO;
+ default: return ORCH_EVENT_ARTIC_NONE;
+ }
+}
 static uint32_t random_next(orch_arp_state_t *s)
 {
  uint32_t x=s->random_state; x^=x<<13; x^=x>>17; x^=x<<5; s->random_state=x; return x;
@@ -53,7 +62,7 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
  if(!accepted || art==ORCH_ARP_ARTIC_LEGATO) {
   emit(&out[0],in,ORCH_EVENT_NOTE_ON,in->pitch,in->target_frame,in->duration_frames,
        in->note_id,in->source_event_id,in->source);
-  out[0].articulation=accepted?art:ORCH_ARP_ARTIC_NONE;
+  out[0].articulation=accepted?event_articulation(art):ORCH_EVENT_ARTIC_NONE;
   emit(&out[1],in,ORCH_EVENT_NOTE_OFF,in->pitch,in->target_frame+in->duration_frames,0u,
        in->note_id,in->source_event_id,in->source);
   out[1].parent_event_id=in->source_event_id;
@@ -75,7 +84,7 @@ uint8_t orch_arp_articulate(orch_arp_state_t *s,const orch_arp_config_t *c,
   id=(i==0u)?in->note_id:s->next_note_id++;
   ev=(i==0u)?in->source_event_id:s->next_event_id++;
   emit(&out[n++],in,ORCH_EVENT_NOTE_ON,p,start,len,id,ev,source);
-  out[n-1u].articulation=art;
+  out[n-1u].articulation=event_articulation(art);
   emit(&out[n++],in,ORCH_EVENT_NOTE_OFF,p,start+len,0u,id,ev,source);
  }
  return n;
