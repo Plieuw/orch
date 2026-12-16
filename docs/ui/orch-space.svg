@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="124" viewBox="0 0 240 124"><defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#17212b"/><stop offset="1" stop-color="#080d13"/></linearGradient><linearGradient id="gold"><stop stop-color="#8d6634"/><stop offset=".5" stop-color="#f2d59a"/><stop offset="1" stop-color="#9b713b"/></linearGradient></defs><rect width="240" height="124" rx="3" fill="url(#bg)"/><path d="M5 17H235" stroke="#81633d"/><text x="8" y="12" fill="#e9d5ad" font-family="serif" font-size="8">♬ ORCH</text><text x="232" y="12" fill="#b9a17b" font-size="6" text-anchor="end">FM1 • LIVE</text><text x="8" y="29" fill="#f3e7d0" font-family="serif" font-size="10">SPACE / SHARED HALL</text><path d="M23 77Q23 43 120 37Q217 43 217 77" fill="#b98b4b" fill-opacity=".08" stroke="#b88d51"/><path d="M43 77Q43 51 120 47Q197 51 197 77" fill="none" stroke="#8d795c" stroke-dasharray="2 2"/><path d="M120 77V45M75 77L92 52M165 77L148 52" stroke="#667b7a" stroke-width=".7"/><path d="M20 78H220" stroke="#d1ad70"/><text x="120" y="68" fill="#e7d6b7" font-size="8" text-anchor="middle">STEREO ROOM</text><text x="10" y="93" fill="#d9c9ad" font-size="7">DECAY 3.8s</text><text x="90" y="93" fill="#d9c9ad" font-size="7">DAMP 45%</text><text x="166" y="93" fill="#d9c9ad" font-size="7">WET 32%</text><g font-size="6"><circle cx="13" cy="108" r="2.5" fill="#b75d50"/><text x="19" y="110" fill="#d9c9ad">STR</text><circle cx="70" cy="108" r="2.5" fill="#5fa69b"/><text x="76" y="110" fill="#d9c9ad">WND</text><circle cx="126" cy="108" r="2.5" fill="#d2a65e"/><text x="132" y="110" fill="#d9c9ad">BRS</text><circle cx="183" cy="108" r="2.5" fill="#b86b43"/><text x="189" y="110" fill="#d9c9ad">PRC</text></g><text x="120" y="120" fill="#c8a66b" font-size="6" text-anchor="middle">ONE REVERB • FOUR SECTION SENDS</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="248" viewBox="0 0 480 248">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#101923"/><stop offset=".48" stop-color="#090f16"/><stop offset="1" stop-color="#05090e"/></linearGradient>
+ <linearGradient id="gold"><stop stop-color="#9b713b"/><stop offset=".48" stop-color="#f6dba5"/><stop offset="1" stop-color="#b18143"/></linearGradient>
+ <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#18232c"/><stop offset="1" stop-color="#0b1219"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="480" height="248" rx="8" fill="url(#bg)"/><rect x="1" y="1" width="478" height="246" rx="8" fill="none" stroke="#8f7046" stroke-opacity=".7"/>
+<path d="M12 37H468" stroke="#87683e" stroke-opacity=".8"/>
+<g fill="#e9d3a9"><text x="15" y="25" font-family="Georgia,serif" font-size="17">♬</text><text x="49" y="25" font-family="Georgia,serif" font-size="16" letter-spacing="2">ORCH</text><text x="100" y="25" font-family="Georgia,serif" font-size="10" fill="#bba27a">/ 06  /  SPACE</text></g>
+<text x="463" y="23" text-anchor="end" fill="#bca57f" font-family="Arial" font-size="8" letter-spacing="1">FM1  •  LIVE</text>
+
+<rect x="14" y="48" width="452" height="134" rx="4" fill="url(#panel)" stroke="#4b4030"/>
+<path d="M35 151 Q35 72 240 65 Q445 72 445 151" fill="#b98b4b" fill-opacity=".08" stroke="#c49a5b" stroke-width="1.5"/>
+<path d="M66 151 Q66 91 240 84 Q414 91 414 151" fill="none" stroke="#8d795c" stroke-dasharray="4 4"/>
+<path d="M240 150V70M120 150L166 90M360 150L314 90" stroke="#667b7a"/>
+<path d="M30 151H450" stroke="#d1ad70" stroke-width="1.5"/>
+<text x="240" y="132" text-anchor="middle" fill="#f0d9b2" font-family="Georgia" font-size="13">CONCERT HALL</text>
+<g fill="#d9c9ad" font-size="9"><text x="25" y="199">DECAY  3.8 s</text><text x="165" y="199">DAMPING  45%</text><text x="315" y="199">WET  32%</text></g>
+<g><circle cx="35" cy="215" r="4" fill="#b75d50"/><circle cx="145" cy="215" r="4" fill="#5fa69b"/><circle cx="255" cy="215" r="4" fill="#d2a65e"/><circle cx="365" cy="215" r="4" fill="#b86b43"/><g fill="#d9c9ad" font-size="8"><text x="45" y="218">STRINGS</text><text x="155" y="218">WINDS</text><text x="265" y="218">BRASS</text><text x="375" y="218">PERC.</text></g></g>
+
+<path d="M12 231H468" stroke="#765b39" stroke-opacity=".7"/>
+<text x="15" y="243" fill="#bba27a" font-family="Arial" font-size="7" letter-spacing="1">01 HOME   02 PART   03 ENV   04 PERF   05 TONNETZ   06 SPACE</text>
+<text x="465" y="243" text-anchor="end" fill="#e2c58f" font-family="Georgia,serif" font-size="8" font-style="italic">ONE SHARED CONCERT HALL</text>
+</svg>
