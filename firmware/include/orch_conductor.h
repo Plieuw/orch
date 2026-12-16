@@ -11,6 +11,15 @@
 #define ORCH_CONDUCTOR_QUEUE_CAPACITY 64u
 #define ORCH_CONDUCTOR_ROUTE_CAPACITY 32u
 
+typedef enum {
+    ORCH_DRUM_PATTERN_ORCHESTRAL = 0,
+    ORCH_DRUM_PATTERN_MARCH,
+    ORCH_DRUM_PATTERN_TIMPANI,
+    ORCH_DRUM_PATTERN_TEXTURE,
+    ORCH_DRUM_PATTERN_ROLL,
+    ORCH_DRUM_PATTERN_COUNT
+} orch_drum_pattern_t;
+
 typedef struct {
     uint8_t enabled, section, expression, velocity_scale, last_pitch, active_notes;
 } orch_player_state_t;
@@ -31,6 +40,8 @@ typedef struct {
     orch_arp_config_t ornament_config;
     orch_arp_state_t ornament;
     orch_preset_id_t part_preset[ORCH_MAX_PARTS];
+    uint8_t part_midi_channel[ORCH_MAX_PARTS];
+    uint8_t drum_pattern;
     orch_player_state_t players[ORCH_MAX_PARTS];
     orch_section_state_t sections[ORCH_FAMILY_COUNT];
     orch_note_route_t note_routes[ORCH_CONDUCTOR_ROUTE_CAPACITY];
@@ -51,7 +62,7 @@ typedef struct {
 void orch_conductor_init(orch_conductor_t *conductor);
 int orch_conductor_set_part_preset(orch_conductor_t *conductor,uint8_t part,
                                    orch_preset_id_t preset);
-void orch_conductor_set_section_expression(orch_conductor_t *conductor,uint8_t section,uint8_t value);
+void orch_conductor_set_drum_pattern(orch_conductor_t *conductor,orch_drum_pattern_t pattern);\nuint8_t orch_conductor_get_part_midi_channel(const orch_conductor_t *conductor,uint8_t part);\nvoid orch_conductor_set_section_expression(orch_conductor_t *conductor,uint8_t section,uint8_t value);
 void orch_conductor_set_section_velocity(orch_conductor_t *conductor,uint8_t section,uint8_t scale);
 void orch_conductor_set_section_articulation(orch_conductor_t *conductor,uint8_t section,orch_articulation_t articulation);
 void orch_conductor_set_section_enabled(orch_conductor_t *conductor,uint8_t section,uint8_t enabled);
