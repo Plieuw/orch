@@ -33,12 +33,18 @@ int main(void)
     p = orch_preset_get(ORCH_PRESET_ENGLISH_HORN);
     assert(p && p->family == ORCH_FAMILY_WOODWINDS);
     assert(p->cc2_role == ORCH_CC2_AIR);
+    assert(p->tone_model == ORCH_TONE_REED);
+    p = orch_preset_get(ORCH_PRESET_FLUTE);
+    assert(p && p->tone_model == ORCH_TONE_FLUTE);
     p = orch_preset_get(ORCH_PRESET_BASS_TROMBONE);
     assert(p && p->family == ORCH_FAMILY_BRASS);
     assert(p->cc2_role == ORCH_CC2_LIP_PRESSURE);
     p = orch_preset_get(ORCH_PRESET_HARPSICHORD);
     assert(p && p->family == ORCH_FAMILY_CONTINUO);
     assert(p->envelope.sustain == 0u);
+    assert(p->tone_model == ORCH_TONE_HARPSICHORD);
+    p = orch_preset_get(ORCH_PRESET_HARP);
+    assert(p && p->tone_model == ORCH_TONE_HARP);
     p = orch_preset_get(ORCH_PRESET_TIMPANI);
     assert(p && p->cc2_role == ORCH_CC2_STRIKE_ENERGY);
 
@@ -52,8 +58,9 @@ int main(void)
 
     assert(orch_preset_note_on(&engine, 4u, 72u, 100u, 2u, ORCH_PRESET_HARPSICHORD));
     assert(engine.voices[1].family == ORCH_FAMILY_CONTINUO);
+    assert(engine.voices[1].tone_model == ORCH_TONE_HARPSICHORD);
     assert(!orch_preset_note_on(&engine, 5u, 110u, 100u, 2u, ORCH_PRESET_HARPSICHORD));
 
-    puts("ORCH presets: 32 instruments, five families, ranges and CC2 roles: ok");
+    puts("ORCH presets: 32 instruments, tone models, ranges and CC2 roles: ok");
     return 0;
 }
