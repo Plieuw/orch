@@ -298,3 +298,36 @@ is introduced. The conductor continues to use the same event queue and
 Tonnetz progression. Host tests cover phrase activation/bypass and pitch-led
 string divisi; target FM1 timing, CPU headroom and musical listening tests
 remain outstanding.
+
+
+## 13. Phrase memory and orchestral response
+
+The conductor now keeps a compact phrase-role state alongside phrase position.
+The roles are Opening, Continuation, Response, Climax and Close. They are
+heuristic performance cues derived only from the existing Tonnetz progression,
+the current step velocity and the configured phrase boundary:
+
+- **Opening** marks the first step of a phrase.
+- **Continuation** is the default while the current material proceeds.
+- **Response** marks a harmonic change in the latter half of a phrase.
+- **Climax** is raised when the bounded phrase-tension value reaches its
+  threshold (harmonic movement and strong written accents contribute).
+- **Close** marks the configured final step of the phrase.
+
+This is not score analysis: without explicit score metadata, a harmonic turn
+cannot prove that the composition contains a true cadence, and a later
+harmonic change is only a useful response cue. The UI can inspect
+`phrase_role`, `phrase_peak_tension`, `phrase_harmonic_change` and
+`previous_phrase_role` to show the conductor's current interpretation.
+
+The ensemble reacts without changing notes or timing. Strings remain the
+phrase anchor; woodwinds receive a small expression lift on a response cue;
+brass reserve a little weight for the climax; plucked continuo stays even.
+The same shared phrase clock drives all groups, so this is coordinated
+orchestral phrasing rather than several competing schedulers. Percussion
+patterns and their gates remain untouched.
+
+Host tests exercise opening, continuation, climax and close transitions,
+including a written Tonnetz harmonic change and strong accent. The response
+cue is available for later score-aware refinement. No extra events, notes,
+voices, FX, heap allocation or sample-loop work are added.
