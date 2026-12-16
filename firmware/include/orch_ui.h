@@ -84,4 +84,7 @@ void orch_ui_read(const orch_ui_state_t *ui,
 /* Draw one 240x124 scene through platform callbacks from the UI loop. */
 void orch_ui_render(const orch_ui_snapshot_t *snapshot,
                     const orch_ui_display_t *display);
+/* Apply one detented encoder change in the UI/control loop; returns 1 if used. */
+int orch_ui_adjust_encoder(orch_ui_state_t *ui, orch_conductor_t *conductor,
+                           uint8_t encoder, int8_t delta);
 #endif
