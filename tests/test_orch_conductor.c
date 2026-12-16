@@ -40,6 +40,15 @@ int main(void)
     assert(c.queue_count==6u);
 
     orch_conductor_init(&c);
+    orch_conductor_set_sequence(&c,1u,100u,24u);
+    orch_conductor_render(&c,audio,1u);
+    assert(c.tonnetz.step_index==1u && orch_engine_active_voices(&c.engine)==4u);
+    orch_conductor_render(&c,audio,99u);
+    assert(c.frame==100u && c.tonnetz.step_index==1u);
+    orch_conductor_render(&c,audio,1u);
+    assert(c.tonnetz.step_index==2u);
+
+    orch_conductor_init(&c);
     memset(&event,0,sizeof(event));
     event.type=ORCH_EVENT_NOTE_ON;
     event.source=ORCH_EVENT_SOURCE_MIDI;
@@ -48,14 +57,30 @@ int main(void)
     event.part=0u;
     event.note_id=1234u;
     event.target_frame=4u;
-    event.duration_frames=8u;
+    event.duration_frames=0u;
     assert(orch_conductor_schedule(&c,&event));
+    assert(c.queue_count==1u);
     orch_conductor_control_change(&c,0u,11u,90u);
     orch_conductor_control_change(&c,0u,2u,110u);
     orch_conductor_render(&c,audio,5u);
     assert(c.frame==5u && orch_engine_active_voices(&c.engine)==1u);
-    orch_conductor_render(&c,audio,8u);
-    assert(c.frame==13u && c.queue_count==0u);
+    event.type=ORCH_EVENT_NOTE_OFF;
+    event.target_frame=5u;
+    assert(orch_conductor_schedule(&c,&event));
+    orch_conductor_render(&c,audio,1u);
+    assert(c.engine.voices[0].stage==ORCH_ENV_RELEASE);
+
+    orch_conductor_init(&c);
+    event.type=ORCH_EVENT_NOTE_OFF;
+    event.target_frame=1000u;
+    event.duration_frames=0u;
+    for(uint16_t q=0u;q<ORCH_CONDUCTOR_QUEUE_CAPACITY;q++)
+        assert(orch_conductor_schedule(&c,&event));
+    event.type=ORCH_EVENT_NOTE_ON;
+    event.note_id=999u;
+    event.duration_frames=20u;
+    assert(!orch_conductor_schedule(&c,&event));
+    assert(c.queue_count==ORCH_CONDUCTOR_QUEUE_CAPACITY && c.dropped_events==1u);
     puts("ORCH conductor: Tonnetz, ARP, note lifecycle, MIDI scheduling, CC and sample-accurate render: ok");
     return 0;
 }
