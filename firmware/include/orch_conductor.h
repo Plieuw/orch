@@ -22,6 +22,7 @@ typedef struct {
     uint8_t queue_count;
     uint8_t arp_enabled;
     uint8_t ornaments_enabled;
+    uint8_t arp_steps;
     uint32_t frame;
     uint32_t dropped_events;
 } orch_conductor_t;
@@ -29,6 +30,7 @@ typedef struct {
 void orch_conductor_init(orch_conductor_t *conductor);
 int orch_conductor_set_part_preset(orch_conductor_t *conductor,uint8_t part,
                                    orch_preset_id_t preset);
+void orch_conductor_set_arp_steps(orch_conductor_t *conductor,uint8_t steps);
 void orch_conductor_set_arp(orch_conductor_t *conductor,uint8_t enabled,
                             const orch_arp_pattern_config_t *config);
 void orch_conductor_set_ornaments(orch_conductor_t *conductor,uint8_t enabled,
