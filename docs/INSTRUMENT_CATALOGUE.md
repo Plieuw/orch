@@ -19,7 +19,7 @@ Pizzicato is an articulation of the string instruments, not a separate instrumen
 
 Every preset currently provides:
 - family / DSP routing class;
-- a compact tone-model selection for pitched instruments; all percussion presets use one shared percussion DSP kernel with three small parameters (body, noise and brightness);
+- a compact tone-model selection for pitched instruments (bowed, flute, reed, brass, harp, harpsichord); all percussion presets use the single shared percussion model with three parameters (body, noise and brightness);
 - default ADSR;
 - default stage pan and CC2 initial value;
 - approximate playable MIDI range in concert pitch;
