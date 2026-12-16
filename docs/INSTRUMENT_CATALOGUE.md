@@ -95,3 +95,19 @@ It does not add a second oscillator, filter, allocation, or per-sample PRNG.
 Violin, viola, cello and contrabass share this renderer; their existing ranges,
 ADSR and pan defaults remain distinct. The change is an expressive synthesis
 pass, not yet an acoustically validated model of each instrument.
+
+
+## Instrument-wide dual scanning
+
+The second lookup is now a shared excitation contour for every pitched family, not a strings-only bow accent. Each active voice keeps an independent scan phase. The same 64-value contour is traversed with family-specific index permutations and pitch-related scan increments:
+
+| Family / model | Scan character |
+|---|---|
+| Strings / bowed | slower, rounded contact cycle |
+| Flute | slow, airy contour |
+| Reed | near-pitch, denser edge |
+| Brass | faster, stronger lip-edge movement |
+| Harp | fast pluck excitation |
+| Harpsichord | faster, sharper pluck scan |
+
+CC2 changes scan position and excitation contribution. The first lookup remains the pitched body; the second provides evolving excitation/articulation. This replaces the per-sample PRNG in pitched-instrument rendering with deterministic dual scanning. Percussion retains its own body/noise dual-table path. This is a compact approximation, not a physically complete instrument model; listening and target profiling remain necessary.
