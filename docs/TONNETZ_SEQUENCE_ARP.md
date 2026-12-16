@@ -31,19 +31,19 @@ A sequence is an ordered path of Tonnetz operations plus per-step performance da
 
 A step emits note-on events with source IDs and note IDs. The shared event scheduler must derive matching note-offs from those identities and durations. Tempo changes alter frame scheduling, not the harmonic path. The current generator emits the note-on events with duration metadata; a downstream scheduler is responsible for guaranteed note-off delivery.
 
-The sequence should later support phrase-length paths, repeat/variation, step probability, rests, lane-specific gates and human-directed transposition. Those are additions to the path model, not a generic 16-step drum sequencer.
+The sequence should later support phrase-length paths, repeat/variation, step probability, rests, lane-specific gates and human-directed transposition. Per-step articulation is now carried in the same event object as velocity and gate, so the performance engine receives the complete gesture without a parallel control stream. Those are additions to the path model, not a generic 16-step drum sequencer.
 
 ## 4. ARP has two separate jobs
 
 The existing orch_arp_articulate test contract is an **articulation/ornament transformer**. It passes a note through unchanged by default and can add opt-in instrument-appropriate behavior such as trill, legato or tremolo. Generated notes retain parent/source traceability, bounded timing and paired note IDs. Capabilities depend on instrument family; for example, the current contract allows percussion tremolo but not percussion trill.
 
-The FM1 integration now has a separate bounded Tonnetz chord-pattern layer in `firmware/src/orch_sequence.c`. It pitch-sorts the current active chord lanes, then schedules up, down, up/down, down/up or rotating order with 1–8 subdivisions per Tonnetz step, 5–100% gate and one/two-octave span. Each generated note has a paired note-off, a reserved ARP note/event identity and a parent reference to its Tonnetz chord tone. The pattern layer is separate from `orch_arp_articulate()`, which remains the instrument-aware ornament transformer (legato, trill, tremolo and related behaviors). Pattern mode is enabled when the ARP page is active; leaving it disabled preserves the original sustained four-lane chord behavior.
+The FM1 integration now has a separate bounded Tonnetz chord-pattern layer in `firmware/src/orch_sequence.c`. It pitch-sorts the current active chord lanes, then schedules up, down, up/down, down/up or rotating order with 1–8 subdivisions per Tonnetz step, 5–100% gate and one/two-octave span. Each generated note has a paired note-off, a reserved ARP note/event identity and a parent reference to its Tonnetz chord tone. The pattern layer is separate from `orch_arp_articulate()`, which remains the instrument-aware ornament transformer (legato, trill, tremolo and related behaviors). Up/down patterns now traverse an up-and-back contour and advance octave only after a complete traversal; rotating patterns change their starting chord lane on each cycle, with optional octave movement. Pattern mode is enabled when the ARP page is active; leaving it disabled preserves the original sustained four-lane chord behavior.
 
 ## 5. ORCH performance pipeline
 
 Both sequence and arp output enter the same canonical event lifecycle as live MIDI:
 
-Tonnetz path → four lane events → optional arp pattern → orchestration/divisi → player performance → articulation/ornament → allocator → instrument DSP
+Tonnetz path (velocity + gate + articulation) → four lane events → optional ARP pattern (order + octave + gate) → ornament transformer → shared event adapter → allocator → instrument DSP
 
 A user may bypass the arp pattern and play the four lanes directly. Ornament processing is independently optional. The conductor may shape phrasing and dynamics, but cannot silently reharmonize, transpose or delete source notes.
 
@@ -60,3 +60,26 @@ A user may bypass the arp pattern and play the four lanes directly. Ornament pro
 ## 7. Implementation status
 
 The repository has first-pass P/L/R state transformation, four-lane event generation and an instrument-aware ornament transformer. The FM1 integration also contains the separate Tonnetz chord-pattern arpeggiator; host tests cover its event count and subdivision timing as well as the ornament path. The canonical ORCH engine repository still treats FM1 integration as a separate port. The first voicing is intentionally simple and does not yet implement optimized voice-leading. A robust event queue/note-off scheduler, tempo-map integration and FM1 runtime integration remain follow-up work. Hardware polyphony and sound quality are not yet measured.
+
+
+## 8. Event-to-instrument coupling
+
+The canonical engine entry point is `orch_engine_apply_event()`. It consumes the same `orch_event_t` emitted by Tonnetz, sequence and ARP layers. Note-on events use the part's selected preset/tone model; note-off events retain note-ID ownership. Event articulation is applied to that note only, so a marcato or pizzicato ARP step does not rewrite other notes that are already sustaining in the same part.
+
+Velocity now has two roles:
+- the normal note-level amplitude;
+- a precomputed second-scan rate and a small family-contour index displacement.
+
+Soft attacks move through the second contour more slowly; stronger attacks move it faster and shift the contact/air/lip/pluck read point. CC2 remains the continuous instrument-specific gesture (bow energy, air, lip pressure or strike energy). The two controls therefore complement one another: velocity establishes the note's initial excitation, while CC2 can continuously reshape the active sound.
+
+The engine adapter maps shared event articulation semantics to instrument articulations. A trill remains a sequence of alternating pitches; it is not misinterpreted as a new DSP mode. All mapping and scan-increment work occurs on note events, not in the sample loop.
+
+## 9. CPU and lifecycle implications
+
+- Tonnetz and ARP generators remain fixed-capacity, event-rate code.
+- ARP note-on and note-off pairs keep the same note ID and source event ID.
+- Parent event IDs survive pattern generation for traceability.
+- The engine adapter does not allocate memory and does not add a per-sample branch for sequencer source.
+- Event-level articulation is voice-local; the existing part-level articulation setter remains available for a deliberate whole-part change.
+- The event queue/scheduler and target MIDI callback still need integration in the final FM1 firmware.
+
