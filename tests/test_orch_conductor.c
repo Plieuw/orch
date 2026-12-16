@@ -41,11 +41,14 @@ int main(void)
 
     orch_conductor_init(&c);
     orch_conductor_set_phrasing(&c,1u,8u);
-    assert(c.phrase_length_steps==8u && c.phrase_enabled);
+    orch_conductor_set_meter(&c,4u);
+    assert(c.phrase_length_steps==8u && c.phrase_enabled && c.steps_per_measure==4u);
     orch_conductor_set_sequence(&c,1u,100u,24u);
     orch_conductor_render(&c,audio,1u);
     assert(c.tonnetz.step_index==1u && orch_engine_active_voices(&c.engine)==4u);
-    assert(c.phrase_position==0u && c.phrase_gain[ORCH_FAMILY_STRINGS]<127u);
+    assert(c.phrase_position==0u && c.phrase_start && !c.phrase_end);
+    assert(c.measure_position==0u && c.measure_index==0u);
+    assert(c.phrase_gain[ORCH_FAMILY_STRINGS]<127u);
     orch_conductor_set_phrasing(&c,0u,8u);
     assert(c.phrase_gain[ORCH_FAMILY_STRINGS]==127u);
     orch_conductor_render(&c,audio,99u);
