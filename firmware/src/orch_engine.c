@@ -223,6 +223,27 @@ static uint32_t noise_next(uint32_t x)
     return x;
 }
 
+static int16_t percussion_sample(orch_voice_t *v)
+{
+    int32_t raw;
+    int32_t body;
+    int32_t colored;
+    int32_t y;
+    if (v->tone_model == ORCH_TONE_PERCUSSION)
+        return percussion_sample(v);
+    v->noise = noise_next(v->noise);
+    raw = (int16_t)(v->noise >> 16);
+    /* One-pole noise colour shared by every kit piece. */
+    v->noise_color_state += ((raw - v->noise_color_state) *
+                             (int32_t)v->percussion_brightness) >> 7;
+    colored = v->noise_color_state;
+    body = triangle(v->phase);
+    y = (body * (int32_t)v->percussion_body +
+         colored * (int32_t)v->percussion_noise) / 127;
+    v->phase += v->phase_inc;
+    return sat16(y);
+}
+
 static int16_t voice_sample(orch_voice_t *v)
 {
     int32_t tri = triangle(v->phase);
@@ -264,6 +285,9 @@ static int16_t voice_sample(orch_voice_t *v)
         break;
     case ORCH_TONE_WOODBLOCK:
         y = (pulse * 2 + tri) / 3 + (n >> 6);
+        break;
+    case ORCH_TONE_PERCUSSION:
+        y = 0;
         break;
     default:
         y = (tri + n) / 2;
@@ -401,10 +425,32 @@ int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     case ORCH_FAMILY_WOODWINDS: tone = ORCH_TONE_REED; break;
     case ORCH_FAMILY_BRASS: tone = ORCH_TONE_BRASS; break;
     case ORCH_FAMILY_CONTINUO: tone = ORCH_TONE_HARP; break;
-    case ORCH_FAMILY_PERCUSSION: tone = ORCH_TONE_MEMBRANE; break;
+    case ORCH_FAMILY_PERCUSSION: tone = ORCH_TONE_PERCUSSION; break;
     default: return 0;
     }
     return orch_engine_note_on_tone(e, note_id, pitch, velocity, part, family, tone);
+}
+
+int orch_engine_note_on_percussion(orch_engine_t *e, uint32_t note_id,
+                                   uint8_t pitch, uint8_t velocity, uint8_t part,
+                                   uint8_t body, uint8_t noise, uint8_t brightness)
+{
+    uint8_t i;
+    if (body > 127u || noise > 127u || brightness > 127u) return 0;
+    if (!orch_engine_note_on_tone(e, note_id, pitch, velocity, part,
+                                  ORCH_FAMILY_PERCUSSION, ORCH_TONE_PERCUSSION))
+        return 0;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (v->active && v->note_id == note_id) {
+            v->percussion_body = body;
+            v->percussion_noise = noise;
+            v->percussion_brightness = brightness;
+            v->noise_color_state = 0;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
