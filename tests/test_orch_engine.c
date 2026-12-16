@@ -396,6 +396,19 @@ int main(void)
         assert(memcmp(timpani, snare, sizeof(timpani)) != 0);
     }
 
+    /* Percussion is a one-shot: NOTE_OFF cannot truncate its natural decay. */
+    orch_engine_init(&e);
+    e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_TIMPANI;
+    assert(orch_engine_note_on(&e, 390u, 48u, 110u, 0u,
+                               ORCH_FAMILY_PERCUSSION));
+    orch_engine_render(&e, audio, 128u);
+    assert(e.voices[0].active);
+    assert(e.voices[0].stage == ORCH_ENV_DECAY);
+    orch_engine_note_off(&e, 390u);
+    assert(e.voices[0].stage == ORCH_ENV_DECAY);
+    orch_engine_render(&e, audio, 64u);
+    assert(e.voices[0].active);
+
     /* Added event-driven orchestral percussion profiles stay in the shared path. */
     {
         static int16_t bass_drum[512], cymbal[512], triangle_hit[512];
