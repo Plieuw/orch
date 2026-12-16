@@ -153,6 +153,20 @@ int main(void)
         assert(strings.voices[0].articulation == ORCH_ARTICULATION_DETACHE);
     }
 
+    /* Pizzicato must decay to silence even on normally sustaining strings. */
+    {
+        orch_engine_t pizz;
+        int16_t block_audio[128];
+        unsigned blocks;
+        orch_engine_init(&pizz);
+        orch_engine_set_part_articulation(&pizz, 0u, ORCH_ARTICULATION_PIZZICATO);
+        assert(orch_engine_note_on_tone(&pizz, 501u, 60u, 100u, 0u,
+                                        ORCH_FAMILY_STRINGS, ORCH_TONE_BOWED));
+        for (blocks = 0u; blocks < 220u && orch_engine_active_voices(&pizz); ++blocks)
+            orch_engine_render(&pizz, block_audio, 64u);
+        assert(orch_engine_active_voices(&pizz) == 0u);
+    }
+
     puts("ORCH presets: 32 instruments, channel-10 drum map, tone models and ranges: ok");
     return 0;
 }
