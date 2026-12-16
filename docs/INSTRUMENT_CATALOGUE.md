@@ -70,3 +70,7 @@ The percussion presets are grouped as one note-mapped kit on MIDI channel 10 (MI
 Keys 35–81 follow the General MIDI Level 1 percussion key map where those sounds are available. Keys 82–86 are an ORCH extension for pitched orchestral percussion and are not part of the GM1 standard map. Unmapped keys are rejected instead of silently triggering a different instrument.
 
 The firmware-facing adapter is `orch_midi_note_on()`; it accepts a zero-based MIDI channel and routes channel index 9 to `orch_drum_note_on()`. The caller supplies the ORCH part/bus used for the kit. The current repository contains the engine-side adapter and tests; wiring it into the target's actual MIDI receive callback remains an integration step.
+
+## Reusable DSP note
+
+The dual-wavetable body + texture method is documented separately for reuse in other embedded instruments and audio projects: [`DUAL_WAVETABLE_TEXTURE_SYNTHESIS.md`](DUAL_WAVETABLE_TEXTURE_SYNTHESIS.md). It includes the ORCH reference parameters, a portable processing pattern, profile guidance, CPU/flash trade-offs, limitations and a porting checklist.
