@@ -293,26 +293,26 @@ static int16_t excitation_scan(orch_voice_t *v)
 {
     const int16_t *table;
     uint32_t scan = v->noise_phase >> 26;
-    uint32_t cc = v->breath;
+    uint32_t cc = v->breath;\n    uint32_t attack = v->velocity >> 4;
     uint32_t index;
     if (v->articulation == ORCH_ARTICULATION_PIZZICATO &&
         v->tone_model == ORCH_TONE_BOWED) {
         table = s_scan_pluck;
-        index = (scan * 9u + 3u + (cc >> 2)) & 63u;
+        index = (scan * 9u + 3u + (cc >> 2) + attack) & 63u;
     } else switch ((orch_tone_model_t)v->tone_model) {
     case ORCH_TONE_BOWED:
-        table = s_scan_strings; index = (scan + (cc >> 1)) & 63u; break;
+        table = s_scan_strings; index = (scan + (cc >> 1) + attack) & 63u; break;
     case ORCH_TONE_FLUTE:
-        table = s_scan_woodwind; index = (scan * 3u + 11u + (cc >> 2)) & 63u; break;
+        table = s_scan_woodwind; index = (scan * 3u + 11u + (cc >> 2) + attack) & 63u; break;
     case ORCH_TONE_REED:
-        table = s_scan_woodwind; index = (scan * 5u + 7u + (cc >> 2)) & 63u; break;
+        table = s_scan_woodwind; index = (scan * 5u + 7u + (cc >> 2) + attack) & 63u; break;
     case ORCH_TONE_BRASS:
-        table = s_scan_brass; index = (scan * 7u + 19u + (cc >> 3)) & 63u; break;
+        table = s_scan_brass; index = (scan * 7u + 19u + (cc >> 3) + attack) & 63u; break;
     case ORCH_TONE_HARP:
-        table = s_scan_pluck; index = (scan * 9u + 3u + (cc >> 2)) & 63u; break;
+        table = s_scan_pluck; index = (scan * 9u + 3u + (cc >> 2) + attack) & 63u; break;
     case ORCH_TONE_HARPSICHORD:
     default:
-        table = s_scan_pluck; index = (scan * 11u + 23u + (cc >> 3)) & 63u; break;
+        table = s_scan_pluck; index = (scan * 11u + 23u + (cc >> 3) + attack) & 63u; break;
     }
     if (v->articulation == ORCH_ARTICULATION_TREMOLO)
         index = (index + ((v->phase >> 27) & 7u)) & 63u;
@@ -334,7 +334,7 @@ static int16_t voice_sample(orch_voice_t *v)
         v->stage == ORCH_ENV_ATTACK) n = sat16((int32_t)n * 5 / 4);
     switch ((orch_tone_model_t)v->tone_model) {
     case ORCH_TONE_BOWED: {
-        int32_t contact_mix = 10 + (energy * 34) / 127;
+        int32_t contact_mix = 8 + (energy * 26) / 127 +\n                             ((int32_t)v->velocity * 12) / 127;
         if (v->articulation == ORCH_ARTICULATION_MARCATO &&
             v->stage == ORCH_ENV_ATTACK) contact_mix += 12;
         if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
@@ -442,6 +442,10 @@ static void configure_scan_phase(orch_voice_t *v)
     else if (v->articulation == ORCH_ARTICULATION_PIZZICATO &&
              v->tone_model == ORCH_TONE_BOWED)
         v->scan_phase_inc += (v->scan_phase_inc >> 1);
+    /* Velocity is also an excitation gesture: soft notes scan more slowly,
+       strong notes move the second contour faster. Precomputed once per note. */
+    v->scan_phase_inc = (uint32_t)(((uint64_t)v->scan_phase_inc *
+        (160u + ((uint32_t)v->velocity * 128u) / 127u)) >> 8);
 }
 
 void orch_engine_set_part_articulation(orch_engine_t *e, uint8_t part,
@@ -572,6 +576,33 @@ void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
         if (e->voices[i].active && e->voices[i].note_id == note_id)
             env_begin_release(e, &e->voices[i]);
+}
+
+int orch_engine_apply_event(orch_engine_t *e, const orch_event_t *event)
+{
+    orch_articulation_t articulation;
+    uint8_t part;
+    if (!e || !event || event->part >= ORCH_MAX_PARTS) return 0;
+    part = event->part;
+    if (event->type == ORCH_EVENT_NOTE_OFF) {
+        orch_engine_note_off(e, event->note_id);
+        return 1;
+    }
+    if (event->type != ORCH_EVENT_NOTE_ON || !event->note_id) return 0;
+    switch ((orch_event_articulation_t)event->articulation) {
+    case ORCH_EVENT_ARTIC_LEGATO: articulation = ORCH_ARTICULATION_LEGATO; break;
+    case ORCH_EVENT_ARTIC_DETACHE: articulation = ORCH_ARTICULATION_DETACHE; break;
+    case ORCH_EVENT_ARTIC_MARCATO: articulation = ORCH_ARTICULATION_MARCATO; break;
+    case ORCH_EVENT_ARTIC_TREMOLO: articulation = ORCH_ARTICULATION_TREMOLO; break;
+    case ORCH_EVENT_ARTIC_PIZZICATO: articulation = ORCH_ARTICULATION_PIZZICATO; break;
+    case ORCH_EVENT_ARTIC_TRILL:
+    case ORCH_EVENT_ARTIC_NONE:
+    default: articulation = ORCH_ARTICULATION_NORMAL; break;
+    }
+    orch_engine_set_part_articulation(e, part, articulation);
+    return orch_engine_note_on_tone(e, event->note_id, event->pitch,
+        event->velocity, part, (orch_family_t)e->part_family[part],
+        (orch_tone_model_t)e->part_tone_model[part]);
 }
 
 void orch_engine_control_change(orch_engine_t *e, uint8_t part,
