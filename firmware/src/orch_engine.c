@@ -912,10 +912,14 @@ void orch_engine_all_notes_off(orch_engine_t *e, uint8_t part)
 {
     uint8_t i;
     if (!e) return;
-    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
-        if (e->voices[i].active &&
-            (part >= ORCH_MAX_PARTS || e->voices[i].part == part))
-            env_begin_release(&e->voices[i]);
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (!v->active || (part < ORCH_MAX_PARTS && v->part != part))
+            continue;
+        /* Match MIDI NOTE_OFF semantics: one-shot percussion tails ring out. */
+        if (v->family != ORCH_FAMILY_PERCUSSION)
+            env_begin_release(v);
+    }
 }
 
 static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
