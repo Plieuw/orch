@@ -73,6 +73,9 @@ typedef struct {
     uint8_t phrase_enabled;
     uint8_t phrase_length_steps;
     uint8_t phrase_position;
+    uint8_t phrase_start, phrase_end;
+    uint8_t steps_per_measure, measure_position;
+    uint16_t measure_index;
     uint8_t phrase_tension;
     uint8_t phrase_gain[ORCH_FAMILY_COUNT];
 } orch_conductor_t;
@@ -96,6 +99,7 @@ void orch_conductor_set_sequence(orch_conductor_t *conductor,uint8_t enabled,
                                  uint32_t step_frames,uint32_t step_ticks);
 void orch_conductor_set_phrasing(orch_conductor_t *conductor,uint8_t enabled,
                                  uint8_t phrase_length_steps);
+void orch_conductor_set_meter(orch_conductor_t *conductor,uint8_t steps_per_measure);
 void orch_conductor_set_arp_steps(orch_conductor_t *conductor,uint8_t steps);
 void orch_conductor_set_arp(orch_conductor_t *conductor,uint8_t enabled,
                             const orch_arp_pattern_config_t *config);
