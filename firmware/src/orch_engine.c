@@ -482,6 +482,7 @@ int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     orch_voice_t *v;
     if (!e || !note_id || pitch > 127u || part >= ORCH_MAX_PARTS ||
         family >= ORCH_FAMILY_COUNT || tone >= ORCH_TONE_COUNT || !velocity) return 0;
+    if (velocity > 127u) velocity = 127u;
     for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
         if (!e->voices[i].active) { slot = i; break; }
         if (e->voices[i].stage == ORCH_ENV_RELEASE &&
