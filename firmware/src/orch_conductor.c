@@ -59,6 +59,7 @@ void orch_conductor_init(orch_conductor_t *c)
     orch_arp_config_init(&c->ornament_config);
     orch_arp_init(&c->ornament);
     for(i=0u;i<ORCH_MAX_PARTS;i++) c->part_preset[i]=ORCH_PRESET_VIOLIN;
+    c->arp_steps=4u;
 }
 int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
                                    orch_preset_id_t preset)
@@ -67,6 +68,12 @@ int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
     if(!orch_preset_apply(&c->engine,part,preset)) return 0;
     c->part_preset[part]=preset;
     return 1;
+}
+void orch_conductor_set_arp_steps(orch_conductor_t *c,uint8_t steps)
+{
+    if(!c) return;
+    c->arp_steps=steps>ORCH_ARP_PATTERN_MAX_STEPS?ORCH_ARP_PATTERN_MAX_STEPS:steps;
+    if(!c->arp_steps) c->arp_steps=1u;
 }
 void orch_conductor_set_arp(orch_conductor_t *c,uint8_t enabled,
                             const orch_arp_pattern_config_t *config)
@@ -118,7 +125,7 @@ uint8_t orch_conductor_sequence_step(orch_conductor_t *c,uint32_t frame,
     if(c->arp_enabled) {
         orch_event_t pattern[ORCH_ARP_PATTERN_MAX_STEPS*2u];
         uint8_t generated=orch_arp_pattern_generate(&c->arp,&c->arp_config,
-            chord,n,frame,tick,ORCH_ARP_PATTERN_MAX_STEPS,pattern,
+            chord,n,frame,tick,c->arp_steps,pattern,
             ORCH_ARP_PATTERN_MAX_STEPS*2u);
         (void)schedule_ornamented(c,pattern,generated);
     } else {
