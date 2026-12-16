@@ -47,6 +47,14 @@ int main(void)
     assert(p && p->tone_model == ORCH_TONE_HARP);
     p = orch_preset_get(ORCH_PRESET_TIMPANI);
     assert(p && p->cc2_role == ORCH_CC2_STRIKE_ENERGY);
+    assert(p->tone_model == ORCH_TONE_PERCUSSION);
+    assert(p->percussion_body > p->percussion_noise); 
+    p = orch_preset_get(ORCH_PRESET_CONCERT_SNARE);
+    assert(p && p->tone_model == ORCH_TONE_PERCUSSION);
+    assert(p->percussion_noise > p->percussion_body);
+    p = orch_preset_get(ORCH_PRESET_TRIANGLE);
+    assert(p && p->tone_model == ORCH_TONE_PERCUSSION);
+    assert(p->percussion_brightness == 127u);
 
     assert(orch_preset_apply(&engine, 0u, ORCH_PRESET_VIOLIN));
     assert(engine.part_family[0] == ORCH_FAMILY_STRINGS);
@@ -74,13 +82,19 @@ int main(void)
     assert(orch_midi_note_on(&engine, 6u, ORCH_MIDI_CHANNEL_DRUMS,
                              36u, 100u, 3u, ORCH_PRESET_VIOLIN));
     assert(engine.voices[2].family == ORCH_FAMILY_PERCUSSION);
-    assert(engine.voices[2].tone_model == ORCH_TONE_MEMBRANE);
+    assert(engine.voices[2].tone_model == ORCH_TONE_PERCUSSION);
+    assert(engine.voices[2].percussion_body == 112u);
+    assert(engine.voices[2].percussion_noise == 18u);
     assert(engine.voices[2].pitch == 36u);
     assert(orch_midi_note_on(&engine, 7u, 0u, 60u, 100u, 4u,
                              ORCH_PRESET_VIOLIN));
     assert(engine.voices[3].family == ORCH_FAMILY_STRINGS);
     assert(!orch_midi_note_on(&engine, 8u, ORCH_MIDI_CHANNEL_DRUMS,
                               39u, 100u, 3u, ORCH_PRESET_VIOLIN));
+    assert(orch_midi_note_on(&engine, 9u, ORCH_MIDI_CHANNEL_DRUMS,
+                             38u, 90u, 3u, ORCH_PRESET_VIOLIN));
+    assert(engine.voices[4].tone_model == ORCH_TONE_PERCUSSION);
+    assert(engine.voices[4].percussion_noise == 112u);
 
     puts("ORCH presets: 32 instruments, channel-10 drum map, tone models and ranges: ok");
     return 0;
