@@ -464,7 +464,6 @@ void orch_engine_set_part_articulation(orch_engine_t *e, uint8_t part,
         orch_voice_t *v = &e->voices[i];
         if (v->active && v->part == part) {
             v->articulation = (uint8_t)articulation;
-            v->ornament = event->ornament;
             configure_scan_phase(v);
             if (articulation == ORCH_ARTICULATION_PIZZICATO &&
                 v->family == ORCH_FAMILY_STRINGS && v->stage == ORCH_ENV_SUSTAIN) {
@@ -624,6 +623,7 @@ int orch_engine_apply_event(orch_engine_t *e, const orch_event_t *event)
         orch_voice_t *v = &e->voices[i];
         if (v->active && v->note_id == event->note_id) {
             v->articulation = (uint8_t)articulation;
+            v->ornament = event->ornament;
             configure_scan_phase(v);
             break;
         }
