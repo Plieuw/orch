@@ -81,6 +81,58 @@ int main(void)
     event.duration_frames=20u;
     assert(!orch_conductor_schedule(&c,&event));
     assert(c.queue_count==ORCH_CONDUCTOR_QUEUE_CAPACITY && c.dropped_events==1u);
+    orch_conductor_init(&c);
+    assert(orch_conductor_set_part_preset(&c,0u,ORCH_PRESET_VIOLIN));
+    assert(orch_conductor_set_part_preset(&c,1u,ORCH_PRESET_VIOLA));
+    assert(orch_conductor_set_part_preset(&c,2u,ORCH_PRESET_CELLO));
+    assert(orch_conductor_set_part_preset(&c,3u,ORCH_PRESET_CONTRABASS));
+    for(uint8_t p=4u;p<ORCH_MAX_PARTS;p++)
+        assert(orch_conductor_set_part_preset(&c,p,ORCH_PRESET_FLUTE));
+    orch_conductor_set_section_expression(&c,ORCH_FAMILY_STRINGS,96u);
+    orch_conductor_set_player_expression(&c,0u,64u);
+    assert(c.engine.part_expression[0]==48u);
+    orch_conductor_set_section_velocity(&c,ORCH_FAMILY_STRINGS,64u);
+    orch_conductor_set_player_velocity(&c,0u,64u);
+    orch_conductor_set_section_articulation(&c,ORCH_FAMILY_STRINGS,ORCH_ARTICULATION_MARCATO);
+    orch_conductor_set_section_divisi(&c,ORCH_FAMILY_STRINGS,1u);
+    for(uint8_t p=0u;p<4u;p++) {
+        memset(&event,0,sizeof(event));
+        event.type=ORCH_EVENT_NOTE_ON;
+        event.source=ORCH_EVENT_SOURCE_MIDI;
+        event.pitch=(uint8_t)(60u+p*3u);
+        event.velocity=100u;
+        event.part=0u;
+        event.note_id=(uint32_t)(2000u+p);
+        event.duration_frames=20u;
+        assert(orch_conductor_schedule(&c,&event));
+    }
+    orch_conductor_render(&c,audio,1u);
+    {
+        uint8_t seen=0u;
+        for(uint8_t v=0u;v<ORCH_MAX_VOICES;v++) if(c.engine.voices[v].active) {
+            uint8_t part=c.engine.voices[v].part;
+            assert(part<4u);
+            seen|=(uint8_t)(1u<<part);
+            assert(c.engine.voices[v].articulation==ORCH_ARTICULATION_MARCATO);
+            assert(c.engine.voices[v].velocity<=26u);
+        }
+        assert(seen==0x0fu);
+    }
+    assert(c.players[0].active_notes+c.players[1].active_notes+
+           c.players[2].active_notes+c.players[3].active_notes==4u);
+    orch_conductor_render(&c,audio,20u);
+    assert(c.players[0].active_notes+c.players[1].active_notes+
+           c.players[2].active_notes+c.players[3].active_notes==0u);
+    orch_conductor_set_player_enabled(&c,1u,0u);
+    orch_conductor_all_notes_off(&c,1u);
+    assert(c.players[1].active_notes==0u);
+    orch_conductor_set_section_enabled(&c,ORCH_FAMILY_STRINGS,0u);
+    memset(&event,0,sizeof(event));
+    event.type=ORCH_EVENT_NOTE_ON; event.pitch=60u; event.velocity=100u;
+    event.part=0u; event.note_id=3000u; event.duration_frames=10u;
+    assert(!orch_conductor_schedule(&c,&event));
+    assert(c.queue_count==0u);
+
     puts("ORCH conductor: Tonnetz, ARP, note lifecycle, MIDI scheduling, CC and sample-accurate render: ok");
     return 0;
 }
