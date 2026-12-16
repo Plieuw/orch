@@ -2,13 +2,13 @@
 #include <assert.h>
 #include "orch_ui.h"
 
-int main(void)
+static unsigned draw_calls;\nstatic void test_rect(void *c,int16_t x,int16_t y,uint16_t w,uint16_t h,uint16_t color)\n{ (void)c;(void)x;(void)y;(void)w;(void)h;(void)color;draw_calls++; }\nstatic void test_line(void *c,int16_t x0,int16_t y0,int16_t x1,int16_t y1,uint16_t color)\n{ (void)c;(void)x0;(void)y0;(void)x1;(void)y1;(void)color;draw_calls++; }\nstatic void test_text(void *c,int16_t x,int16_t y,const char *v,uint16_t color)\n{ (void)c;(void)x;(void)y;(void)v;(void)color;draw_calls++; }\n\nint main(void)
 {
     orch_ui_state_t ui;
     orch_ui_snapshot_t snapshot;
     orch_conductor_t conductor;
     const orch_ui_page_info_t *page_info;
-    orch_ui_init(&ui);
+    orch_ui_display_t display={0,test_rect,test_line,test_text};\n    orch_ui_init(&ui);
     page_info=orch_ui_get_page_info(ORCH_UI_HOME,ORCH_UI_TONNETZ_SEQUENCE);
     assert(page_info!=0);
     assert(page_info->title[0]=='O');
@@ -41,6 +41,6 @@ int main(void)
     orch_ui_read(&ui,&conductor,&snapshot);
     assert(snapshot.state.page==ORCH_UI_PERFORMANCE);
     assert(snapshot.conductor.phrase_enabled==conductor.phrase_enabled);
-    assert(snapshot.conductor.players[0].enabled==conductor.players[0].enabled);
+    assert(snapshot.conductor.players[0].enabled==conductor.players[0].enabled);\n    assert(snapshot.selected_adsr.attack_ms==conductor.engine.part_adsr[0].attack_ms);\n    assert(snapshot.tonnetz_root==conductor.tonnetz_config.root_pc);\n    orch_ui_render(&snapshot,&display);\n    assert(draw_calls>10u);\n    orch_ui_set_page(&ui,ORCH_UI_ENVELOPE);\n    orch_ui_read(&ui,&conductor,&snapshot);\n    orch_ui_render(&snapshot,&display);\n    orch_ui_set_page(&ui,ORCH_UI_TONNETZ);\n    orch_ui_set_tonnetz_focus(&ui,ORCH_UI_TONNETZ_ARP);\n    orch_ui_read(&ui,&conductor,&snapshot);\n    orch_ui_render(&snapshot,&display);\n    orch_ui_set_page(&ui,ORCH_UI_SPACE);\n    orch_ui_read(&ui,&conductor,&snapshot);\n    orch_ui_render(&snapshot,&display);\n    assert(draw_calls>50u);
     return 0;
 }
