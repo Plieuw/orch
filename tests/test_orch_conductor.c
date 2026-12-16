@@ -99,7 +99,7 @@ int main(void)
         memset(&event,0,sizeof(event));
         event.type=ORCH_EVENT_NOTE_ON;
         event.source=ORCH_EVENT_SOURCE_MIDI;
-        event.pitch=(uint8_t)(60u+p*3u);
+        event.pitch=(uint8_t)(p==0u?85u:(p==1u?70u:(p==2u?55u:35u)));
         event.velocity=100u;
         event.part=0u;
         event.note_id=(uint32_t)(2000u+p);
