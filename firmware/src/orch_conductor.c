@@ -510,6 +510,46 @@ void orch_conductor_init(orch_conductor_t *c)
     c->drum_pattern=ORCH_DRUM_PATTERN_ORCHESTRAL;
     c->next_drum_note_id=0x50000000u;
 }
+void orch_conductor_get_status(const orch_conductor_t *c,
+                               orch_conductor_status_t *status)
+{
+    uint8_t i,v;
+    if(!c || !status) return;
+    memset(status,0,sizeof(*status));
+    status->active_voices=orch_engine_active_voices(&c->engine);
+    status->phrase_enabled=c->phrase_enabled;
+    status->phrase_position=c->phrase_position;
+    status->phrase_length_steps=c->phrase_length_steps;
+    status->phrase_role=c->phrase_role;
+    status->previous_phrase_role=c->previous_phrase_role;
+    status->phrase_transition=c->phrase_transition;
+    status->phrase_tension=c->phrase_tension;
+    status->phrase_peak_tension=c->phrase_peak_tension;
+    status->phrase_memory_tension=c->phrase_memory_tension;
+    status->measure_position=c->measure_position;
+    status->measure_index=c->measure_index;
+    status->dropped_events=c->dropped_events;
+    status->voice_steals=c->engine.voice_steals;
+    for(i=0u;i<ORCH_MAX_PARTS;i++) {
+        const orch_player_state_t *player=&c->players[i];
+        const orch_section_state_t *section=&c->sections[player->section];
+        orch_player_snapshot_t *out=&status->players[i];
+        out->enabled=player->enabled;
+        out->family=player->section;
+        out->preset=(uint8_t)c->part_preset[i];
+        out->active_notes=player->active_notes;
+        out->expression=player->expression;
+        out->velocity_scale=player->velocity_scale;
+        out->section_expression=section->expression;
+        out->section_enabled=section->enabled;
+        out->divisi_enabled=section->divisi_enabled;
+        for(v=0u;v<ORCH_MAX_VOICES;v++)
+            if(c->engine.voices[v].active && c->engine.voices[v].part==i &&
+               out->active_voices<255u)
+                out->active_voices++;
+    }
+}
+
 int orch_conductor_set_part_preset(orch_conductor_t *c,uint8_t part,
                                    orch_preset_id_t preset)
 {
