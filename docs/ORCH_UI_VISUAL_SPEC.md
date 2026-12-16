@@ -31,6 +31,7 @@ Design for the actual 240 × 124 content canvas. The reference direction is a co
 - PERFORMANCE: phrase arc; CC11 and CC2 remain independent. CC2 label follows family: bow energy, breath, brass pressure or percussion energy.
 - TONNETZ: lattice and P/L/R/HOLD path above four bass/tenor/alto/soprano score lanes. SEQ and ARP are focus modes on the same page; ARP changes ordering/timing, not harmony.
 - SPACE: one room outline and shared stereo tail; four section sends without four separate reverbs.
+- GLO/MIDI: channel 10 is labeled ORCH DRUM KIT; show the current mapped kit-piece name or a compact key map. Do not add a seventh ORCH page or display percussion as extra melodic parts.
 
 ## Implementation constraints
 
@@ -45,3 +46,7 @@ Design for the actual 240 × 124 content canvas. The reference direction is a co
 ## Integration status
 
 The HAWK CHUA branch's existing ui.c is still the legacy CHUA interface and the simple ORCH contract explicitly records that ORCH is not wired yet. These previews make the visual direction concrete; they do not claim firmware integration or hardware validation.
+
+## MIDI channel-10 drum kit
+
+The channel-10 drum kit is a grouped instrument surface on the existing GLO/MIDI platform page. The four HOME rows remain the four orchestral melodic parts. Drum notes use the key map in [INSTRUMENT_CATALOGUE.md](INSTRUMENT_CATALOGUE.md), with ORCH extension keys 82–86 visually separated from the GM1-compatible range. This is a UI contract; the actual FM1 GLO-page renderer still needs to be wired to the engine MIDI adapter.
