@@ -57,6 +57,25 @@ int main(void)
     assert(c.tonnetz.step_index==2u);
 
     orch_conductor_init(&c);
+    orch_conductor_set_phrasing(&c,1u,4u);
+    orch_conductor_set_meter(&c,4u);
+    c.tonnetz_config.step_count=4u;
+    c.tonnetz_config.steps[0].transform=ORCH_TONNETZ_HOLD;
+    c.tonnetz_config.steps[1].transform=ORCH_TONNETZ_HOLD;
+    c.tonnetz_config.steps[2].transform=ORCH_TONNETZ_L;
+    c.tonnetz_config.steps[2].velocity=127u;
+    c.tonnetz_config.steps[3].transform=ORCH_TONNETZ_HOLD;
+    assert(orch_conductor_sequence_step(&c,0u,0u,100u,24u)==4u);
+    assert(c.phrase_role==ORCH_PHRASE_OPENING);
+    assert(orch_conductor_sequence_step(&c,100u,24u,100u,24u)==4u);
+    assert(c.phrase_role==ORCH_PHRASE_CONTINUATION);
+    assert(orch_conductor_sequence_step(&c,200u,48u,100u,24u)==4u);
+    assert(c.phrase_role==ORCH_PHRASE_CLIMAX && c.phrase_harmonic_change);
+    assert(c.phrase_peak_tension>=28u);
+    assert(orch_conductor_sequence_step(&c,300u,72u,100u,24u)==4u);
+    assert(c.phrase_role==ORCH_PHRASE_CLOSE && c.previous_phrase_role==ORCH_PHRASE_CLOSE);
+
+    orch_conductor_init(&c);
     memset(&event,0,sizeof(event));
     event.type=ORCH_EVENT_NOTE_ON;
     event.source=ORCH_EVENT_SOURCE_MIDI;
