@@ -38,11 +38,13 @@ int main(void)
  assert(n==8u);
  assert(out[0].pitch==72u && out[2].pitch==68u &&
         out[4].pitch==64u && out[6].pitch==60u);
+ chord[0].articulation=ORCH_EVENT_ARTIC_MARCATO;
  c.mode=ORCH_ARP_PATTERN_UP_DOWN; c.octave_span=1u;
  orch_arp_pattern_init(&s);
  n=orch_arp_pattern_generate(&s,&c,chord,4u,3000u,96u,8u,out,32u);
  assert(n==16u);
  assert(out[0].pitch==60u && out[6].pitch==72u && out[8].pitch==68u);
+ assert(out[0].articulation==ORCH_EVENT_ARTIC_MARCATO);
  c.mode=ORCH_ARP_PATTERN_ROTATE; c.octave_span=1u;
  orch_arp_pattern_init(&s);
  n=orch_arp_pattern_generate(&s,&c,chord,4u,4000u,192u,8u,out,32u);
