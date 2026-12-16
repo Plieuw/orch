@@ -9,6 +9,19 @@
 #include "orch_arp.h"
 
 #define ORCH_CONDUCTOR_QUEUE_CAPACITY 64u
+#define ORCH_CONDUCTOR_ROUTE_CAPACITY 32u
+
+typedef struct {
+    uint8_t enabled, section, expression, velocity_scale, last_pitch, active_notes;
+} orch_player_state_t;
+typedef struct {
+    uint8_t enabled, expression, velocity_scale, articulation;
+    uint8_t player_mask, divisi_enabled, divisi_cursor;
+} orch_section_state_t;
+typedef struct {
+    uint32_t note_id;
+    uint8_t part, active;
+} orch_note_route_t;
 typedef struct {
     orch_engine_t engine;
     orch_tonnetz_config_t tonnetz_config;
@@ -18,6 +31,9 @@ typedef struct {
     orch_arp_config_t ornament_config;
     orch_arp_state_t ornament;
     orch_preset_id_t part_preset[ORCH_MAX_PARTS];
+    orch_player_state_t players[ORCH_MAX_PARTS];
+    orch_section_state_t sections[ORCH_FAMILY_COUNT];
+    orch_note_route_t note_routes[ORCH_CONDUCTOR_ROUTE_CAPACITY];
     orch_event_t queue[ORCH_CONDUCTOR_QUEUE_CAPACITY];
     uint8_t queue_count;
     uint8_t arp_enabled;
@@ -35,6 +51,14 @@ typedef struct {
 void orch_conductor_init(orch_conductor_t *conductor);
 int orch_conductor_set_part_preset(orch_conductor_t *conductor,uint8_t part,
                                    orch_preset_id_t preset);
+void orch_conductor_set_section_expression(orch_conductor_t *conductor,uint8_t section,uint8_t value);
+void orch_conductor_set_section_velocity(orch_conductor_t *conductor,uint8_t section,uint8_t scale);
+void orch_conductor_set_section_articulation(orch_conductor_t *conductor,uint8_t section,orch_articulation_t articulation);
+void orch_conductor_set_section_enabled(orch_conductor_t *conductor,uint8_t section,uint8_t enabled);
+void orch_conductor_set_section_divisi(orch_conductor_t *conductor,uint8_t section,uint8_t enabled);
+void orch_conductor_set_player_enabled(orch_conductor_t *conductor,uint8_t part,uint8_t enabled);
+void orch_conductor_set_player_expression(orch_conductor_t *conductor,uint8_t part,uint8_t value);
+void orch_conductor_set_player_velocity(orch_conductor_t *conductor,uint8_t part,uint8_t scale);
 void orch_conductor_set_tonnetz(orch_conductor_t *conductor,const orch_tonnetz_config_t *config);
 void orch_conductor_set_sequence(orch_conductor_t *conductor,uint8_t enabled,
                                  uint32_t step_frames,uint32_t step_ticks);
