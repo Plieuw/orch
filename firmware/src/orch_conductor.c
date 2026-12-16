@@ -27,20 +27,29 @@ static void update_phrase(orch_conductor_t *c,uint8_t previous_root,
                           uint8_t previous_minor,uint8_t step_velocity)
 {
     uint8_t i,pos,len,base,change=0u;
-    if(!c->phrase_enabled) return;
+    uint32_t absolute_step=c->tonnetz.step_index-1u;
+    uint8_t measure_steps=c->steps_per_measure?c->steps_per_measure:4u;
     len=c->phrase_length_steps?c->phrase_length_steps:16u;
-    {
-        uint32_t absolute_step=c->tonnetz.step_index-1u;
-        uint8_t measure_steps=c->steps_per_measure?c->steps_per_measure:4u;
-        pos=(uint8_t)(absolute_step%len);
-        c->measure_position=(uint8_t)(absolute_step%measure_steps);
-        c->measure_index=(uint16_t)(absolute_step/measure_steps);
-    }
+    pos=(uint8_t)(absolute_step%len);
+    c->measure_position=(uint8_t)(absolute_step%measure_steps);
+    c->measure_index=(uint16_t)(absolute_step/measure_steps);
     c->phrase_position=pos;
     c->phrase_start=(uint8_t)(pos==0u);
     c->phrase_end=(uint8_t)(pos==(uint8_t)(len-1u));
-    if(c->tonnetz.root_pc!=previous_root || c->tonnetz.minor!=previous_minor)
+    if(!c->phrase_enabled) {
+        for(i=0u;i<ORCH_FAMILY_COUNT;i++) c->phrase_gain[i]=127u;
+        for(i=0u;i<ORCH_MAX_PARTS;i++) refresh_player_expression(c,i);
+        return;
+    }
+    if(c->tonnetz.root_pc!=previous_root || c->tonnetz.minor!=previous_minor) {
         change=20u;
+        c->phrase_harmonic_change=1u;
+    } else c->phrase_harmonic_change=0u;
+    if(c->phrase_start) {
+        c->phrase_peak_tension=0u;
+        c->phrase_harmonic_change=0u;
+        c->phrase_role=ORCH_PHRASE_OPENING;
+    }
     c->phrase_tension=(uint8_t)(c->phrase_tension>4u?c->phrase_tension-4u:0u);
     if(change>c->phrase_tension) c->phrase_tension=change;
     if(step_velocity>100u) {
@@ -48,6 +57,15 @@ static void update_phrase(orch_conductor_t *c,uint8_t previous_root,
         if((uint16_t)c->phrase_tension+accent>40u) c->phrase_tension=40u;
         else c->phrase_tension=(uint8_t)(c->phrase_tension+accent);
     }
+    if(c->phrase_tension>c->phrase_peak_tension)
+        c->phrase_peak_tension=c->phrase_tension;
+    if(c->phrase_end) c->phrase_role=ORCH_PHRASE_CLOSE;
+    else if(c->phrase_start) c->phrase_role=ORCH_PHRASE_OPENING;
+    else if(c->phrase_tension>=28u) c->phrase_role=ORCH_PHRASE_CLIMAX;
+    else if(pos>=(uint8_t)(len/2u) && c->phrase_harmonic_change)
+        c->phrase_role=ORCH_PHRASE_RESPONSE;
+    else c->phrase_role=ORCH_PHRASE_CONTINUATION;
+    if(c->phrase_end) c->previous_phrase_role=c->phrase_role;
     if(len<=1u) base=112u;
     else if(pos<=((len*2u)/3u))
         base=(uint8_t)(92u+(35u*pos)/((len*2u)/3u?((len*2u)/3u):1u));
@@ -59,16 +77,19 @@ static void update_phrase(orch_conductor_t *c,uint8_t previous_root,
     for(i=0u;i<ORCH_FAMILY_COUNT;i++) {
         uint16_t gain=base;
         switch((orch_family_t)i) {
-        case ORCH_FAMILY_STRINGS: /* long bow: smooth, broad phrase arc */
+        case ORCH_FAMILY_STRINGS: /* broad bow arc; anchor the phrase */
             gain+=c->phrase_tension/5u;
+            if(c->phrase_role==ORCH_PHRASE_CLOSE) gain+=2u;
             break;
-        case ORCH_FAMILY_WOODWINDS: /* breath leads the swell slightly */
+        case ORCH_FAMILY_WOODWINDS: /* answer after a harmonic turn */
             if(pos<len/3u) gain+=3u;
+            if(c->phrase_role==ORCH_PHRASE_RESPONSE) gain+=5u;
             break;
-        case ORCH_FAMILY_BRASS: /* reserve weight for high-tension moments */
+        case ORCH_FAMILY_BRASS: /* reserve weight for the phrase climax */
             gain+=(uint16_t)(c->phrase_tension/2u);
+            if(c->phrase_role!=ORCH_PHRASE_CLIMAX) gain=gain>4u?gain-4u:0u;
             break;
-        case ORCH_FAMILY_CONTINUO: /* plucked continuo stays comparatively even */
+        case ORCH_FAMILY_CONTINUO: /* keep plucked attacks transparent */
             gain=(gain+108u)/2u;
             break;
         default: break;
@@ -570,6 +591,10 @@ void orch_conductor_set_phrasing(orch_conductor_t *c,uint8_t enabled,
     c->phrase_start=0u;
     c->phrase_end=0u;
     c->phrase_tension=0u;
+    c->phrase_peak_tension=0u;
+    c->phrase_harmonic_change=0u;
+    c->phrase_role=ORCH_PHRASE_OPENING;
+    c->previous_phrase_role=ORCH_PHRASE_OPENING;
     for(i=0u;i<ORCH_FAMILY_COUNT;i++) c->phrase_gain[i]=127u;
     for(i=0u;i<ORCH_MAX_PARTS;i++) refresh_player_expression(c,i);
 }
