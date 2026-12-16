@@ -223,33 +223,38 @@ static uint32_t noise_next(uint32_t x)
     return x;
 }
 
-/* One tiny shared, band-limited-ish metallic partial cycle.
-   32 signed samples, no interpolation: one indexed read per voice/sample. */
-static const int16_t s_percussion_wave[32] = {
+/* Dual shared percussion wavetable: tonal body + decorrelated noise bed.
+   Both are read by index; no per-sample PRNG or noise filter is required. */
+static const int16_t s_percussion_body[32] = {
      0,  15124,  24576,  27245,  24576,  19660,  13107,  6553,
      0,  -6553, -13107, -19660, -24576, -27245, -24576, -15124,
      0,  10000,  16384,  18000,  16384,  12000,  7000,  3000,
      0,  -3000,  -7000, -12000, -16384, -18000, -16384, -10000
 };
+static const int16_t s_percussion_noise[64] = {
+    -18342, 2711, 14220, -29601, 1188, 22004, -9211, 30112,
+    -25501, 10333, -4420, 18990, 27551, -14102, 6201, -31220,
+    16004, -7731, 29011, -20122, 4110, -11990, 23880, -2811,
+    -30102, 13221, 774, 25110, -16001, 1982, -22041, 28701,
+    9021, -27110, 17702, -6110, 31001, -14022, 5111, -18881,
+    24002, -3221, -10111, 28190, -21102, 7110, -29001, 15501,
+    -5501, 22110, -17770, 3002, 26701, -25011, 11102, -9001,
+    19551, -30011, 8110, 16661, -12001, 25502, -19002, 4331
+};
 
 static int16_t percussion_sample(orch_voice_t *v)
 {
+    uint32_t ni;
     int32_t body;
+    int32_t noise;
     int32_t y;
-    /* Pitched percussion uses a tiny shared cycle; no noise generator. */
-    body = s_percussion_wave[v->phase >> 27];
+    body = s_percussion_body[v->phase >> 27];
+    ni = ((v->noise_phase >> 26) + (v->percussion_brightness >> 4)) & 63u;
+    noise = s_percussion_noise[ni];
     y = (body * (int32_t)v->percussion_body) / 127;
-    if (v->percussion_noise) {
-        int32_t raw;
-        int32_t colored;
-        v->noise = noise_next(v->noise);
-        raw = (int16_t)(v->noise >> 16);
-        v->noise_color_state += ((raw - v->noise_color_state) *
-                                 (int32_t)v->percussion_brightness) >> 7;
-        colored = v->noise_color_state;
-        y += (colored * (int32_t)v->percussion_noise) / 127;
-    }
+    y += (noise * (int32_t)v->percussion_noise) / 127;
     v->phase += v->phase_inc;
+    v->noise_phase += 0x6d2b79f5u;
     return sat16(y);
 }
 
@@ -445,6 +450,7 @@ int orch_engine_note_on_percussion(orch_engine_t *e, uint32_t note_id,
             v->percussion_noise = noise;
             v->percussion_brightness = brightness;
             v->noise_color_state = 0;
+            v->noise_phase = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
             return 1;
         }
     }
