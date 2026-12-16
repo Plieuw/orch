@@ -517,7 +517,7 @@ uint8_t orch_conductor_sequence_step(orch_conductor_t *c,uint32_t frame,
                                      uint32_t step_ticks)
 {
     orch_event_t chord[ORCH_TONNETZ_LANES];
-    uint8_t n,scheduled=0u,i,pitched_count=0u;
+    uint8_t n,drum_hits=0u,i,pitched_count=0u;
     int drum_part;
     if(!c) return 0u;
     n=orch_tonnetz_next_step(&c->tonnetz,&c->tonnetz_config,frame,tick,
@@ -526,9 +526,9 @@ uint8_t orch_conductor_sequence_step(orch_conductor_t *c,uint32_t frame,
     drum_part=percussion_part(c);
     if(drum_part>=0) {
         /* Percussion is an additional section, not a mode that silences the orchestra. */
-        scheduled=(uint8_t)(scheduled+schedule_drum_step(c,(uint8_t)drum_part,
+        drum_hits=schedule_drum_step(c,(uint8_t)drum_part,
             (uint8_t)((c->tonnetz.step_index-1u)&15u),frame,tick,
-            step_frames,step_ticks));
+            step_frames,step_ticks);
         for(i=0u;i<n;i++) {
             uint8_t part=chord[i].part;
             if(part<ORCH_MAX_PARTS &&
@@ -536,18 +536,18 @@ uint8_t orch_conductor_sequence_step(orch_conductor_t *c,uint32_t frame,
                 chord[pitched_count++]=chord[i];
         }
         n=pitched_count;
-        if(!n) return scheduled;
+        if(!n) return drum_hits;
     }
     if(c->arp_enabled) {
         orch_event_t pattern[ORCH_ARP_PATTERN_MAX_STEPS*2u];
         uint8_t generated=orch_arp_pattern_generate(&c->arp,&c->arp_config,
             chord,n,frame,tick,c->arp_steps,pattern,
             ORCH_ARP_PATTERN_MAX_STEPS*2u);
-        scheduled=(uint8_t)(scheduled+schedule_ornamented(c,pattern,generated));
+        (void)schedule_ornamented(c,pattern,generated);
     } else {
-        scheduled=(uint8_t)(scheduled+schedule_ornamented(c,chord,n));
+        (void)schedule_ornamented(c,chord,n);
     }
-    return scheduled;
+    return (uint8_t)(drum_hits+n);
 }
 int orch_conductor_schedule(orch_conductor_t *c,const orch_event_t *event)
 {
