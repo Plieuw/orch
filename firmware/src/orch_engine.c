@@ -249,12 +249,14 @@ static int16_t percussion_sample(orch_voice_t *v)
     int32_t noise;
     int32_t y;
     body = s_percussion_body[v->phase >> 27];
-    ni = ((v->noise_phase >> 26) + (v->percussion_brightness >> 4)) & 63u;
-    noise = s_percussion_noise[ni];
     y = (body * (int32_t)v->percussion_body) / 127;
-    y += (noise * (int32_t)v->percussion_noise) / 127;
+    if (v->percussion_noise) {
+        ni = ((v->noise_phase >> 26) + (v->percussion_brightness >> 4)) & 63u;
+        noise = s_percussion_noise[ni];
+        y += (noise * (int32_t)v->percussion_noise) / 127;
+        v->noise_phase += 0x6d2b79f5u;
+    }
     v->phase += v->phase_inc;
-    v->noise_phase += 0x6d2b79f5u;
     return sat16(y);
 }
 
