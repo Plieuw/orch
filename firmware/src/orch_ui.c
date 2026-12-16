@@ -345,7 +345,8 @@ int orch_ui_adjust_encoder(orch_ui_state_t *ui, orch_conductor_t *c,
             orch_conductor_set_player_enabled(c,part,(uint8_t)!c->players[part].enabled);
             return 1;
         }
-        return 0;
+        orch_ui_step_page(ui,delta);
+        return 1;
     case ORCH_UI_PART:
         if(encoder==0u) { orch_ui_select_player(ui,delta); return 1; }
         if(encoder==1u) {
