@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include <assert.h>
+#include <stdio.h>
+#include "orch_instrument_preset.h"
+
+int main(void)
+{
+    orch_engine_t engine;
+    unsigned i;
+    unsigned family_count[ORCH_FAMILY_COUNT] = {0u};
+    const orch_instrument_preset_t *p;
+
+    assert(ORCH_PRESET_COUNT == 32);
+    orch_engine_init(&engine);
+
+    for (i = 0u; i < (unsigned)ORCH_PRESET_COUNT; ++i) {
+        p = orch_preset_get((orch_preset_id_t)i);
+        assert(p != 0);
+        assert(p->name != 0);
+        assert(p->range_low < p->range_high);
+        assert(p->family < ORCH_FAMILY_COUNT);
+        assert(p->cc2_role <= ORCH_CC2_STRIKE_ENERGY);
+        ++family_count[p->family];
+    }
+    assert(orch_preset_get((orch_preset_id_t)ORCH_PRESET_COUNT) == 0);
+
+    assert(family_count[ORCH_FAMILY_STRINGS] == 4u);
+    assert(family_count[ORCH_FAMILY_WOODWINDS] == 8u);
+    assert(family_count[ORCH_FAMILY_BRASS] == 5u);
+    assert(family_count[ORCH_FAMILY_CONTINUO] == 2u);
+    assert(family_count[ORCH_FAMILY_PERCUSSION] == 13u);
+
+    p = orch_preset_get(ORCH_PRESET_ENGLISH_HORN);
+    assert(p && p->family == ORCH_FAMILY_WOODWINDS);
+    assert(p->cc2_role == ORCH_CC2_AIR);
+    p = orch_preset_get(ORCH_PRESET_BASS_TROMBONE);
+    assert(p && p->family == ORCH_FAMILY_BRASS);
+    assert(p->cc2_role == ORCH_CC2_LIP_PRESSURE);
+    p = orch_preset_get(ORCH_PRESET_HARPSICHORD);
+    assert(p && p->family == ORCH_FAMILY_CONTINUO);
+    assert(p->envelope.sustain == 0u);
+    p = orch_preset_get(ORCH_PRESET_TIMPANI);
+    assert(p && p->cc2_role == ORCH_CC2_STRIKE_ENERGY);
+
+    assert(orch_preset_apply(&engine, 0u, ORCH_PRESET_VIOLIN));
+    assert(engine.part_family[0] == ORCH_FAMILY_STRINGS);
+    assert(orch_preset_note_on(&engine, 1u, 60u, 100u, 0u, ORCH_PRESET_VIOLIN));
+    assert(!orch_preset_note_on(&engine, 2u, 40u, 100u, 1u, ORCH_PRESET_VIOLIN));
+    assert(!orch_preset_note_on(&engine, 3u, 60u, 100u, 1u,
+                                (orch_preset_id_t)ORCH_PRESET_COUNT));
+    assert(orch_engine_active_voices(&engine) == 1u);
+
+    assert(orch_preset_note_on(&engine, 4u, 72u, 100u, 2u, ORCH_PRESET_HARPSICHORD));
+    assert(engine.voices[1].family == ORCH_FAMILY_CONTINUO);
+    assert(!orch_preset_note_on(&engine, 5u, 110u, 100u, 2u, ORCH_PRESET_HARPSICHORD));
+
+    puts("ORCH presets: 32 instruments, five families, ranges and CC2 roles: ok");
+    return 0;
+}
