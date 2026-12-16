@@ -604,7 +604,11 @@ int orch_engine_apply_event(orch_engine_t *e, const orch_event_t *event)
     case ORCH_EVENT_ARTIC_PIZZICATO: articulation = ORCH_ARTICULATION_PIZZICATO; break;
     case ORCH_EVENT_ARTIC_TRILL:
     case ORCH_EVENT_ARTIC_NONE:
-    default: break;
+    default:
+        if (event->articulation == ORCH_EVENT_ARTIC_NONE &&
+            event->ornament == ORCH_EVENT_ORNAMENT_TREMOLO)
+            articulation = ORCH_ARTICULATION_TREMOLO;
+        break;
     }
     accepted = orch_engine_note_on_tone(e, event->note_id, event->pitch,
         event->velocity, part, (orch_family_t)e->part_family[part],
