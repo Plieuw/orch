@@ -298,7 +298,8 @@ static void draw_performance(const orch_ui_snapshot_t *s,const orch_ui_display_t
     snprintf(b,sizeof(b),"PHRASE %s",phrase_name(s->conductor.phrase_role));
     text_at(d,8,75,b,ORCH_UI_COLOR_IVORY);
     snprintf(b,sizeof(b),"MEM %u %s  %s",s->conductor.phrase_memory_tension,
-             transition_name(s->conductor.phrase_transition),\n             articulation_name(s->selected_articulation));
+             transition_name(s->conductor.phrase_transition),
+             articulation_name(s->selected_articulation));
     text_at(d,8,90,b,ORCH_UI_COLOR_MUTED);
 }
 
