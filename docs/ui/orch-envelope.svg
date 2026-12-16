@@ -1,23 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="248" viewBox="0 0 480 248">
 <defs>
- <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#101923"/><stop offset=".48" stop-color="#090f16"/><stop offset="1" stop-color="#05090e"/></linearGradient>
- <linearGradient id="gold"><stop stop-color="#9b713b"/><stop offset=".48" stop-color="#f6dba5"/><stop offset="1" stop-color="#b18143"/></linearGradient>
- <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#18232c"/><stop offset="1" stop-color="#0b1219"/></linearGradient>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#111820"/><stop offset=".45" stop-color="#080e14"/><stop offset="1" stop-color="#030609"/></linearGradient>
+ <linearGradient id="gold"><stop stop-color="#9d713b"/><stop offset=".45" stop-color="#ffe2a5"/><stop offset="1" stop-color="#a97839"/></linearGradient>
+ <linearGradient id="stage" x2="0" y2="1"><stop stop-color="#58412a"/><stop offset=".45" stop-color="#211b18"/><stop offset="1" stop-color="#080d12"/></linearGradient>
+ <linearGradient id="amber" x2="0" y2="1"><stop stop-color="#ffd88b"/><stop offset="1" stop-color="#a65c24"/></linearGradient>
+ <radialGradient id="spot"><stop stop-color="#f8d08b" stop-opacity=".55"/><stop offset="1" stop-color="#f8d08b" stop-opacity="0"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="2.2"/></filter>
  <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="grain" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r=".55" fill="#d2b17b" opacity=".18"/><circle cx="14" cy="12" r=".45" fill="#d2b17b" opacity=".13"/></pattern>
 </defs>
-<rect width="480" height="248" rx="8" fill="url(#bg)"/><rect x="1" y="1" width="478" height="246" rx="8" fill="none" stroke="#8f7046" stroke-opacity=".7"/>
-<path d="M12 37H468" stroke="#87683e" stroke-opacity=".8"/>
-<g fill="#e9d3a9"><text x="15" y="25" font-family="Georgia,serif" font-size="17">♬</text><text x="49" y="25" font-family="Georgia,serif" font-size="16" letter-spacing="2">ORCH</text><text x="100" y="25" font-family="Georgia,serif" font-size="10" fill="#bba27a">/ 03  /  ENVELOPE</text></g>
-<text x="463" y="23" text-anchor="end" fill="#bca57f" font-family="Arial" font-size="8" letter-spacing="1">FM1  •  LIVE</text>
+<rect width="480" height="248" rx="8" fill="url(#bg)"/><rect x="1" y="1" width="478" height="246" rx="8" fill="none" stroke="#8e7048" stroke-opacity=".8"/>
+<path d="M8 37H472" stroke="#89683d"/><path d="M8 39H472" stroke="#e1c18b" stroke-opacity=".13"/>
+<g fill="#e8cb97"><text x="17" y="26" font-family="Georgia" font-size="21">♬</text><text x="91" y="25" font-family="Georgia" font-size="10" letter-spacing="2">03</text><text x="139" y="26" font-family="Georgia" font-size="19" letter-spacing=".7">ENVELOPE</text></g>
+<g fill="#d6bd91" opacity=".9"><text x="453" y="26" text-anchor="end" font-family="Georgia" font-size="17">⌒</text></g>
+<rect x="9" y="40" width="462" height="112" fill="#080d12"/><g stroke="#4c4a43" stroke-width=".7"><path d="M35 55H450M35 80H450M35 105H450M35 130H450"/><path d="M35 50V140M138 50V140M241 50V140M344 50V140"/></g><path d="M35 140Q58 67 105 59Q120 57 143 94L270 94Q337 94 450 140" fill="none" stroke="#e9bd72" stroke-width="3" filter="url(#glow)"/><g fill="#ffe1a5"><circle cx="105" cy="59" r="5"/><circle cx="143" cy="94" r="4"/><circle cx="270" cy="94" r="4"/></g><text x="22" y="54" fill="#d7bd91" font-family="Georgia" font-size="9">1.0</text><text x="22" y="141" fill="#d7bd91" font-family="Georgia" font-size="9">0.0</text>
+<rect x="8" y="39" width="464" height="190" fill="url(#grain)" opacity=".55"/>
 
-<rect x="14" y="48" width="452" height="134" rx="4" fill="url(#panel)" stroke="#4b4030"/>
-<g stroke="#33414a" stroke-width=".7"><path d="M35 76H448M35 103H448M35 130H448M35 157H448"/><path d="M35 69V161M138 69V161M241 69V161M344 69V161M448 69V161"/></g>
-<path d="M35 157 L105 78 Q118 70 145 103 L265 103 Q320 103 448 157" fill="none" stroke="url(#gold)" stroke-width="3" filter="url(#glow)"/>
-<g fill="#ffe0a1"><circle cx="105" cy="78" r="4"/><circle cx="145" cy="103" r="4"/><circle cx="265" cy="103" r="4"/></g>
-<g fill="#e9d5b5" font-family="Georgia" font-size="11"><text x="105" y="173" text-anchor="middle">ATTACK</text><text x="205" y="173" text-anchor="middle">DECAY</text><text x="305" y="173" text-anchor="middle">SUSTAIN</text><text x="410" y="173" text-anchor="middle">RELEASE</text></g>
-<g fill="#f0d49b" font-family="Georgia" font-size="13"><text x="105" y="197" text-anchor="middle">120 ms</text><text x="205" y="197" text-anchor="middle">480 ms</text><text x="305" y="197" text-anchor="middle">0.75</text><text x="410" y="197" text-anchor="middle">820 ms</text></g>
-
-<path d="M12 231H468" stroke="#765b39" stroke-opacity=".7"/>
-<text x="15" y="243" fill="#bba27a" font-family="Arial" font-size="7" letter-spacing="1">01 HOME   02 PART   03 ENV   04 PERF   05 TONNETZ   06 SPACE</text>
-<text x="465" y="243" text-anchor="end" fill="#e2c58f" font-family="Georgia,serif" font-size="8" font-style="italic">PROFILE • LEGATO STRINGS</text>
+<g font-family="Georgia" fill="#e8d4b0"><text x="66" y="174" text-anchor="middle" font-size="11">Attack</text><text x="177" y="174" text-anchor="middle" font-size="11">Decay</text><text x="290" y="174" text-anchor="middle" font-size="11">Sustain</text><text x="408" y="174" text-anchor="middle" font-size="11">Release</text><text x="66" y="203" text-anchor="middle" font-size="17" fill="#f4d59a">120 ms</text><text x="177" y="203" text-anchor="middle" font-size="17" fill="#f4d59a">480 ms</text><text x="290" y="203" text-anchor="middle" font-size="17" fill="#f4d59a">0.75</text><text x="408" y="203" text-anchor="middle" font-size="17" fill="#f4d59a">820 ms</text></g><path d="M124 158V211M235 158V211M350 158V211" stroke="#80623e" stroke-opacity=".6"/><text x="240" y="224" text-anchor="middle" fill="#e4c48c" font-family="Georgia" font-size="12" font-style="italic">Expressive ADSR</text>
+<path d="M9 231H471" stroke="#81633d" stroke-opacity=".8"/><text x="16" y="243" fill="#bda47b" font-family="Georgia" font-size="7.5">01 HOME   02 PART   03 ENVELOPE   04 PERFORMANCE   05 TONNETZ   06 SPACE</text>
 </svg>
