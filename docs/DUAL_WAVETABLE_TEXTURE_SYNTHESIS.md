@@ -161,3 +161,19 @@ increment. This can create moving partial emphasis and beating without adding
 a second oscillator object. These are designed excitation contours, not
 physical models. Verify pitch-range aliasing, output headroom and the audible
 result on target hardware.
+
+
+## 11. Articulation-aware second scan
+
+A part-level articulation selector drives the existing second lookup rather
+than separate synthesis kernels. Normal uses the family contour; legato slows
+scan motion and lengthens release; detache shortens release; marcato raises
+scan energy during attack; tremolo adds a shallow phase-derived index offset;
+and pizzicato on bowed strings switches to the pluck contour, accelerates the
+scan and forces a self-decaying envelope.
+
+The API is orch_engine_set_part_articulation(). A player or sequencer can
+change articulation for a part, and active voices on that part receive the
+new state. No additional oscillator, filter, LFO or dynamic allocation is
+introduced. Validate the audible distinction and target CPU before treating
+these as final instrument articulations.
