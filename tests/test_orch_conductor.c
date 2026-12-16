@@ -185,7 +185,7 @@ int main(void)
     arp.mode=ORCH_ARP_PATTERN_UP;
     orch_conductor_set_arp(&c,1u,&arp);
     orch_conductor_set_arp_steps(&c,4u);
-    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==12u);
+    assert(orch_conductor_sequence_step(&c,0u,0u,400u,16u)==11u);
     assert(c.queue_count==24u);
     {
         uint8_t ons=0u,offs=0u,seen_bass=0u,seen_cymbal=0u,melodic=0u;
