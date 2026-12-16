@@ -178,8 +178,10 @@ static void env_tick(orch_engine_t *e, orch_voice_t *v)
         if (v->env_level >= 32767u) {
             v->env_level = 32767u;
             v->stage = ORCH_ENV_DECAY;
-            v->env_step = (32767u - ((uint32_t)a->sustain * 32767u / 127u) +
-                           ms_samples(a->decay_ms) - 1u) /
+            target = (v->articulation == ORCH_ARTICULATION_PIZZICATO &&
+                       v->family == ORCH_FAMILY_STRINGS) ? 0u :
+                      ((uint32_t)a->sustain * 32767u / 127u);
+            v->env_step = (32767u - target + ms_samples(a->decay_ms) - 1u) /
                           ms_samples(a->decay_ms);
             if (!v->env_step) v->env_step = 1u;
         }
@@ -422,6 +424,26 @@ void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
             e->voices[i].pan = e->part_pan[part];
 }
 
+static void configure_scan_phase(orch_voice_t *v)
+{
+    switch ((orch_tone_model_t)v->tone_model) {
+    case ORCH_TONE_BOWED: v->scan_phase_inc = (v->phase_inc >> 1) + (v->phase_inc >> 3); break;
+    case ORCH_TONE_FLUTE: v->scan_phase_inc = (v->phase_inc >> 2) + (v->phase_inc >> 4); break;
+    case ORCH_TONE_REED: v->scan_phase_inc = v->phase_inc - (v->phase_inc >> 3); break;
+    case ORCH_TONE_BRASS: v->scan_phase_inc = v->phase_inc + (v->phase_inc >> 2); break;
+    case ORCH_TONE_HARP: v->scan_phase_inc = (v->phase_inc << 1) - (v->phase_inc >> 2); break;
+    case ORCH_TONE_HARPSICHORD: v->scan_phase_inc = v->phase_inc + (v->phase_inc >> 1); break;
+    default: v->scan_phase_inc = v->phase_inc; break;
+    }
+    if (v->articulation == ORCH_ARTICULATION_LEGATO)
+        v->scan_phase_inc -= (v->scan_phase_inc >> 3);
+    else if (v->articulation == ORCH_ARTICULATION_MARCATO)
+        v->scan_phase_inc += (v->scan_phase_inc >> 2);
+    else if (v->articulation == ORCH_ARTICULATION_PIZZICATO &&
+             v->tone_model == ORCH_TONE_BOWED)
+        v->scan_phase_inc += (v->scan_phase_inc >> 1);
+}
+
 void orch_engine_set_part_articulation(orch_engine_t *e, uint8_t part,
                                        orch_articulation_t articulation)
 {
@@ -429,9 +451,20 @@ void orch_engine_set_part_articulation(orch_engine_t *e, uint8_t part,
     if (!e || part >= ORCH_MAX_PARTS || articulation >= ORCH_ARTICULATION_COUNT)
         return;
     e->part_articulation[part] = (uint8_t)articulation;
-    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
-        if (e->voices[i].active && e->voices[i].part == part)
-            e->voices[i].articulation = (uint8_t)articulation;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (v->active && v->part == part) {
+            v->articulation = (uint8_t)articulation;
+            configure_scan_phase(v);
+            if (articulation == ORCH_ARTICULATION_PIZZICATO &&
+                v->family == ORCH_FAMILY_STRINGS && v->stage == ORCH_ENV_SUSTAIN) {
+                uint32_t n = ms_samples(e->part_adsr[part].decay_ms);
+                v->env_step = (v->env_level + n - 1u) / n;
+                if (!v->env_step) v->env_step = 1u;
+                v->stage = ORCH_ENV_DECAY;
+            }
+        }
+    }
 }
 
 int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
@@ -481,21 +514,7 @@ int orch_engine_note_on_tone(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
     v->noise_phase = 0x7f4a7c15u ^ (note_id * 0x9e3779b9u) ^ ((uint32_t)pitch << 20);
     v->articulation = e->part_articulation[part];
-    switch (tone) {
-    case ORCH_TONE_BOWED: v->scan_phase_inc = (v->phase_inc >> 1) + (v->phase_inc >> 3); break;
-    case ORCH_TONE_FLUTE: v->scan_phase_inc = (v->phase_inc >> 2) + (v->phase_inc >> 4); break;
-    case ORCH_TONE_REED: v->scan_phase_inc = v->phase_inc - (v->phase_inc >> 3); break;
-    case ORCH_TONE_BRASS: v->scan_phase_inc = v->phase_inc + (v->phase_inc >> 2); break;
-    case ORCH_TONE_HARP: v->scan_phase_inc = (v->phase_inc << 1) - (v->phase_inc >> 2); break;
-    case ORCH_TONE_HARPSICHORD: v->scan_phase_inc = v->phase_inc + (v->phase_inc >> 1); break;
-    default: v->scan_phase_inc = v->phase_inc; break;
-    }
-    if (v->articulation == ORCH_ARTICULATION_LEGATO)
-        v->scan_phase_inc -= (v->scan_phase_inc >> 3);
-    else if (v->articulation == ORCH_ARTICULATION_MARCATO)
-        v->scan_phase_inc += (v->scan_phase_inc >> 2);
-    else if (v->articulation == ORCH_ARTICULATION_PIZZICATO)
-        v->scan_phase_inc += (v->scan_phase_inc >> 1);
+    configure_scan_phase(v);
     v->age = ++e->age_counter;
     v->pan = e->part_pan[part];
     v->expression = e->part_expression[part];
