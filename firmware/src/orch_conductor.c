@@ -61,13 +61,82 @@ static const orch_drum_step_t s_drum_patterns[ORCH_DRUM_PATTERN_COUNT][16] = {
       D1(38u,80u,32u),D1(38u,84u,30u),D1(38u,88u,28u),D1(38u,92u,26u),
       D1(38u,98u,24u),D1(38u,104u,22u),D1(38u,112u,20u),D1(38u,120u,18u)
     }
+    ,{ /* waltz: three-beat bass and light snare answer */
+      D2(36u,49u,106u,76u,74u,54u),D0,D0,D0,
+      D1(54u,58u,34u),D0,D0,D0,
+      D2(36u,49u,82u,70u,66u,50u),D0,D0,D0,
+      D1(38u,72u,52u),D0,D0,D0
+    },
+    { /* ostinato: steady low pulse with quiet high ticks */
+      D2(36u,76u,94u,48u,58u,30u),D1(76u,42u,28u),D2(36u,76u,72u,44u,52u,28u),D1(76u,42u,28u),
+      D2(36u,76u,88u,48u,56u,30u),D1(76u,42u,28u),D2(36u,76u,70u,44u,50u,28u),D1(76u,42u,28u),
+      D2(36u,76u,92u,48u,56u,30u),D1(76u,42u,28u),D2(36u,76u,72u,44u,52u,28u),D1(76u,42u,28u),
+      D2(36u,76u,86u,48u,54u,30u),D1(76u,42u,28u),D2(36u,76u,70u,44u,50u,28u),D1(76u,42u,28u)
+    },
+    { /* syncopated: off-beat snare and alternating low accents */
+      D1(36u,104u,68u),D0,D1(38u,68u,42u),D0,
+      D1(36u,72u,56u),D1(38u,82u,42u),D0,D1(51u,72u,48u),
+      D1(36u,98u,68u),D0,D1(38u,70u,42u),D1(54u,54u,32u),
+      D0,D1(38u,88u,44u),D0,D1(51u,80u,48u)
+    },
+    { /* processional: broad low strokes and restrained cymbal markers */
+      D2(41u,49u,108u,78u,90u,72u),D0,D0,D0,
+      D1(38u,72u,58u),D0,D0,D0,
+      D2(43u,49u,92u,68u,82u,66u),D0,D0,D0,
+      D1(38u,78u,58u),D0,D0,D0
+    },
+    { /* mallet: tuned bars with alternating wooden pulse */
+      D1(82u,84u,54u),D0,D1(76u,58u,32u),D0,
+      D1(84u,72u,50u),D0,D1(77u,62u,32u),D0,
+      D1(86u,88u,54u),D0,D1(76u,58u,32u),D0,
+      D1(84u,76u,50u),D0,D1(80u,94u,58u),D0
+    },
+    { /* bells: spaced bell/chime punctuation */
+      D1(82u,104u,86u),D0,D0,D0,
+      D0,D0,D1(84u,72u,72u),D0,
+      D1(86u,92u,84u),D0,D0,D0,
+      D0,D1(84u,66u,62u),D0,D0
+    },
+    { /* timpani cadence: rising register then tonic-like close */
+      D1(41u,84u,82u),D0,D0,D0,
+      D1(43u,90u,82u),D0,D0,D0,
+      D1(45u,98u,86u),D0,D1(48u,108u,90u),D0,
+      D2(48u,52u,120u,92u,94u,78u),D0,D0,D0
+    },
+    { /* cymbal swell: soft roll-like texture into a strong accent */
+      D1(51u,30u,24u),D1(51u,36u,24u),D1(51u,42u,24u),D1(51u,48u,24u),
+      D1(51u,54u,24u),D1(51u,62u,24u),D1(51u,70u,24u),D1(51u,78u,24u),
+      D1(51u,86u,24u),D1(51u,94u,24u),D1(51u,102u,24u),D1(51u,110u,24u),
+      D1(49u,120u,92u),D0,D0,D0
+    },
+    { /* snare rudiment: alternating singles and doubles */
+      D1(38u,86u,42u),D0,D1(38u,62u,34u),D1(38u,62u,34u),
+      D1(38u,92u,42u),D0,D1(38u,66u,34u),D1(38u,66u,34u),
+      D1(38u,98u,42u),D0,D1(38u,70u,34u),D1(38u,70u,34u),
+      D1(38u,108u,48u),D1(38u,74u,30u),D1(38u,80u,30u),D1(38u,88u,30u)
+    },
+    { /* chamber: sparse woodblock, triangle and tambourine */
+      D1(76u,68u,36u),D0,D0,D1(54u,44u,26u),
+      D0,D0,D1(80u,78u,44u),D0,
+      D1(77u,70u,36u),D0,D1(54u,48u,26u),D0,
+      D0,D1(80u,92u,50u),D0,D0
+    },
+    { /* cinematic: low drum foundation with spaced metallic punctuation */
+      D2(36u,49u,116u,96u,84u,76u),D0,D0,D0,
+      D1(41u,78u,74u),D0,D0,D1(51u,70u,60u),
+      D2(36u,49u,104u,86u,80u,72u),D0,D1(38u,76u,54u),D0,
+      D2(48u,52u,120u,100u,90u,78u),D0,D0,D1(49u,112u,86u)
+    }
 };
 #undef D0
 #undef D1
 #undef D2
 #undef D3
 static const char *const s_drum_pattern_names[ORCH_DRUM_PATTERN_COUNT] = {
-    "Orchestral", "March", "Timpani", "Texture", "Roll"
+    "Orchestral", "March", "Timpani", "Texture", "Roll",
+    "Waltz", "Ostinato", "Syncopated", "Processional", "Mallet",
+    "Bells", "Timpani Cadence", "Cymbal Swell", "Snare Rudiment",
+    "Chamber", "Cinematic"
 };
 const char *orch_conductor_get_drum_pattern_name(orch_drum_pattern_t pattern)
 {
