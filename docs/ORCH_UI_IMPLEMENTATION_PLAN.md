@@ -1,6 +1,6 @@
 # ORCH UI implementation plan
 
-Status: six-page UI design plus an early FM1 renderer/control prototype in the HAWK CHUA integration branch. This is not a claim that the complete UI is wired or hardware-validated.
+Status: six-page UI contract plus a test-beta FM1 renderer/control integration on `Plieuw/hawk-chua:orch/beta-0.2.0`. Primary HOME, PART, ENVELOPE, PERFORMANCE, TONNETZ, ARP and SPACE controls are wired in that platform prototype. This is not a claim that canonical engine APIs have been fully reconciled or that hardware has been validated.
 
 ## 0. Repository ownership
 
@@ -277,4 +277,4 @@ Definition of done:
 
 ## 9. Current status and non-claims
 
-The six-page interaction contract exists in the HAWK CHUA ORCH branch documentation, but it is not yet wired to the ORCH engine. The ORCH repository currently contains engine prototypes and host tests, not the finished LCD UI. The audit of `firmware/src/ui.c` on `Plieuw/hawk-chua:orch/first-engine` found no `FELUCCA_ORCH` references, so the compile-time isolation guard still has to be introduced. The existing renderer documents a 240 × 124 drawing canvas and a legacy page/button system; the ORCH plan must integrate through that system rather than assume a new display framework. This plan records the intended integration. It does not claim that any page, scene persistence or hardware interaction has already been implemented or tested.
+The platform branch `Plieuw/hawk-chua:orch/beta-0.2.0` now contains an ORCH-guarded 240 × 124 renderer routed from `ui.c`, with the six musical pages and primary encoder controls. HOME controls part/instrument/register/CC11 level; PART controls part/pan/range; ENVELOPE controls ADSR; PERFORMANCE controls CC11/CC2/ornament probability/density; TONNETZ and ARP edit the current Tonnetz path and ornament settings; SPACE controls one shared stereo room and displays four section sends. Public getters supply live expression, pressure, pan and room values. The HAWK branch still uses its own earlier ORCH engine/sequence API rather than a complete import of the canonical portable `fm1-integration` engine. Editable send focus, versioned scene persistence, full API reconciliation, external MIDI readback validation, LED polish, target CPU/RAM/DMA measurements and physical LCD/audio review remain open. The beta is a build candidate, not an installable release.
