@@ -252,3 +252,31 @@ static void draw_tonnetz(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
     text_at(d,8,96,b,ORCH_UI_COLOR_MUTED);
 }
 
+
+static void draw_space(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
+{
+    (void)s;
+    text_at(d,8,24,"SHARED CONCERT HALL",ORCH_UI_COLOR_GOLD);
+    line(d,12,86,120,33,ORCH_UI_COLOR_MUTED);
+    line(d,120,33,228,86,ORCH_UI_COLOR_MUTED);
+    line(d,35,86,120,48,ORCH_UI_COLOR_PANEL);
+    line(d,205,86,120,48,ORCH_UI_COLOR_PANEL);
+    text_at(d,8,94,"REVERB CONTROLS NOT YET IN ENGINE",ORCH_UI_COLOR_MUTED);
+}
+
+void orch_ui_render(const orch_ui_snapshot_t *snapshot,
+                    const orch_ui_display_t *display)
+{
+    if(!snapshot || !display) return;
+    draw_header(snapshot,display);
+    switch(snapshot->state.page) {
+    case ORCH_UI_HOME: draw_home(snapshot,display); break;
+    case ORCH_UI_PART: draw_part(snapshot,display); break;
+    case ORCH_UI_ENVELOPE: draw_envelope(snapshot,display); break;
+    case ORCH_UI_PERFORMANCE: draw_performance(snapshot,display); break;
+    case ORCH_UI_TONNETZ: draw_tonnetz(snapshot,display); break;
+    case ORCH_UI_SPACE: draw_space(snapshot,display); break;
+    default: text_at(display,8,40,"INVALID PAGE",ORCH_UI_COLOR_RED); break;
+    }
+    draw_encoders(snapshot,display);
+}
