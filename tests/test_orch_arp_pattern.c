@@ -38,6 +38,17 @@ int main(void)
  assert(n==8u);
  assert(out[0].pitch==72u && out[2].pitch==68u &&
         out[4].pitch==64u && out[6].pitch==60u);
- puts("ORCH Tonnetz ARP: ordered chord traversal, parent trace and paired note lifecycle: ok");
+ c.mode=ORCH_ARP_PATTERN_UP_DOWN; c.octave_span=1u;
+ orch_arp_pattern_init(&s);
+ n=orch_arp_pattern_generate(&s,&c,chord,4u,3000u,96u,8u,out,32u);
+ assert(n==16u);
+ assert(out[0].pitch==60u && out[6].pitch==72u && out[8].pitch==68u);
+ c.mode=ORCH_ARP_PATTERN_ROTATE; c.octave_span=1u;
+ orch_arp_pattern_init(&s);
+ n=orch_arp_pattern_generate(&s,&c,chord,4u,4000u,192u,8u,out,32u);
+ assert(n==16u);
+ assert(out[0].pitch==60u && out[2].pitch==64u && out[4].pitch==68u && out[6].pitch==72u);
+ assert(out[8].pitch==64u && out[14].pitch==60u);
+ puts("ORCH Tonnetz ARP: traversal, rotating phrase, octave motion, parent trace and paired note lifecycle: ok");
  return 0;
 }
