@@ -58,9 +58,9 @@ heap allocation, per-sample UI work or additional FX.
 The canonical UI implementation consists of:
 
 - `orch_ui.h/.c`: eight-page state, snapshot and bounded encoder edits.
-- `orch_ui_input.h/.c`: semantic controls for page/part navigation, independent
-  SEQ/ARP toggles, step navigation, percussion hit slots, SPACE focus and
-  encoder detents.
+- `orch_ui_input.h/.c`: semantic controls for page/part/lane navigation, explicit
+  lane-to-selected-part assignment, independent SEQ/ARP toggles, step navigation,
+  percussion hit slots, SPACE focus and encoder detents.
 - `orch_ui_led.c`: 16 logical LED intensities in the 0..127 range. HOME maps
   all eight parts to distinct positions; pool diagnostics use separate slots.
 - `orch_ui_output.c`: `orch_ui_present()` reads one snapshot and sends that
@@ -75,7 +75,7 @@ remains outside the portable ORCH modules.
 - [x] Canonical eight-page snapshot/navigation model.
 - [x] Independent SEQ and ARP state/actions.
 - [x] Portable percussion page and bounded hit editing.
-- [x] Semantic UI input dispatcher and part navigation.
+- [x] Semantic UI input dispatcher, part/lane navigation and explicit lane routing.
 - [x] 240×124 native renderer callbacks.
 - [x] 16-slot logical keyboard LED frame and eight-part HOME mapping.
 - [x] Single-snapshot LCD/LED presentation entry point.
@@ -102,7 +102,7 @@ part no longer silently changes the harmonic lane being edited. Semantic
 `LANE_PREVIOUS` and `LANE_NEXT` events are accepted only on TONNETZ/SEQ and
 wrap over the four lanes. PART-page range edits and HOME preset range defaults
 apply to the explicitly selected lane. The SEQ renderer marks the selected
-lane separately from the current step, while all four lane rows remain visible.
+lane separately from the current step, while all four lane rows remain visible. Each row displays its destination part. On TONNETZ/SEQ, select a lane, select the desired orchestra part with the part navigation controls, then issue `LANE_ASSIGN_SELECTED_PART` to route that lane. Several lanes may share one part; that part's virtual-player pool provides divisi.
 
 This keeps the concepts distinct: an orchestral part is an instrument/player;
 a Tonnetz lane is a compositional voice-leading line. Their assignment can be
