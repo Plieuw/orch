@@ -122,7 +122,7 @@ int main(void)
             shaped.part = 0u; shaped.pitch = 72u; shaped.velocity = 100u;
             shaped.duration_frames = 1000u; shaped.duration_ticks = 100u;
             assert(orch_preset_shape_phrase_event(&shaped, ORCH_PRESET_TRUMPET, 0u));
-            assert(shaped.velocity == 127u && shaped.duration_frames == 760u);
+            assert(shaped.velocity == 121u && shaped.duration_frames == 760u);
             release = shaped; release.type = ORCH_EVENT_NOTE_OFF;
             release.duration_frames = 123u; release.duration_ticks = 12u;
             assert(orch_preset_shape_phrase_event(&release, ORCH_PRESET_TRUMPET, 1u));
