@@ -118,3 +118,28 @@ their original note ID; a later preset change cannot invalidate a release.
 No automatic cross-part fallback is claimed yet. That next orchestration layer
 must explicitly choose an available compatible part/player and retain the
 original note identity through its release.
+
+
+## Compatible-part fallback and note ownership
+
+At event dispatch, the performance allocator first tries the Tonnetz lane's
+requested orchestra part. Each part can declare a playable MIDI range, a
+preferred register centre and a musical role with
+`orch_performance_set_part_register()`. If the requested part cannot play the
+pitch or its bounded player pool is full, the allocator searches the other
+configured parts for a free player whose register contains the pitch. It
+prefers the closest register centre, with a small role-continuity preference;
+ties are deterministic by part index. The search is bounded by eight parts
+and 32 player slots and runs at event dispatch, not per audio sample.
+
+The allocator records the actual part/player against the immutable note ID.
+Consequently a later NOTE_OFF can still arrive carrying the original lane's
+requested part: ownership is recovered by note ID and the release is sent to
+the actual NOTE_ON part/player. A preset/range change during a held note does
+not reroute its release. If no compatible part has capacity, the NOTE_ON is
+rejected and counted; it is never transposed or clamped to force a match.
+
+Part register metadata defaults to the full MIDI range until the platform
+adapter configures it from the selected instrument presets. This keeps the
+portable allocator backwards-compatible, but strict per-instrument fallback
+is only active after those register descriptors are populated.
