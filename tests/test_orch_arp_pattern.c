@@ -38,6 +38,29 @@ int main(void)
  assert(n==8u);
  assert(out[0].pitch==72u && out[2].pitch==68u &&
         out[4].pitch==64u && out[6].pitch==60u);
+ /* Octave expansion must not clamp notes to MIDI 127. Failure is atomic. */
+ {
+  orch_arp_pattern_state_t before;
+  orch_event_t high[1],generated[ORCH_ARP_PATTERN_MAX_STEPS*2u];
+  memset(high,0,sizeof(high));
+  high[0].type=ORCH_EVENT_NOTE_ON;
+  high[0].pitch=120u;
+  high[0].note_id=77u;
+  c.mode=ORCH_ARP_PATTERN_UP;
+  c.octave_span=1u;
+  orch_arp_pattern_init(&s);
+  before=s;
+  assert(orch_arp_pattern_generate(&s,&c,high,1u,0u,0u,2u,
+                                   generated,ORCH_ARP_PATTERN_MAX_STEPS*2u)==0u);
+  assert(s.cursor==before.cursor);
+  assert(s.next_note_id==before.next_note_id);
+  assert(s.next_event_id==before.next_event_id);
+  assert(s.direction==before.direction);
+  c.octave_span=0u;
+  assert(orch_arp_pattern_generate(&s,&c,high,1u,0u,0u,1u,
+                                   generated,ORCH_ARP_PATTERN_MAX_STEPS*2u)==2u);
+  assert(generated[0].pitch==120u);
+ }
  puts("ORCH Tonnetz ARP: ordered chord traversal, parent trace and paired note lifecycle: ok");
  return 0;
 }
