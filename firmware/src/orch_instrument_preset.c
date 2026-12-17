@@ -24,6 +24,8 @@ static const orch_instrument_preset_t s_presets[ORCH_PRESET_COUNT] = {
 };
 
 
+static uint32_t scale_duration_percent(uint32_t duration, uint32_t percent);
+
 /* Four-cell performance tables are deliberately compact and immutable.
  * They alter phrasing/energy, never the Tonnetz pitches or step positions.
  * Order/lift are exposed to the ARP adapter; velocity/gate are applied by
