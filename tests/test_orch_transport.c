@@ -40,6 +40,8 @@ int main(void) {
  orch_scheduler_init(&scheduler);
  pc.subdivisions=2u;
  orch_transport_bind_percussion(&transport,&pc,&ps);
+ { orch_conductor_cue_t cue; memset(&cue,0,sizeof(cue)); cue.dynamics=64u;
+   orch_transport_set_conductor_cue(&transport,&cue); }
  assert(orch_transport_sequence_step(&transport,2000u,192u,1000u,96u));
  assert(transport.percussion_steps==1u);
  assert(orch_scheduler_pending(&scheduler)==12u);
@@ -48,6 +50,7 @@ int main(void) {
   if(scheduler.events[i].source==ORCH_EVENT_SOURCE_PERCUSSION) {
    assert(scheduler.events[i].midi_channel==10u);
    assert(scheduler.events[i].pitch==42u);
+   assert(scheduler.events[i].velocity==39u);
    assert(scheduler.events[i].part==7u);
    ++drum_events;
   }
@@ -63,6 +66,11 @@ int main(void) {
  assert(orch_transport_submit_chord(&transport,input,3u,4000u,384u));
  assert(orch_scheduler_pending(&scheduler)==6u);
 
+ /* Null cue restores literal table velocity behavior. */
+ orch_transport_set_conductor_cue(&transport,0);
+ orch_scheduler_init(&scheduler);
+ pc.subdivisions=1u;
+ assert(orch_transport_sequence_step(&transport,4500u,432u,1000u,96u));
  /* Full queue rejects the combined batch and restores every generator cursor. */
  orch_scheduler_init(&scheduler);
  pc.hits[3][0].pitch=36u; pc.hits[3][0].velocity=90u;
