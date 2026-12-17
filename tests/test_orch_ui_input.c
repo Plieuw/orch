@@ -46,6 +46,11 @@ int main(void)
     assert(send(&ui, ORCH_UI_CONTROL_LANE_ASSIGN_SELECTED_PART));
     assert(tonnetz.lane_part[0]==6u);
     assert(send(&ui, ORCH_UI_CONTROL_LANE_ASSIGN_SELECTED_PART)); /* idempotent reassignment */
+    ui.selected_step=0u;
+    assert(send(&ui, ORCH_UI_CONTROL_STEP_TOGGLE_SELECTED_LANE));
+    assert((tonnetz.steps[0].lane_mask&0x01u)==0u);
+    assert(send(&ui, ORCH_UI_CONTROL_STEP_TOGGLE_SELECTED_LANE));
+    assert((tonnetz.steps[0].lane_mask&0x01u)!=0u);
 
     assert(send(&ui, ORCH_UI_CONTROL_SEQUENCE_TOGGLE));
     assert(sequence_running == 1u && arp_running == 0u);
