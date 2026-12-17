@@ -225,7 +225,7 @@ static void ui_number(const orch_ui_display_t *d,uint16_t x,uint16_t y,
     char b[6]; uint8_t n=0u,i;
     do { b[n++]=(char)('0'+(value%10u)); value=(uint16_t)(value/10u); } while(value && n<5u);
     for(i=0u;i<n/2u;i++) { char t=b[i]; b[i]=b[n-1u-i]; b[n-1u-i]=t; }
-    b[n]='\\0'; ui_text(d,x,y,b,color);
+    b[n]='\0'; ui_text(d,x,y,b,color);
 }
 static void ui_header(const orch_ui_snapshot_t *s,const orch_ui_display_t *d,
                       const char *title,const char *page)
