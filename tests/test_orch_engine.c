@@ -442,6 +442,38 @@ int main(void)
         assert(memcmp(bass_drum, flute, sizeof(bass_drum)) != 0);
     }
 
+    /* Percussion profiles cache distinct noise colour and transient decay.
+     * Only the snare/cymbal families use substantial noise; all hits have
+     * their own bounded excitation tail. */
+    {
+        static const uint8_t profiles[5] = {
+            ORCH_PERCUSSION_PROFILE_TIMPANI, ORCH_PERCUSSION_PROFILE_SNARE,
+            ORCH_PERCUSSION_PROFILE_BASS_DRUM, ORCH_PERCUSSION_PROFILE_CYMBAL,
+            ORCH_PERCUSSION_PROFILE_TRIANGLE
+        };
+        static const uint8_t noise_mix[5] = { 5u, 112u, 12u, 82u, 2u };
+        static const uint16_t decay[5] = {
+            32720u, 32620u, 32680u, 32744u, 32732u
+        };
+        uint8_t p;
+        for (p = 0u; p < 5u; ++p) {
+            orch_engine_init(&e);
+            e.part_model_profile[0] = profiles[p];
+            assert(orch_engine_note_on(&e, 900u + p, 60u, 110u, 0u,
+                                       ORCH_FAMILY_PERCUSSION));
+            assert(e.voices[0].percussion_noise_mix == noise_mix[p]);
+            assert(e.voices[0].excitation_decay == decay[p]);
+            assert(e.voices[0].excitation == 32767u);
+            {
+                uint16_t before = e.voices[0].excitation;
+                orch_engine_render(&e, audio, 64u);
+                assert(e.voices[0].excitation < before);
+            }
+            assert(e.voices[0].wind_noise_mix == 0u);
+            assert(e.voices[0].brass_pressure_curve == 0u);
+        }
+    }
+
     /* Wind excitation colour and brass pressure response are profile data
      * cached at NOTE_ON. Closed wind breath must not advance its noise source. */
     {
