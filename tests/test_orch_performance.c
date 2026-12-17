@@ -113,7 +113,17 @@ int main(void)
             assert(orch_scheduler_enqueue(&scheduler, &next, 1u));
             assert(orch_scheduler_dispatch_performance(&scheduler, &engine,
                                                         &performance, 21u, 8u) == 2u);
-            assert(engine.voices[4].player == 0u);
+            {
+                uint8_t voice, found = 0u;
+                for (voice = 0u; voice < ORCH_MAX_VOICES; ++voice) {
+                    if (engine.voices[voice].active &&
+                        engine.voices[voice].note_id == 300u) {
+                        assert(engine.voices[voice].player == 0u);
+                        found = 1u;
+                    }
+                }
+                assert(found);
+            }
         }
     }
 
