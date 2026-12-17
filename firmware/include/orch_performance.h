@@ -36,6 +36,11 @@ int orch_performance_set_part_section(orch_performance_t *performance,
 /* Copy a selected instrument preset register/role into the part allocator. */
 int orch_performance_apply_preset(orch_performance_t *performance,
                                   uint8_t part, orch_preset_id_t preset);
+/* Atomically align one Tonnetz lane and its destination part with a preset. */
+int orch_performance_bind_lane_preset(orch_performance_t *performance,
+                                      orch_tonnetz_config_t *tonnetz,
+                                      uint8_t lane, uint8_t part,
+                                      orch_preset_id_t preset);
 int orch_performance_set_part_register(orch_performance_t *performance,
                                        uint8_t part, uint8_t low,
                                        uint8_t high, uint8_t center,
