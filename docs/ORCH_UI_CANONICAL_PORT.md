@@ -55,11 +55,17 @@ The renderer is portable and knows only the snapshot plus display callbacks. The
 - [x] Bring the six reference SVGs and the gallery into this canonical repository.
 - [x] Add a distinct ARP screen concept and gallery entry.
 - [x] Record the seven-page contract and independent SEQ/ARP ownership.
-- [ ] Implement a canonical snapshot/navigation model without direct engine-struct access.
-- [ ] Add public readback/setter APIs for every live page control.
-- [ ] Add host tests for page navigation, encoder mapping, independent SEQ/ARP state and unavailable controls.
-- [ ] Port the native FM1 renderer only after its API is reconciled with canonical headers.
+- [x] Implement canonical seven-page snapshot/navigation model with bounded encoder actions.
+- [x] Add public per-part ADSR, pan, family, CC11/CC2 and diagnostics readback APIs.
+- [x] Add host tests for page navigation, encoder mapping, live Tonnetz root changes, independent SEQ/ARP parameter state, SPACE room/sends and renderer bounds.
+- [x] Add portable 240×124 native renderer callbacks for all seven pages.
 - [ ] Validate MIDI and BLE input/output, LEDs, button scan codes, LCD bounds and encoder scaling on hardware.
 - [ ] Build target firmware and measure RAM, CPU and timing.
 
 Host tests on the portable engine do not establish a successful FM1 target build or physical hardware operation.
+
+## Current implementation result
+
+The canonical model and renderer now live in `firmware/include/orch_ui.h` and `firmware/src/orch_ui.c`. The renderer uses only three small LCD primitives (filled rectangle, line and text) and fixed 240×124 coordinates; it allocates no memory and does no audio-rate work. Its data comes from a snapshot. The model's controls are bounded and update the live Tonnetz state for root changes, not just the configuration copy. SPACE SELECT switches between the shared-room controls and the four section sends.
+
+The host suite is green on commit `de7e3e86ac905cd4d3994148b9774a833dbe645c`, including the seven-page UI model/render bounds test and sanitizers. This is still not an FM1 target integration: the LCD primitive bindings, actual page-button scan codes, encoder detents, LED behavior, and PLAY/SEQ/ARP scheduler transport remain to be wired and verified on hardware. MIDI and BLE transports have not been changed by this portable UI work.
