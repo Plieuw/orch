@@ -13,7 +13,7 @@
 typedef struct {
     orch_conductor_config_t conductor;
     orch_conductor_state_t conductor_state;
-    orch_conductor_cue_t last_cue; /* latest control-rate cue for UI/LED feedback */
+    orch_conductor_cue_t last_cue;
     uint8_t part_section[ORCH_MAX_PARTS];
     uint8_t part_player_first[ORCH_MAX_PARTS];
     uint8_t part_player_count[ORCH_MAX_PARTS];
@@ -21,6 +21,7 @@ typedef struct {
     uint8_t part_range_high[ORCH_MAX_PARTS];
     uint8_t part_range_center[ORCH_MAX_PARTS];
     orch_part_role_t part_role[ORCH_MAX_PARTS];
+    orch_family_t part_family[ORCH_MAX_PARTS];
     uint8_t player_active[ORCH_PERFORMANCE_PLAYERS];
     uint8_t player_part[ORCH_PERFORMANCE_PLAYERS];
     uint32_t player_note_id[ORCH_PERFORMANCE_PLAYERS];
@@ -34,10 +35,8 @@ typedef struct {
 void orch_performance_init(orch_performance_t *performance);
 int orch_performance_set_part_section(orch_performance_t *performance,
                                       uint8_t part, uint8_t section);
-/* Copy a selected instrument preset register/role into the part allocator. */
 int orch_performance_apply_preset(orch_performance_t *performance,
                                   uint8_t part, orch_preset_id_t preset);
-/* Atomically align one Tonnetz lane and its destination part with a preset. */
 int orch_performance_bind_lane_preset(orch_performance_t *performance,
                                       orch_tonnetz_config_t *tonnetz,
                                       uint8_t lane, uint8_t part,
@@ -49,15 +48,12 @@ int orch_performance_set_part_register(orch_performance_t *performance,
 int orch_performance_set_part_players(orch_performance_t *performance,
                                       uint8_t part, uint8_t first_player,
                                       uint8_t player_count);
-/* Allocate/release player ownership at dispatch time, not enqueue time.
- * Out-of-register or saturated parts may route to another compatible part.
- * NOTE_OFF is resolved by note_id and restored to the actual NOTE_ON part. */
 int orch_performance_assign_player_event(orch_performance_t *performance,
                                          orch_event_t *event);
 void orch_performance_update(orch_performance_t *performance,
                              orch_engine_t *engine, uint32_t musical_tick,
                              orch_conductor_cue_t *cue);
-/* Call exactly once for each newly-created event before it enters the scheduler. */
+/* Call once per newly-created event. Family articulation is event-rate only. */
 int orch_performance_prepare_event(const orch_performance_t *performance,
                                    const orch_conductor_cue_t *cue,
                                    orch_event_t *event);
