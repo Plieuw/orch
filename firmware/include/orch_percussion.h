@@ -3,6 +3,7 @@
 #define ORCH_PERCUSSION_H
 #include <stdint.h>
 #include "orch_event.h"
+#include "orch_conductor.h"
 #define ORCH_PERCUSSION_STEPS 16u
 #define ORCH_PERCUSSION_HITS_PER_STEP 3u
 #define ORCH_PERCUSSION_MAX_SUBDIVISIONS 4u
@@ -29,6 +30,11 @@ void orch_percussion_clear_hit(orch_percussion_config_t *config,uint8_t step,
  uint8_t slot);
 int orch_percussion_toggle_hit(orch_percussion_config_t *config,uint8_t step,
  uint8_t slot);
+/* Optional conductor-aware variant: cue shapes table velocities only. */
+uint8_t orch_percussion_generate_step_cued(orch_percussion_state_t *state,
+ const orch_percussion_config_t *config, uint8_t step_index,
+ uint32_t frame, uint32_t tick, uint32_t step_frames, uint32_t step_ticks,
+ const orch_conductor_cue_t *cue, orch_event_t *out, uint8_t capacity);
 uint8_t orch_percussion_generate_step(orch_percussion_state_t *state,
  const orch_percussion_config_t *config, uint8_t step_index,
  uint32_t frame, uint32_t tick, uint32_t step_frames, uint32_t step_ticks,

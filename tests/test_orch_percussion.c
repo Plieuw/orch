@@ -50,6 +50,28 @@ int main(void)
  assert(orch_percussion_toggle_hit(&c,7u,1u));
  assert(c.hits[7][1].pitch==0u);
  assert(!orch_percussion_toggle_hit(&c,16u,0u));
+
+ /* Conductor shapes table velocity, not pitch, offset or note lifecycle. */
+ orch_percussion_config_init(&c,ORCH_PERCUSSION_MARCH,3u);
+ orch_percussion_state_init(&s);
+ {
+  orch_conductor_cue_t cue;
+  memset(&cue,0,sizeof(cue)); cue.dynamics=64u;
+  n=orch_percussion_generate_step_cued(&s,&c,0u,100u,24u,960u,96u,
+                                       &cue,events,ORCH_PERCUSSION_MAX_EVENTS);
+  assert(n==4u);
+  assert(events[0].pitch==36u && events[0].velocity==52u);
+  assert(events[2].pitch==42u && events[2].velocity==39u);
+  assert(events[0].target_frame==100u && events[0].musical_tick==24u);
+  assert(events[1].type==ORCH_EVENT_NOTE_OFF &&
+         events[1].note_id==events[0].note_id);
+  cue.downbeat=1u;
+  orch_percussion_state_init(&s);
+  n=orch_percussion_generate_step_cued(&s,&c,0u,100u,24u,960u,96u,
+                                       &cue,events,ORCH_PERCUSSION_MAX_EVENTS);
+  assert(n==4u && events[0].velocity==56u);
+  assert(events[2].velocity==39u);
+ }
  puts("ORCH percussion tests passed");
  return 0;
 }

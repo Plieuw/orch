@@ -76,10 +76,10 @@ void orch_percussion_state_init(orch_percussion_state_t *s)
  s->next_note_id=0xa000u; s->next_event_id=0x50000000u;
 }
 
-uint8_t orch_percussion_generate_step(orch_percussion_state_t *s,
+static uint8_t percussion_generate_step(orch_percussion_state_t *s,
  const orch_percussion_config_t *c,uint8_t step_index,
  uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
- orch_event_t *out,uint8_t capacity)
+ const orch_conductor_cue_t *cue,orch_event_t *out,uint8_t capacity)
 {
  uint8_t div,gate,swing,slot,sub,n=0u,needed=0u;
  uint8_t index=(uint8_t)(step_index%ORCH_PERCUSSION_STEPS);
@@ -102,12 +102,17 @@ uint8_t orch_percussion_generate_step(orch_percussion_state_t *s,
    uint32_t at=frame+(uint32_t)sub*sf+of+swf;
    uint32_t mt=tick+(uint32_t)sub*st+ot+swt;
    uint32_t dur=(sf*gate)/100u;
+   uint16_t velocity=hit->velocity;
    uint32_t id=s->next_note_id++,eid=s->next_event_id++;
+   /* The table remains authoritative for pitch and base velocity. */
+   if(cue) velocity=(uint16_t)((velocity*cue->dynamics)/127u);
+   if(cue && cue->downbeat && slot==0u) velocity=(uint16_t)((velocity*108u)/100u);
+   if(velocity>127u) velocity=127u;
    orch_event_t *on=&out[n++],*off=&out[n++];
    memset(on,0,sizeof(*on));
    on->type=ORCH_EVENT_NOTE_ON; on->source=ORCH_EVENT_SOURCE_PERCUSSION;
    on->midi_channel=10u; on->pitch=hit->pitch;
-   on->velocity=hit->velocity>127u?127u:hit->velocity;
+   on->velocity=(uint8_t)velocity;
    on->part=c->part; on->target_frame=at; on->musical_tick=mt;
    on->duration_frames=dur; on->duration_ticks=(st*gate)/100u;
    on->source_event_id=eid; on->parent_event_id=eid; on->note_id=id;
@@ -118,4 +123,22 @@ uint8_t orch_percussion_generate_step(orch_percussion_state_t *s,
  }
  ++s->generated_steps;
  return n;
+}
+
+uint8_t orch_percussion_generate_step_cued(orch_percussion_state_t *s,
+ const orch_percussion_config_t *c,uint8_t step_index,
+ uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
+ const orch_conductor_cue_t *cue,orch_event_t *out,uint8_t capacity)
+{
+ return percussion_generate_step(s,c,step_index,frame,tick,step_frames,
+                                 step_ticks,cue,out,capacity);
+}
+
+uint8_t orch_percussion_generate_step(orch_percussion_state_t *s,
+ const orch_percussion_config_t *c,uint8_t step_index,
+ uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
+ orch_event_t *out,uint8_t capacity)
+{
+ return percussion_generate_step(s,c,step_index,frame,tick,step_frames,
+                                 step_ticks,0,out,capacity);
 }

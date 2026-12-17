@@ -72,3 +72,14 @@ transposed or consumed by the melodic ARP.
 
 This is a portable host-tested boundary, not a claim that the FM1 hardware
 clock, MIDI callback, BLE callback or LCD transport is already wired.
+
+## Conductor-to-table connection
+
+The platform may pass the latest control-rate conductor cue to transport with
+`orch_transport_set_conductor_cue`. The transport copies the compact cue, so
+the caller does not need to retain a pointer. Percussion table cells remain the
+source of pitch, base velocity and offset; cue dynamics scale only emitted
+attack velocity, with a small first-slot downbeat accent. No table lookup or
+cue arithmetic is added to the audio sample loop. Passing a null cue restores
+literal table velocity behavior. SEQ/ARP generation and their independent
+run states are unchanged.
