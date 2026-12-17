@@ -1,78 +1,147 @@
 # FM1 integration boundary
 
-Status: repository ownership correction and porting contract. This document records the audit of `Plieuw/orch:main` against `Plieuw/hawk-chua:orch/first-engine`. It does not claim that the current HAWK CHUA integration code has been merged into ORCH or that the FM1 target build is complete.
+Status: portable ORCH control/transport foundation is implemented on
+`fm1-integration` (2026-12-17). The repository owns the canonical orchestral
+engine, musical logic, transport composition, UI model/renderer and host tests.
+This does **not** claim a complete JieLi AC79 target build or physical FM1
+validation.
 
 ## 1. Source of truth
 
-**`Plieuw/orch` is the canonical ORCH project.** Its `main` branch owns the portable orchestra engine, musical event model, Tonnetz, articulation/ornament processing, arp-pattern layer, instrument presets, tests, architecture, DSP budget and UI specification.
+**`Plieuw/orch` is the canonical ORCH project.** The `fm1-integration`
+branch owns the portable orchestra engine, event model, Tonnetz, separate
+chord-ARP and articulation layers, instrument presets, performance/player
+allocation, scheduler, sequence/ARP transport, shared room, seven-page UI
+model/renderer, tests and resource contracts.
 
-**`Plieuw/hawk-chua` is the FM1 platform/integration repository.** It owns the JieLi AC79 target, boot/runtime, audio DMA, LCD primitives, physical button/encoder scanning, storage/OTA and the guarded ORCH UI adapter. It may contain a thin integration copy or submodule/package of ORCH only when the import is explicitly versioned and reproducible. It must not become a second independently evolving ORCH engine.
+**`Plieuw/hawk-chua` remains the FM1 platform/integration repository.** It
+owns the JieLi AC79 target, boot/runtime, audio DMA, LCD primitives, physical
+button/encoder scanning, storage/OTA and target MIDI/BLE plumbing. Its role is
+to host a thin, version-pinned adapter to ORCH, not a second independently
+evolving orchestra engine.
 
-Do not develop core musical behavior only in HAWK CHUA and later assume it exists in ORCH.
+Do not develop core musical behavior only in HAWK CHUA and later assume it
+exists in ORCH. Continue to make portable behavior and tests here first.
 
-## 2. Audit findings (2026-12-15)
+## 2. Canonical portable modules
 
-The canonical ORCH repository already contains:
+The current branch contains:
 
-- `firmware/include/orch_event.h` and `firmware/src/orch_event.c`: canonical event representation.
-- `orch_tonnetz.h/.c`: four-lane P/L/R/HOLD Tonnetz path and step generation.
-- `orch_arp.h/.c`: family-aware articulation/ornament transformer.
-- `orch_arp_pattern.h/.c`: separate as-played/up/down/up-down/rotate pattern generator.
-- `orch_engine.h/.c`: portable 16-voice engine prototype.
-- `orch_instrument_preset.h/.c`: instrument preset metadata.
-- Host tests for engine, Tonnetz, articulation/ARP and arp-pattern behavior.
-- Architecture, CPU budget, reverb design, Tonnetz/ARP semantics and six-page UI design docs.
+- `orch_event.h`: canonical timestamped NOTE_ON/NOTE_OFF event payloads and
+  source/parent identity.
+- `orch_tonnetz.h/.c`: four-lane P/L/R/HOLD harmonic path and constrained
+  orchestral voicing.
+- `orch_arp_pattern.h/.c`: separate chord traversal, subdivision, octave
+  span and gate.
+- `orch_arp.h/.c`: separate family-aware articulation/ornament transformer.
+- `orch_scheduler.h/.c`: fixed 64-event timestamp scheduler and bounded
+  performance-aware dispatch.
+- `orch_transport.h/.c`: portable composition of Tonnetz SEQ, chord ARP and
+  the scheduler, with independent run states and bounded rollback on rejected
+  event batches.
+- `orch_engine.h/.c`, `orch_performance.h/.c` and preset modules: portable
+  16-voice engine prototype, virtual player/section ownership and instrument
+  profiles.
+- `orch_reverb.h/.c` and `orch_space_control.h/.c`: one shared stereo
+  orchestral room and section sends.
+- `orch_ui.h/.c`: canonical seven-page snapshot/navigation model and fixed
+  240×124 renderer using only rectangle, line and text callbacks.
+- Strict C99 host tests for engine, performance, scheduler, Tonnetz, ARP,
+  presets, reverb, SPACE, combined transport and UI behavior.
 
-The HAWK CHUA branch contains FM1-specific `orch_ui.c`, `ui.c` routing and an `orch_sequence.c/.h` adapter. These files are **not automatically canonical**.
-
-In particular, the HAWK CHUA sequence adapter was written against a different API revision: its assumed Tonnetz state/config fields and articulation enum/config surface do not match the current canonical headers in `Plieuw/orch`. The adapter must be reconciled and ported against the canonical headers; copying it verbatim would create a second incompatible implementation. Treat the HAWK branch's recent sequence-control commits as a prototype/reference only until the adapter has been rebuilt and tested in this repository.
-
-The HAWK CHUA UI renderer uses target-specific LCD and encoder symbols. It belongs in the platform repository, not in the portable ORCH core. Its design and control contract belong here; its hardware drawing code does not.
+The native renderer is portable; target LCD drawing primitives and physical
+input scan codes remain platform responsibilities.
 
 ## 3. Ownership map
 
 | Concern | Canonical owner | FM1 integration responsibility |
 |---|---|---|
-| Event IDs, note lifecycle and event payload | ORCH event module | Translate MIDI/firmware input into canonical events |
-| Tonnetz path and four source lanes | ORCH Tonnetz | Provide tempo/frame clock and route generated events |
-| Arp pattern | ORCH arp-pattern module | Expose pattern controls and schedule bounded output |
-| Articulation/ornaments | ORCH ARP module | Expose family-valid settings; preserve opt-in defaults |
-| Instrument presets/ranges | ORCH preset module | Display names and apply selected preset through public API |
+| Event IDs, note lifecycle and payload | ORCH event module | Translate incoming MIDI/firmware input into canonical events |
+| Tonnetz path and four source lanes | ORCH Tonnetz | Supply the shared musical clock and step timing |
+| Chord arpeggiation | ORCH ARP-pattern module | Expose ARP controls and submit current held MIDI chords when needed |
+| Articulation/ornaments | ORCH articulation module | Expose family-valid settings; preserve opt-in defaults |
+| SEQ + ARP composition | ORCH transport | Call sequence-step from the clock; dispatch through the scheduler |
+| Event ordering and divisi ownership | ORCH scheduler/performance | Invoke bounded dispatch at the platform audio-block boundary |
+| Instrument presets/ranges | ORCH preset module | Display names and apply selected preset through public APIs |
 | Voice allocation and synthesis prototype | ORCH engine | Integrate audio callback/DMA and profile target CPU/RAM |
-| Shared reverb | ORCH design + selected portable implementation | Bind to target audio graph and validate memory/CPU |
-| Six-page information architecture | ORCH UI specification | Render with native FM1 LCD primitives |
-| Buttons, encoders, LEDs, display, storage, OTA | HAWK CHUA | Keep ORCH build guarded; preserve legacy behavior when disabled |
+| Shared reverb | ORCH reverb | Bind one room to the target audio graph and validate resources |
+| Seven-page information architecture | ORCH UI model/specification | Bind renderer callbacks to native FM1 LCD primitives |
+| Buttons, encoders, LEDs, display, storage, OTA | HAWK CHUA | Map physical controls; keep ORCH guarded and preserve legacy behavior |
+| MIDI and BLE transports | HAWK CHUA | Preserve existing input/output and feed ORCH without replacing transport |
 | Scene schema and musical defaults | ORCH | Use HAWK storage only as persistence backend |
 
-## 4. Porting rules
+## 4. Musical and integration invariants
 
-1. Port or adapt **one canonical module at a time** from this repository into the FM1 integration.
-2. Keep public headers in `firmware/include`; do not maintain a second handwritten copy of the same API in HAWK CHUA.
-3. The FM1 adapter may convert platform timestamps and input values, but it must not fork musical algorithms or reinterpret event ownership.
-4. UI calls public control/getter functions from the main/control loop only. No UI code writes engine structs directly or executes in the audio callback.
-5. The Tonnetz sequence controller must use the canonical `orch_tonnetz_config_t`, `orch_tonnetz_state_t`, `orch_event_t` and current ARP/arp-pattern APIs. Add a portable controller module here first, with host tests, before integrating it into HAWK CHUA.
-6. Keep chord arpeggiation and ornament/articulation transformation separate. The pattern layer must not alter Tonnetz harmony. Ornament probability/density remains zero unless explicitly enabled by the user or preset.
-7. Do not expose a 128-parameter surface. Instrument choice is preset-first; only musically meaningful controls appear on the six pages.
-8. Keep the shared stereo reverb as one orchestra-level resource with section sends. Do not instantiate one reverb per player.
-9. Hardware-specific code must remain behind the ORCH compile guard. With ORCH disabled, the legacy HAWK CHUA UI and preset meanings must remain unchanged.
-10. A successful host test is not a target-build or hardware test. Report each separately.
+1. SEQ owns the Tonnetz harmonic path, four lane voicing, step transform,
+   velocity and gate.
+2. ARP owns traversal of the active chord: pattern, direction, subdivision,
+   octave span and gate. It does not rewrite Tonnetz harmony.
+3. SEQ and ARP have independent run states and separate UI pages. They may run
+   independently or together on the same musical clock.
+4. Articulation/ornaments are a third layer. Do not conflate them with chord
+   ARP; ornament probability/density remains zero unless explicitly enabled.
+5. Channel-10 percussion remains a MIDI/percussion concern on the shared
+   clock. It must not be transposed or consumed as melodic chord material.
+6. UI actions call the canonical transport setters. In particular, starting
+   ARP uses its setter so traversal state is reset only on a stopped-to-running
+   transition.
+7. UI and platform controls run in the main/control loop. No UI drawing,
+   allocation, logging, parameter parsing or transport generation belongs in
+   the sample render loop.
+8. Do not expose a 128-parameter surface. Instrument choice is preset-first;
+   only musically meaningful controls appear on the seven pages.
+9. Keep the shared stereo reverb as one orchestra-level resource with section
+   sends. Do not instantiate one reverb per player.
+10. Hardware-specific code stays behind the ORCH compile guard. With ORCH
+    disabled, legacy HAWK CHUA UI and preset semantics must remain unchanged.
+11. A successful host test is not a target build or hardware test. Report each
+    separately.
 
-## 5. Safe next implementation sequence
+## 5. Portable implementation status
 
-1. Add a portable sequence/control adapter to this repository that composes the existing Tonnetz, arp-pattern and articulation modules without duplicating them.
-2. Add host tests for live edits: changing a path step, lane mask, velocity, gate, pattern mode/rate and articulation probability must not corrupt active note IDs or reset unrelated state.
-3. Add a small public ORCH control/readback API for the six-page UI. Avoid direct struct access from the platform layer.
-4. Integrate the versioned ORCH core into HAWK CHUA and record the exact ORCH commit used.
-5. Port the six-page renderer/control binding in HAWK CHUA, then verify both ORCH-enabled and legacy builds.
-6. Only after target build succeeds, measure FM1 CPU, RAM, audio deadline, DMA behavior and actual voice capacity. Hardware listening tests remain a release gate.
+- [x] Canonical seven-page UI model and fixed 240×124 renderer.
+- [x] Independent SEQ and ARP UI state/actions bound to canonical transport.
+- [x] Portable Tonnetz-to-ARP transport composition.
+- [x] SEQ-only, ARP-only, combined SEQ+ARP and scheduler-rejection tests.
+- [x] Host CI includes strict C99 builds and sanitizers for the transport/UI
+  changes.
+- [ ] Bind the native renderer callbacks to the real FM1 LCD primitives.
+- [ ] Map real PLAY, page, SELECT and encoder scan codes to the portable UI.
+- [ ] Connect the FM1 clock callback to `orch_transport_sequence_step()`.
+- [ ] Route due events through `orch_scheduler_dispatch_performance()` at the
+  correct platform boundary.
+- [ ] Validate external MIDI and BLE input/output, including held-chord ARP,
+  note-off identity and clock behavior.
+- [ ] Verify the ORCH-enabled and legacy HAWK CHUA builds.
+- [ ] Measure target RAM, CPU, audio deadline, DMA behavior and actual voice
+  capacity; then listen-test on physical FM1 hardware.
 
-## 6. Related implementation
+## 6. Next integration sequence
 
-- [ORCH UI implementation plan](ORCH_UI_IMPLEMENTATION_PLAN.md)
-- [ORCH UI visual specification](ORCH_UI_VISUAL_SPEC.md)
-- [Architecture](ARCHITECTURE.md)
-- [Tonnetz, sequence and ARP semantics](TONNETZ_SEQUENCE_ARP.md)
-- [DSP budget](DSP_BUDGET.md)
-- [Shared reverb design](REVERB_DESIGN.md)
+1. Pin the exact `fm1-integration` commit in the HAWK CHUA integration branch
+   and import the portable headers/sources reproducibly.
+2. Add a thin platform adapter for LCD callbacks, physical button scan codes
+   and encoder detents. Keep all drawing and control work outside the audio
+   sample callback.
+3. Route PLAY/SEQ and ARP controls through the new independent UI setters.
+   Preserve the separate pages and shared clock.
+4. Feed MIDI input into the canonical event path; when SEQ is stopped and ARP
+   is running, provide the current held chord to the transport. Keep BLE MIDI
+   and existing MIDI output paths intact.
+5. Dispatch due events through the canonical scheduler/performance allocator,
+   preserving event IDs, note-offs, percussion decay and divisi ownership.
+6. Build both ORCH-enabled and legacy firmware. Only after a successful target
+   build, profile CPU/RAM/DMA and validate timing, LCD bounds, MIDI/BLE and
+   physical audio behavior.
 
-FM1 platform prototype reference: [HAWK CHUA ORCH UI contract](https://github.com/Plieuw/hawk-chua/blob/orch/first-engine/docs/ORCH_UI_SIMPLE.md).
+Related documents: [Architecture](ARCHITECTURE.md),
+[Branch consolidation](BRANCH_CONSOLIDATION.md),
+[ORCH UI implementation plan](ORCH_UI_IMPLEMENTATION_PLAN.md),
+[Canonical UI port](ORCH_UI_CANONICAL_PORT.md),
+[UI visual specification](ORCH_UI_VISUAL_SPEC.md),
+[Sequence transport](SEQUENCE_TRANSPORT.md),
+[Tonnetz, sequence and ARP semantics](TONNETZ_SEQUENCE_ARP.md),
+[DSP budget](DSP_BUDGET.md) and [shared reverb design](REVERB_DESIGN.md).
+
+FM1 platform prototype reference:
+[HAWK CHUA ORCH UI contract](https://github.com/Plieuw/hawk-chua/blob/orch/first-engine/docs/ORCH_UI_SIMPLE.md).
