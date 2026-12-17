@@ -111,7 +111,7 @@ int main(void)
     assert(orch_ui_set_page(&ui,ORCH_UI_ARP));
     assert(orch_ui_adjust_encoder(&ui,0u,1));
     assert(arp_pattern.mode==ORCH_ARP_PATTERN_DOWN);
-    assert(orch_ui_adjust_encoder(&ui,0u,5));
+    assert(orch_ui_adjust_encoder(&ui,0u,3));
     assert(arp_pattern.mode==ORCH_ARP_PATTERN_STRINGS);
     assert(orch_ui_read(&ui,&snap));
     assert(orch_ui_adjust_encoder(&ui,1u,1));
