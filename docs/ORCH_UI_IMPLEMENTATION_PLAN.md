@@ -22,7 +22,7 @@ The ORCH interface should look and feel like a compact orchestral instrument: a 
 
 ## 2. Page count and information architecture
 
-Six ORCH pages cover the current engine architecture:
+Seven ORCH pages cover the current engine architecture. SEQ and ARP have independent pages and independent control surfaces, while sharing Tonnetz note material and the musical clock.
 
 | Page | Architectural owner | Main purpose |
 |---|---|---|
@@ -30,10 +30,11 @@ Six ORCH pages cover the current engine architecture:
 | PART | Part / section / divisi model | Instrument register, section placement and range |
 | ENVELOPE | Instrument profile / player voice | Profile-aware ADSR for the selected part |
 | PERFORMANCE | Conductor / player / articulation | Expression, excitation, articulation and realism |
-| TONNETZ | Composition / event source / arp pattern | Harmonic path, four lanes, sequence and arp-pattern control |
+| TONNETZ / SEQ | Composition / event source | Harmonic path, four lanes, sequence step, velocity and gate |
+| ARP | Tonnetz ARP-pattern engine | Independent pattern traversal, direction, rate, octave span and gate |
 | SPACE | Section mixer / shared reverb | Shared room and section sends |
 
-The existing GLO/MIDI page remains available for transport, channels and clock. It is not a seventh ORCH page. Diagnostics are summarized on HOME; do not create a diagnostics page for the first interface pass.
+The existing GLO/MIDI page remains available for transport, channels and clock. It is a platform page, not an ORCH musical page. Diagnostics are summarized on HOME.
 
 ### Navigation mapping
 
@@ -43,12 +44,12 @@ Use the existing page-button scan and LED behavior. Proposed ORCH mapping:
 - EDIT → PART
 - ENV → ENVELOPE
 - LFO → PERFORMANCE
-- SEQ → TONNETZ path focus
-- ARP → TONNETZ pattern focus
+- SEQ → TONNETZ / SEQ
+- ARP → dedicated ARP page
 - FX → SPACE
 - GLO → existing MIDI page
 
-SEQ and ARP are two direct focuses of the same TONNETZ page, not two extra pages. The Tonnetz lanes and current harmonic state remain visible in both focuses. This preserves the six-page model while making the existing chord-arpeggiator and sequence engine accessible without a new navigation layer. Confirm the exact button labels/scan codes against the target firmware before wiring; do not change the legacy mapping outside the ORCH build.
+SEQ owns the harmonic path and step content. ARP owns traversal of the note material produced by the active Tonnetz/SEQ state. They can operate together; changing ARP controls must not start/stop SEQ or rewrite its harmonic path. The articulation/ornament transformer remains a third independent layer. Confirm exact scan codes against the target firmware before wiring; do not change legacy behavior outside the ORCH build.
 
 ## 3. Page contracts
 
@@ -148,7 +149,20 @@ PLAY starts/stops the active Tonnetz sequence or arp pattern. PRESETS loads a co
 
 The first four-note voicing can be shown as four voice-leading lines. The planned next refinement is common-tone retention, minimum movement and no voice crossing; the UI should display actual generated pitches rather than imply an inversion the engine has not calculated.
 
-### 3.6 SPACE — shared concert room
+### 3.6 ARP — independent pattern traversal
+
+**Purpose:** control how the active Tonnetz/SEQ note material is traversed without changing the harmonic path.
+
+Encoder jobs:
+
+1. Pattern order (as played, up, down, up/down, rotate and related bounded modes)
+2. Direction / traversal variation
+3. Rate / subdivision
+4. Octave span and gate (use SELECT to alternate the fourth encoder's bounded sub-control if both values are needed)
+
+The ARP page has its own state and controls. It may run alongside SEQ and shares its musical clock and note-lane material. Parameter edits must not start or stop either transport. Percussion patterns remain synchronized to the same clock but keep their own pattern data. Ornament/trill articulation remains separate from ARP traversal.
+
+### 3.7 SPACE — shared concert room
 
 **Purpose:** control one shared stereo orchestral room and the placement of sections within it.
 
