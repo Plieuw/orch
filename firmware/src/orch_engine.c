@@ -544,25 +544,51 @@ static const int16_t s_plucked_string[32] = {
     0,12000,21000,27000,30000,29000,26000,22000
 };
 
+static const int16_t *string_table_region(uint8_t profile, uint8_t region)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_STRING_PROFILE_VIOLA:
+        return region == 0u ? s_string_viola_low :
+               (region == 2u ? s_string_viola_high : s_string_viola);
+    case ORCH_STRING_PROFILE_CELLO:
+        return region == 0u ? s_string_cello_low :
+               (region == 2u ? s_string_cello_high : s_string_cello);
+    case ORCH_STRING_PROFILE_CONTRABASS:
+        return region == 0u ? s_string_bass_low :
+               (region == 2u ? s_string_bass_high : s_string_bass);
+    case ORCH_STRING_PROFILE_VIOLIN:
+    default:
+        return region == 0u ? s_string_violin_low :
+               (region == 2u ? s_string_violin_high : s_string_violin);
+    }
+}
+
 static const int16_t *string_table_for(uint8_t profile, uint8_t articulation,
                                        uint8_t pitch)
 {
+    uint8_t region;
     if (articulation == ORCH_ARTICULATION_PIZZICATO) return s_plucked_string;
-    switch ((orch_model_profile_t)profile) {
-    case ORCH_STRING_PROFILE_VIOLA:
-        return pitch < 48u ? s_string_viola_low :
-               (pitch >= 76u ? s_string_viola_high : s_string_viola);
-    case ORCH_STRING_PROFILE_CELLO:
-        return pitch < 48u ? s_string_cello_low :
-               (pitch >= 76u ? s_string_cello_high : s_string_cello);
-    case ORCH_STRING_PROFILE_CONTRABASS:
-        return pitch < 48u ? s_string_bass_low :
-               (pitch >= 76u ? s_string_bass_high : s_string_bass);
-    case ORCH_STRING_PROFILE_VIOLIN:
-    default:
-        return pitch < 48u ? s_string_violin_low :
-               (pitch >= 76u ? s_string_violin_high : s_string_violin);
+    /* Leave a four-semitone overlap on either side of the register seams. */
+    region = pitch < 52u ? 0u : (pitch >= 80u ? 2u : 1u);
+    return string_table_region(profile, region);
+}
+
+static const int16_t *string_secondary_table_for(uint8_t profile,
+                                                  uint8_t articulation,
+                                                  uint8_t pitch,
+                                                  uint8_t *mix)
+{
+    if (mix) *mix = 0u;
+    if (articulation == ORCH_ARTICULATION_PIZZICATO) return 0;
+    if (pitch >= 44u && pitch <= 51u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 44u) * 255u) / 7u);
+        return string_table_region(profile, 1u);
     }
+    if (pitch >= 72u && pitch <= 79u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 72u) * 255u) / 7u);
+        return string_table_region(profile, 2u);
+    }
+    return 0;
 }
 
 static const int16_t *wind_table_for(uint8_t profile, uint8_t pitch)
@@ -719,6 +745,17 @@ static int16_t voice_sample(orch_voice_t *v)
         a = table[index];
         b = table[next];
         y = a + (((b - a) * fraction) >> 8);
+        /* Only notes in the two register-overlap zones pay for a second
+         * table scan. Both scans share phase, so this is spectral morphing,
+         * not detuning, chorus or an additional oscillator. */
+        if (v->wave_table_secondary) {
+            const int16_t *second = v->wave_table_secondary;
+            int32_t c = second[index];
+            int32_t d = second[next];
+            int32_t second_y = c + (((d - c) * fraction) >> 8);
+            uint16_t mix = v->wave_table_mix;
+            y = (y * (255 - mix) + second_y * mix) >> 8;
+        }
         if (v->family == ORCH_FAMILY_WOODWINDS) {
             int32_t breath = (int32_t)v->breath;
             y = mul_q15(y, breath * 258);
@@ -964,8 +1001,11 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     v->percussion_noise_mix = (family == ORCH_FAMILY_PERCUSSION) ?
         percussion_noise_mix_for(v->model_profile) : 0u;
     v->articulation = (uint8_t)articulation;
-    if (family == ORCH_FAMILY_STRINGS)
+    if (family == ORCH_FAMILY_STRINGS) {
         v->wave_table = string_table_for(v->model_profile, v->articulation, pitch);
+        v->wave_table_secondary = string_secondary_table_for(
+            v->model_profile, v->articulation, pitch, &v->wave_table_mix);
+    }
     else if (family == ORCH_FAMILY_WOODWINDS)
         v->wave_table = wind_table_for(v->model_profile, pitch);
     else if (family == ORCH_FAMILY_BRASS)
