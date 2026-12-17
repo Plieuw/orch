@@ -176,6 +176,10 @@ Show one room/tail visualization and a dry/wet meter. Use SELECT to switch the s
 
 A normal bypass stops new input but lets the existing tail decay. A hard bypass may be available only as an explicit CPU-saving action. Parameter changes must be smoothed and the dry path must remain independent.
 
+### 3.8 PERCUSSION — rhythm score
+
+The percussion page owns the channel-10 pattern editor: sixteen steps, up to three hit slots per step, preset-aware pitches/velocities, and 1x/2x/4x drum subdivisions. The selected percussion step is independent of the Tonnetz sequence cursor. The sequencer owns the rhythm; the drum-ARP layer refines subdivisions, gate and swing without transposing percussion notes.
+
 ## 4. Visual language: orchestral, not generic synth
 
 Use a restrained concert-hall / printed-score language, adapted to the FM1's small LCD:
@@ -247,56 +251,50 @@ A first native LCD rendering pass is now committed on `Plieuw/hawk-chua`, branch
 
 The host-test workflow passed for the renderer-routing commit, but that workflow does not validate the full JieLi firmware build or LCD behavior. The renderer was subsequently corrected to use the existing rectangular LCD primitive; a fresh full target build is still required. No FM1 hardware test has been performed.
 
-## 7. Agent work split — avoid overlapping edits
+## 7. Current canonical implementation status
 
-### Agent A — UI navigation and page shell
-Owns the ORCH-only page routing, encoder focus, button/LED mapping and page-level layout in the FM1 UI branch. Keep the legacy UI path unchanged. Coordinate API names with Agent B before wiring.
+The canonical implementation is in `Plieuw/orch`, branch
+`fm1-integration`. It now contains eight pages: HOME, PART, ENVELOPE,
+PERFORMANCE, TONNETZ/SEQ, ARP, SPACE and PERCUSSION. SEQ and ARP remain
+independent pages and transports; percussion is a separate channel-10 rhythm
+page sharing the clock.
 
-### Agent B — engine-facing control API
-Owns public getters/setters, part metadata, allocator telemetry and scene-state structures. No display drawing or page navigation. Must not change Tonnetz musical semantics while exposing controls.
+Implemented in the canonical repository:
+- Eight-page UI snapshot model and bounded encoder edits.
+- Semantic input dispatcher for page navigation, independent SEQ/ARP
+  toggles, step navigation, percussion hit-slot toggles, SPACE focus,
+  encoder detents and previous/next orchestral-part selection.
+- 16-slot logical keyboard LED frame with 0..127 intensity.
+- Single-snapshot `orch_ui_present()` entry point for the 240×124 LCD
+  callbacks and logical LED callback.
+- Eight distinct HOME part LEDs for `ORCH_MAX_PARTS`, with pool activity
+  and voice-steal diagnostics on separate LED positions.
+- Strict C99 host tests and sanitizer coverage for the portable model,
+  renderer, output path and semantic controls.
 
-### Agent C — page visuals
-Owns drawing functions for HOME, PART, ENVELOPE, PERFORMANCE, TONNETZ and SPACE, using the agreed visual language and existing LCD primitives. No engine internals or control-state ownership. Keep rendering bounded and static fallbacks readable.
+The HOME LED map is intentionally one-to-one with all eight parts. The
+remaining eight logical LED positions are available for pool diagnostics and
+other page-specific feedback. A platform adapter still owns the physical
+key-LED wiring and brightness conversion.
 
-### Agent D — tests and integration audit
-Owns host tests for page mapping/control ranges, ORCH/legacy compile separation, scene round-trip and UI screenshot checks. Tests must verify that ORCH UI is inert when `FELUCCA_ORCH=0` and that no legacy preset mapping changes.
+## 8. FM1 adapter work remaining
 
-### Integration owner
-Owns merge order and final firmware build. Merge API contracts first, page shell second, visuals third, tests continuously. Do not let multiple agents edit `ui.c` simultaneously; isolate drawing into ORCH-specific files and keep a small, single-owner integration point.
+The following cannot be truthfully completed from the portable ORCH
+repository alone; it requires the exact target platform source and hardware
+contract:
+1. Bind `orch_ui_display_t` to the actual 240×124 LCD primitives.
+2. Map real FM1 page buttons, SELECT, PLAY and encoder scan codes to semantic
+   `orch_ui_control_event_t` events. Do not infer scan codes from labels.
+3. Map the sixteen logical LED positions to the physical key/LED matrix and
+   verify the requested 127 intensity is represented correctly.
+4. Call `orch_ui_present()` from the main/control loop, never from the audio
+   callback.
+5. Connect the platform clock to the ORCH transport and dispatch due events
+   through the scheduler at the correct audio-block boundary.
+6. Verify external MIDI and BLE input/output, held-chord ARP, event identity,
+   note-offs and channel-10 percussion.
+7. Build both ORCH-enabled and legacy firmware; measure target CPU, RAM,
+   audio deadline and DMA behavior; then test on physical FM1 hardware.
 
-## 8. Implementation order and exit criteria
-
-1. **Audit current branch:** record exact LCD dimensions, button scan codes, encoder ranges, page routing and current ORCH compile flag. Confirm the mapping above before changing input semantics.
-2. **Freeze the page/API contract:** land this document and agree public API names with engine work.
-3. **Build the page shell:** six pages, four encoders, button LEDs and ORCH/legacy compile guard; placeholders only.
-4. **Wire HOME and PART:** part selection, preset selection, register/range, per-part voice meters and allocator stats.
-5. **Wire ENVELOPE and PERFORMANCE:** profile defaults, CC11, profile-aware CC2, articulation capabilities and realism.
-6. **Wire TONNETZ:** persistent four lanes, path focus and ARP focus; preserve note/event IDs and PLAY transport semantics.
-7. **Wire SPACE:** shared room controls and section sends. The portable reverb API and SPACE encoder adapter now exist in ORCH; the remaining task is to connect SELECT and the four physical encoders in the HAWK CHUA ORCH main-loop renderer.
-8. **Add scene save/load:** versioned ORCH scenes; no legacy preset reinterpretation.
-9. **Visual refinement:** section colors, score/stage/room motifs, restrained sound-reactive motion.
-10. **Regression and hardware test:** host UI tests, screenshot inspection, legacy build, ORCH firmware build, LCD update timing, control responsiveness and audio callback isolation.
-
-Definition of done:
-- Six ORCH musical pages are reachable using existing FM1 controls.
-- Every page has four clear encoder jobs and no hidden 128-parameter surface.
-- Instrument selection is preset-first; detailed profile internals stay hidden.
-- Tonnetz path, four lanes, sequence and chord arp remain distinct and musically traceable.
-- Shared reverb and section sends are controlled from one SPACE page.
-- HOME reports voice pressure and voice steals.
-- UI never calls DSP or writes engine state directly.
-- Legacy HAWK CHUA UI/presets behave identically when ORCH is disabled.
-- All page interactions pass host tests and screenshot review; hardware timing is measured before release claims.
-
-## 9. Current status and non-claims
-
-The platform branch `Plieuw/hawk-chua:orch/beta-0.2.0` now contains an ORCH-guarded 240 × 124 renderer routed from `ui.c`, with the six musical pages and primary encoder controls. HOME controls part/instrument/register/CC11 level; PART controls part/pan/range; ENVELOPE controls ADSR; PERFORMANCE controls CC11/CC2/ornament probability/density; TONNETZ and ARP edit the current Tonnetz path and ornament settings; SPACE controls one shared stereo room and displays four section sends. Public getters supply live expression, pressure, pan and room values. The HAWK branch still uses its own earlier ORCH engine/sequence API rather than a complete import of the canonical portable `fm1-integration` engine. Versioned scene persistence, full API reconciliation, external MIDI readback validation, LED polish, target CPU/RAM/DMA measurements and physical LCD/audio review remain open. The beta is a build candidate, not an installable release.
-
-## 3.8 Canonical seven-page control model (host implementation)
-
-The canonical repository now contains `firmware/include/orch_ui.h` and `firmware/src/orch_ui.c`. The UI model owns page selection, selected part/step, preset selection state, snapshots and bounded encoder edits. It uses public engine accessors for part ADSR, pan, family, CC11/CC2 and voice diagnostics. SEQ edits Tonnetz root/transform/velocity/gate; ARP edits only pattern mode/rate/octave span/gate; SPACE delegates to the existing shared-room controller.
-
-The model is deliberately separate from LCD drawing and physical scan codes. The FM1 adapter must call `orch_ui_page_button`, `orch_ui_adjust_encoder`, `orch_ui_select_step` and `orch_ui_read` from its main/control loop. It must map actual hardware keys to the seven pages, and preserve the GLO/MIDI, MIDI and BLE paths. The current model does not itself start/stop the scheduler transport; PLAY/ARP/SEQ transport integration remains an adapter task and must not be represented as complete.
-
-Host test: `tests/test_orch_ui.c`, included in `.github/workflows/orch-host.yml`. No physical FM1 build or hardware validation is claimed.
-
+The portable ORCH host tests passing does not establish a target firmware
+build, hardware LCD/LED operation, MIDI/BLE correctness or flashability.
