@@ -86,6 +86,7 @@ typedef struct {
     uint8_t breath;    /* CC2: breath pressure / bow energy, 0..127 */
     uint8_t wind_noise_mix; /* profile coefficient cached at NOTE_ON */
     uint8_t brass_pressure_curve; /* profile coefficient cached at NOTE_ON */
+    uint8_t percussion_noise_mix; /* 0..127, cached at NOTE_ON */
     uint8_t stage;
     uint8_t active;
 } orch_voice_t;
