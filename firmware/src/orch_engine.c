@@ -716,28 +716,34 @@ static int16_t voice_sample(orch_voice_t *v)
     }
 
     if (v->family == ORCH_FAMILY_PERCUSSION) {
+        int32_t modal;
+        int32_t noise = 0;
         if (v->wave_table) {
             uint8_t index = (uint8_t)(v->phase >> 27);
             uint8_t next = (uint8_t)((index + 1u) & 31u);
             int32_t fraction = (int32_t)((v->phase >> 19) & 0xffu);
             int32_t a = v->wave_table[index];
             int32_t b = v->wave_table[next];
-            int32_t modal = a + (((b - a) * fraction) >> 8);
-            if (v->model_profile == ORCH_PERCUSSION_PROFILE_CYMBAL) {
-                int32_t n;
-                v->noise += 0x6d2b79f5u;
-                n = s_noise_table[(v->noise >> 26) & 63u];
-                y = (modal + n) >> 1;
-            } else {
-                y = modal;
-            }
+            modal = a + (((b - a) * fraction) >> 8);
         } else {
-            int32_t n;
-            int32_t body = triangle(v->phase) >> 1;
-            v->noise += 0x9e3779b9u;
-            n = s_noise_table[(v->noise >> 26) & 63u];
-            y = ((n * 3) + body) >> 2;
+            modal = triangle(v->phase) >> 1;
         }
+        /* Profile-specific transient colour: blend the shared noise source
+         * into the instrument's modal/body source. Coefficient is cached at
+         * NOTE_ON; zero-noise profiles skip the generator entirely. */
+        if (v->percussion_noise_mix) {
+            v->noise += 0x6d2b79f5u;
+            noise = s_noise_table[(v->noise >> 26) & 63u];
+            y = modal + (((noise - modal) *
+                          (int32_t)v->percussion_noise_mix) >> 7);
+        } else {
+            y = modal;
+        }
+        /* A separate one-pole excitation tail gives each hit family its own
+         * decay without another envelope, oscillator, table or buffer. */
+        y = mul_q15(y, v->excitation);
+        v->excitation = (uint16_t)mul_q15(v->excitation,
+                                           v->excitation_decay);
         v->phase += v->phase_inc;
         return sat16(y);
     }
@@ -915,6 +921,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         wind_noise_mix_for(v->model_profile) : 0u;
     v->brass_pressure_curve = (family == ORCH_FAMILY_BRASS) ?
         brass_pressure_curve_for(v->model_profile) : 0u;
+    v->percussion_noise_mix = (family == ORCH_FAMILY_PERCUSSION) ?
+        percussion_noise_mix_for(v->model_profile) : 0u;
     v->articulation = (uint8_t)articulation;
     if (family == ORCH_FAMILY_STRINGS)
         v->wave_table = string_table_for(v->model_profile, v->articulation, pitch);
@@ -925,7 +933,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     else if (family == ORCH_FAMILY_PERCUSSION)
         v->wave_table = percussion_table_for(v->model_profile);
     v->excitation = 32767u;
-    v->excitation_decay = 32766u;
+    v->excitation_decay = (family == ORCH_FAMILY_PERCUSSION) ?
+        percussion_decay_for(v->model_profile) : 32766u;
     v->phase_inc = s_note_inc[pitch];
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
     v->age = ++e->age_counter;
