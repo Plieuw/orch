@@ -173,3 +173,17 @@ voicing constraints and the destination part's event allocator, and records
 the lane-to-part destination. This prevents a lane from generating notes in
 one register while its destination allocator assumes another. Invalid lane,
 part, or preset inputs are rejected before either structure is changed.
+
+## UI-to-conductor and preset/register coherence
+
+The HOME preset control updates the selected orchestra part's allocator register
+and role, then updates every Tonnetz lane already routed to that part. It does
+not rewrite lane-to-part routing. This keeps the conductor's player allocation
+and the SEQ voicing constraints aligned even when several lanes feed one part.
+
+On PERFORMANCE, encoder 1 edits the selected part's section-expression target
+(the conductor's CC11 source), rather than writing a transient part CC11 value
+that the next conductor tick would overwrite. The display reports that section
+target. Encoder 2 remains per-part excitation (CC2); encoders 3 and 4 retain
+phrase depth and base dynamics. SEQ and ARP remain separate run controls and
+separate pages while sharing the transport clock and Tonnetz context.
