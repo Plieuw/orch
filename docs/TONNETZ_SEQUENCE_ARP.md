@@ -162,3 +162,14 @@ already rolls back the shared Tonnetz/ARP/percussion state when the scheduler
 rejects a combined batch. The platform should still configure each part's
 actual preset range so the performance allocator can route legal pitches to
 compatible players or reject them when no player can perform them.
+
+
+## One-call lane/preset binding
+
+Use `orch_performance_bind_lane_preset(performance, tonnetz, lane, part,
+preset_id)` when assigning an instrument to a Tonnetz lane. The helper copies
+the preset's low/high/centre register and musical role into both the lane's
+voicing constraints and the destination part's event allocator, and records
+the lane-to-part destination. This prevents a lane from generating notes in
+one register while its destination allocator assumes another. Invalid lane,
+part, or preset inputs are rejected before either structure is changed.
