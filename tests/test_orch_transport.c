@@ -65,6 +65,7 @@ int main(void) {
 
  /* Full queue rejects the combined batch and restores every generator cursor. */
  orch_scheduler_init(&scheduler);
+ pc.hits[3][0].pitch=36u; pc.hits[3][0].velocity=90u;
  scheduler.count=ORCH_SCHEDULER_CAPACITY;
  orch_transport_set_sequence_running(&transport,1u);
  before=ts; ps_before=ps;
