@@ -147,3 +147,21 @@ Related documents: [Architecture](ARCHITECTURE.md),
 
 FM1 platform prototype reference:
 [HAWK CHUA ORCH UI contract](https://github.com/Plieuw/hawk-chua/blob/orch/first-engine/docs/ORCH_UI_SIMPLE.md).
+
+
+## 7. Portable semantic input dispatch
+
+ORCH now exposes `orch_ui_handle_control()` in
+`firmware/include/orch_ui_input.h`. A platform adapter translates its own
+physical scan codes into semantic events; the ORCH layer does not assume FM1
+button numbers, encoder wiring, debounce behavior or key-matrix layout.
+
+Supported events include page previous/next, independent SEQ and ARP toggles,
+SEQ-step previous/next, percussion-step previous/next, three percussion hit
+slot toggles, SPACE focus, and encoder detents. Step navigation is accepted
+only on its corresponding page. Page navigation wraps across the eight native
+pages. The dispatcher is control-rate only and does not touch MIDI/BLE,
+clock generation, audio callbacks or dynamic allocation.
+
+The target adapter must still supply the real FM1 scan-code mapping and
+display callbacks. Those hardware facts are intentionally not guessed here.
