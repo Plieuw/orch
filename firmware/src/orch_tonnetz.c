@@ -54,7 +54,7 @@ void orch_tonnetz_config_init(orch_tonnetz_config_t *c)
  }
  for(i=0u;i<ORCH_TONNETZ_MAX_STEPS;i++) {
   c->steps[i].transform=ORCH_TONNETZ_HOLD;
-  c->steps[i].velocity=100u; c->steps[i].gate=80u;
+  c->steps[i].velocity=100u; c->steps[i].gate=80u; c->steps[i].lane_mask=0x0fu;
  }
 }
 int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *c,uint8_t lane,
@@ -88,16 +88,17 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  orch_event_t *out,uint8_t capacity)
 {
  orch_tonnetz_state_t next;
- uint8_t i,n=0u,required=0u,step,root,minor,vel,gate;
+ uint8_t i,n=0u,required=0u,step,root,minor,vel,gate,lane_mask;
  uint8_t intervals[3], pitches[ORCH_TONNETZ_LANES];
  uint32_t duration_frames,duration_ticks;
  if(!s||!c||!out||!c->step_count||!step_frames||!step_ticks) return 0u;
- for(i=0u;i<ORCH_TONNETZ_LANES;i++)
-  if(c->lane_mask&(uint8_t)(1u<<i)) ++required;
  /* Atomic generation: no partial chord and no musical-state advance on failure. */
- if(!required || capacity<required) return 0u;
  next=*s;
  step=(uint8_t)(next.step_index%c->step_count);
+ lane_mask=(uint8_t)(c->lane_mask&c->steps[step].lane_mask&0x0fu);
+ for(i=0u;i<ORCH_TONNETZ_LANES;i++) if(lane_mask&(uint8_t)(1u<<i)) ++required;
+ /* A step with no active lanes is invalid rather than silently advancing. */
+ if(!required || capacity<required) return 0u;
  root=next.root_pc; minor=next.minor;
  transform(&root,&minor,c->steps[step].transform);
  next.root_pc=root; next.minor=minor;
@@ -117,7 +118,7 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
    uint16_t best_cost=0xffffu,k;
    uint8_t j;
    pitches[lane]=0u;
-   if(!(c->lane_mask&(uint8_t)(1u<<lane))) continue;
+   if(!(lane_mask&(uint8_t)(1u<<lane))) continue;
    for(k=0u;k<3u;k++) pc[k]=(uint8_t)((root+intervals[k])%12u);
    for(k=c->lane_low[lane];k<=c->lane_high[lane];k++) {
     uint8_t chord_tone=0u;
@@ -145,7 +146,7 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  duration_ticks=(step_ticks*(uint32_t)gate)/100u;
  for(i=0u;i<ORCH_TONNETZ_LANES;i++) {
   uint32_t id;
-  if(!(c->lane_mask&(uint8_t)(1u<<i))) continue;
+  if(!(lane_mask&(uint8_t)(1u<<i))) continue;
   id=next.next_note_id++;
   if(next.next_note_id>=0x8000u) next.next_note_id=0x4000u;
   memset(&out[n],0,sizeof(out[n]));
