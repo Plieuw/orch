@@ -54,7 +54,7 @@ void orch_tonnetz_config_init(orch_tonnetz_config_t *c)
  }
  for(i=0u;i<ORCH_TONNETZ_MAX_STEPS;i++) {
   c->steps[i].transform=ORCH_TONNETZ_HOLD;
-  c->steps[i].velocity=100u; c->steps[i].gate=80u; c->steps[i].lane_mask=0x0fu;
+  c->steps[i].velocity=100u; c->steps[i].gate=80u; c->steps[i].lane_mask=0x0fu; c->steps[i].lane_mask=0x0fu;
  }
 }
 int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *c,uint8_t lane,
