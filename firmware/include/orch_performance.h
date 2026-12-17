@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include "orch_conductor.h"
 #include "orch_engine.h"
+#include "orch_tonnetz.h"
 
 #define ORCH_PERFORMANCE_PLAYERS 32u
 
@@ -14,6 +15,10 @@ typedef struct {
     uint8_t part_section[ORCH_MAX_PARTS];
     uint8_t part_player_first[ORCH_MAX_PARTS];
     uint8_t part_player_count[ORCH_MAX_PARTS];
+    uint8_t part_range_low[ORCH_MAX_PARTS];
+    uint8_t part_range_high[ORCH_MAX_PARTS];
+    uint8_t part_range_center[ORCH_MAX_PARTS];
+    orch_part_role_t part_role[ORCH_MAX_PARTS];
     uint8_t player_active[ORCH_PERFORMANCE_PLAYERS];
     uint8_t player_part[ORCH_PERFORMANCE_PLAYERS];
     uint32_t player_note_id[ORCH_PERFORMANCE_PLAYERS];
@@ -27,10 +32,16 @@ typedef struct {
 void orch_performance_init(orch_performance_t *performance);
 int orch_performance_set_part_section(orch_performance_t *performance,
                                       uint8_t part, uint8_t section);
+int orch_performance_set_part_register(orch_performance_t *performance,
+                                       uint8_t part, uint8_t low,
+                                       uint8_t high, uint8_t center,
+                                       orch_part_role_t role);
 int orch_performance_set_part_players(orch_performance_t *performance,
                                       uint8_t part, uint8_t first_player,
                                       uint8_t player_count);
-/* Allocate/release player ownership at dispatch time, not enqueue time. */
+/* Allocate/release player ownership at dispatch time, not enqueue time.
+ * Out-of-register or saturated parts may route to another compatible part.
+ * NOTE_OFF is resolved by note_id and restored to the actual NOTE_ON part. */
 int orch_performance_assign_player_event(orch_performance_t *performance,
                                          orch_event_t *event);
 void orch_performance_update(orch_performance_t *performance,
