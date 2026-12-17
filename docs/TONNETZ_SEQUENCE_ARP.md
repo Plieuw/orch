@@ -15,7 +15,7 @@ The current state is the path position (root pitch class and quality). The next 
 
 ## 2. Four musical lanes
 
-Each Tonnetz position produces a four-note voicing, initially a compact triadic stack (root, third, fifth, octave). These are four source lanes, not four fixed synthesizer voices. The lane mask enables or disables lanes and each event carries its part/lane identity.
+Each Tonnetz position produces a four-note voicing, initially a compact triadic stack (root, third, fifth, octave). These are four source lanes, not four fixed synthesizer voices. The lane mask enables or disables lanes. Each lane has an explicit destination orchestra part (`lane_part`, 0..7), and generated events carry that destination in `event.part`. Defaults route lanes 0..3 to parts 0..3. Routing is many-to-one: multiple independent lanes may feed the same part, where that part's bounded virtual-player pool supplies divisi. The mapping is not inferred from selected UI part or lane index. Validate changes with `orch_tonnetz_set_lane_part()`; invalid lane/part values are rejected.
 
 The voicing layer now uses four persistent orchestral registers: bass (MIDI 28–55), cello (36–67), viola (48–76) and violin (55–88). It searches chord tones inside each lane's range, favors the previous pitch to retain common tones and minimize movement, and enforces non-crossing order with a minimum three-semitone separation. The P/L/R harmony remains the source of truth; voice-leading only chooses octave/inversion placement. The first implementation is a bounded greedy search, not a global optimal solver. These are practical default ranges rather than hard limits for every real instrument preset. The Tonnetz config now exposes validated per-lane low/high/center overrides so an instrument preset can narrow or shift its playable register without changing the harmony engine. A future refinement can compare complete candidate voicings and optimize total ensemble movement.
 
@@ -43,7 +43,7 @@ A separate Tonnetz-aware arp-pattern layer now consumes the four Tonnetz lanes a
 
 Both sequence and arp output enter the same canonical event lifecycle as live MIDI:
 
-Tonnetz path → four lane events → optional arp pattern → orchestration/divisi → player performance → articulation/ornament → allocator → instrument DSP
+Tonnetz path → four lane events with explicit lane-to-part destinations → optional arp pattern → orchestration/divisi → player performance → articulation/ornament → allocator → instrument DSP
 
 A user may bypass the arp pattern and play the four lanes directly. Ornament processing is independently optional. The conductor may shape phrasing and dynamics, but cannot silently reharmonize, transpose or delete source notes.
 
