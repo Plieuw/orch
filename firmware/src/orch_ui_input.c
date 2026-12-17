@@ -1,6 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_ui_input.h"
 
+static uint8_t adjacent_part(uint8_t part, int8_t direction)
+{
+    int16_t next = (int16_t)part + direction;
+    if (next < 0) next = (int16_t)(ORCH_MAX_PARTS - 1u);
+    if (next >= (int16_t)ORCH_MAX_PARTS) next = 0;
+    return (uint8_t)next;
+}
+
 static orch_ui_page_t adjacent_page(orch_ui_page_t page, int8_t direction)
 {
     int16_t next = (int16_t)page + direction;
@@ -19,6 +27,12 @@ int orch_ui_handle_control(orch_ui_t *ui,
         return orch_ui_set_page(ui, adjacent_page(ui->page, -1));
     case ORCH_UI_CONTROL_PAGE_NEXT:
         return orch_ui_set_page(ui, adjacent_page(ui->page, 1));
+    case ORCH_UI_CONTROL_PART_PREVIOUS:
+        ui->selected_part = adjacent_part(ui->selected_part, -1);
+        return 1;
+    case ORCH_UI_CONTROL_PART_NEXT:
+        ui->selected_part = adjacent_part(ui->selected_part, 1);
+        return 1;
     case ORCH_UI_CONTROL_SEQUENCE_TOGGLE:
         orch_ui_toggle_sequence(ui);
         return 1;
