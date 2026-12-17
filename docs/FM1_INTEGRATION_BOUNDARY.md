@@ -165,3 +165,26 @@ clock generation, audio callbacks or dynamic allocation.
 
 The target adapter must still supply the real FM1 scan-code mapping and
 display callbacks. Those hardware facts are intentionally not guessed here.
+
+
+## 8. Display snapshot and logical keyboard-LED feedback
+
+The UI snapshot remains the single read model for the native LCD renderer and
+now also feeds `orch_ui_build_led_frame()`. The function produces sixteen
+logical 7-bit intensity values (0..127), with no hardware scan-code or wiring
+assumptions. The FM1 adapter maps these logical slots to whichever key LEDs
+are available; it must not change the audio/MIDI path.
+
+Page feedback is intentionally semantic:
+- HOME marks the selected orchestral seat and shows compact voice/steal levels.
+- PART marks the playable-register span and its boundaries.
+- ENVELOPE and PERFORMANCE expose their four principal values as intensities.
+- SEQ lights configured steps and sets the selected step to exactly 127.
+- ARP exposes mode, octave span, rate, gate and independent SEQ/ARP run states.
+- SPACE shows either shared-room parameters or the four section sends.
+- PERCUSSION marks active pattern steps and sets the selected step to exactly
+  127, matching the SEQ focus convention.
+
+All intensities are bounded to 0..127. The logical frame is a fixed-size
+stack/static-friendly buffer and performs no allocation. LCD drawing and LED
+writes remain main/control-loop operations, never audio-callback work.

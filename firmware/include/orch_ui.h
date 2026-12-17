@@ -12,6 +12,7 @@
 #include "orch_transport.h"
 #define ORCH_UI_PAGE_COUNT 8u
 #define ORCH_UI_ENCODERS 4u
+#define ORCH_UI_LED_COUNT 16u
 typedef enum {
  ORCH_UI_HOME=0, ORCH_UI_PART, ORCH_UI_ENVELOPE, ORCH_UI_PERFORMANCE,
  ORCH_UI_SEQUENCE, ORCH_UI_ARP, ORCH_UI_SPACE, ORCH_UI_PERCUSSION
@@ -81,4 +82,8 @@ typedef struct {
 } orch_ui_display_t;
 void orch_ui_render(const orch_ui_snapshot_t *snapshot,
  const orch_ui_display_t *display);
+/* Logical 16-step LED surface, each output is a 7-bit intensity (0..127).
+ * The FM1 adapter maps logical indices to its physical LED/key matrix. */
+void orch_ui_build_led_frame(const orch_ui_snapshot_t *snapshot,
+                             uint8_t leds[ORCH_UI_LED_COUNT]);
 #endif
