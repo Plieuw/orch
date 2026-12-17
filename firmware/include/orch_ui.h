@@ -86,4 +86,11 @@ void orch_ui_render(const orch_ui_snapshot_t *snapshot,
  * The FM1 adapter maps logical indices to its physical LED/key matrix. */
 void orch_ui_build_led_frame(const orch_ui_snapshot_t *snapshot,
                              uint8_t leds[ORCH_UI_LED_COUNT]);
+typedef struct {
+ orch_ui_display_t display;
+ void *led_context;
+ void (*write_leds)(void *context,const uint8_t *values,uint8_t count);
+} orch_ui_output_t;
+/* Read once, then present the same snapshot to LCD and LEDs. Main loop only. */
+int orch_ui_present(const orch_ui_t *ui,const orch_ui_output_t *output);
 #endif

@@ -188,3 +188,17 @@ Page feedback is intentionally semantic:
 All intensities are bounded to 0..127. The logical frame is a fixed-size
 stack/static-friendly buffer and performs no allocation. LCD drawing and LED
 writes remain main/control-loop operations, never audio-callback work.
+
+
+## 9. Single-snapshot presentation entry point
+
+`orch_ui_present()` is the portable main-loop entry point for the output
+adapter. It reads the UI snapshot once, renders the 240×124 LCD through the
+existing bounded primitive callbacks, builds the 16-value logical LED frame,
+and passes that frame to one platform LED-write callback. The LCD and LEDs
+therefore describe the same UI state for each presentation pass.
+
+The output callback is deliberately a thin hardware boundary: it maps the
+logical LED indices to physical LEDs and applies the platform's brightness
+semantics. The ORCH presentation function performs no allocation and must be
+called from the main/control loop, not an audio or interrupt callback.
