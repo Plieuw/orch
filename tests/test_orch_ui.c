@@ -8,6 +8,7 @@ int main(void)
     orch_engine_t engine;
     orch_performance_t performance;
     orch_tonnetz_config_t tonnetz;
+    orch_tonnetz_state_t tonnetz_state;
     orch_arp_pattern_config_t arp_pattern;
     orch_arp_config_t ornaments;
     orch_reverb_t reverb;
@@ -21,12 +22,13 @@ int main(void)
     orch_engine_init(&engine);
     orch_performance_init(&performance);
     orch_tonnetz_config_init(&tonnetz);
+    orch_tonnetz_init(&tonnetz_state,&tonnetz);
     orch_arp_pattern_config_init(&arp_pattern);
     orch_arp_config_init(&ornaments);
     orch_reverb_config_init(&room_cfg);
     orch_reverb_init(&reverb,&room_cfg);
     orch_space_control_init(&space,&reverb);
-    orch_ui_init(&ui,&engine,&performance,&tonnetz,&arp_pattern,
+    orch_ui_init(&ui,&engine,&performance,&tonnetz,&tonnetz_state,&arp_pattern,
                  &ornaments,&space,&seq_running,&arp_running);
 
     assert(orch_ui_read(&ui,&snap));
@@ -58,7 +60,7 @@ int main(void)
 
     assert(orch_ui_set_page(&ui,ORCH_UI_SEQUENCE));
     assert(orch_ui_adjust_encoder(&ui,0u,2));
-    assert(tonnetz.root_pc==2u);
+    assert(tonnetz.root_pc==2u && tonnetz_state.root_pc==2u);
     assert(orch_ui_adjust_encoder(&ui,1u,1));
     assert(tonnetz.steps[0].transform==ORCH_TONNETZ_P);
     assert(orch_ui_adjust_encoder(&ui,2u,-5));
