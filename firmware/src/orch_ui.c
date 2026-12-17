@@ -89,6 +89,22 @@ void orch_ui_select_step(orch_ui_t *u,uint8_t step)
     u->selected_step=(uint8_t)(step%u->tonnetz->step_count);
 }
 
+void orch_ui_select_percussion_step(orch_ui_t *u,uint8_t step)
+{
+    if(u) u->selected_percussion_step=(uint8_t)(step%ORCH_PERCUSSION_STEPS);
+}
+int orch_ui_set_percussion_hit(orch_ui_t *u,uint8_t slot,uint8_t pitch,
+                               uint8_t velocity,uint8_t offset)
+{
+    if(!u||!u->percussion) return 0;
+    return orch_percussion_set_hit(u->percussion,u->selected_percussion_step,
+                                   slot,pitch,velocity,offset);
+}
+void orch_ui_clear_percussion_hit(orch_ui_t *u,uint8_t slot)
+{
+    if(!u||!u->percussion) return;
+    orch_percussion_clear_hit(u->percussion,u->selected_percussion_step,slot);
+}
 void orch_ui_toggle_space_focus(orch_ui_t *u)
 {
     if(u && u->space) orch_space_control_toggle_focus(u->space);
@@ -130,12 +146,13 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
         s->percussion_gate=u->percussion->gate;
         s->percussion_swing=u->percussion->swing;
         s->percussion_part=u->percussion->part;
+        s->percussion_selected_step=u->selected_percussion_step;
         uint8_t step;
         for(step=0u;step<ORCH_PERCUSSION_STEPS;step++) {
             for(slot=0u;slot<ORCH_PERCUSSION_HITS_PER_STEP;slot++) {
                 if(u->percussion->hits[step][slot].pitch) {
                     s->percussion_active_steps|=(uint16_t)(1u<<step);
-                    if(step==(u->selected_step%ORCH_PERCUSSION_STEPS))
+                    if(step==u->selected_percussion_step)
                         ++s->percussion_step_hits;
                     break;
                 }
@@ -460,9 +477,9 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
         for(i=0u;i<16u;i++) {
             uint16_t x=(uint16_t)(9u+(i%8u)*29u);
             uint16_t y=(uint16_t)(42u+(i/8u)*24u);
-            uint16_t col=(i==s->selected_step)?UI_GOLD:((s->percussion_active_steps&(uint16_t)(1u<<i))?UI_TEAL:UI_PANEL);
+            uint16_t col=(i==s->percussion_selected_step)?UI_GOLD:((s->percussion_active_steps&(uint16_t)(1u<<i))?UI_TEAL:UI_PANEL);
             ui_fill(d,x,y,23u,17u,col);
-            ui_number(d,(uint16_t)(x+8u),(uint16_t)(y+4u),(uint16_t)(i+1u),i==s->selected_step?UI_BG:UI_DIM);
+            ui_number(d,(uint16_t)(x+8u),(uint16_t)(y+4u),(uint16_t)(i+1u),i==s->percussion_selected_step?UI_BG:UI_DIM);
         }
         ui_text(d,8u,96u,"HITS",UI_DIM); ui_number(d,39u,96u,s->percussion_step_hits,UI_IVORY);
         ui_text(d,75u,96u,"DIV",UI_DIM); ui_number(d,101u,96u,s->percussion_subdivisions,UI_IVORY);
