@@ -499,7 +499,8 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
         for(i=0u;i<4u;i++) {
             uint16_t y=(uint16_t)(40u+i*14u);
             ui_text(d,8u,y,(const char *[]){"BASS","TENOR","ALTO","SOPR"}[i],UI_DIM);
-            ui_text(d,45u,y,"P",UI_DIM);
+            ui_text(d,45u,y,(s->step_lane_mask&(uint8_t)(1u<<i))?"ON":"--",
+                    (s->step_lane_mask&(uint8_t)(1u<<i))?UI_TEAL:UI_DIM);
             ui_number(d,53u,y,(uint16_t)(s->lane_part[i]+1u),i==s->selected_lane?UI_GOLD:UI_IVORY);
             ui_line(d,68u,(uint16_t)(y+4u),226u,(uint16_t)(y+4u),UI_PANEL);
             ui_fill(d,(uint16_t)(60u+(s->selected_step*13u)),(uint16_t)(y+1u),7u,7u,
@@ -510,6 +511,7 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
         ui_text(d,83u,101u,"STEP",UI_DIM); ui_number(d,119u,101u,s->selected_step+1u,UI_IVORY);
         ui_text(d,154u,101u,ui_transform(s->step_transform),UI_GOLD);
         ui_text(d,8u,114u,"LANE -> PART",UI_DIM);
+        ui_text(d,150u,114u,"MASK",UI_DIM); ui_number(d,190u,114u,s->step_lane_mask,UI_GOLD);
         ui_number(d,82u,114u,(uint16_t)(s->selected_lane_part+1u),UI_GOLD);
         break;
     case ORCH_UI_ARP:
