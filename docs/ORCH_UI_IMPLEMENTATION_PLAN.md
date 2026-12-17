@@ -10,7 +10,7 @@ The current HAWK CHUA `orch/first-engine` renderer is a platform prototype. Its 
 
 ## 1. Design authority and scope
 
-The visual reference is documented in [ORCH UI visual specification](ORCH_UI_VISUAL_SPEC.md), with the original six 240 × 124 SVG screen previews plus a dedicated ARP concept. These are design assets, not firmware screenshots.
+The visual reference is documented in [ORCH UI visual specification](ORCH_UI_VISUAL_SPEC.md), with eight 240 × 124 SVG screen previews. These are design assets, not firmware screenshots.
 
 This plan follows the existing simple FM1 interaction contract in `Plieuw/hawk-chua`, branch `orch/first-engine`, file `docs/ORCH_UI_SIMPLE.md`. That document informs the compact control surface and physical-button mapping; the canonical eight-page model below is authoritative.
 
