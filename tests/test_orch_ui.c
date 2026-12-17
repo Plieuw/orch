@@ -81,7 +81,15 @@ int main(void)
 
     assert(orch_ui_set_page(&ui,ORCH_UI_PERFORMANCE));
     assert(orch_ui_adjust_encoder(&ui,0u,-7));
-    assert(orch_engine_get_part_control(&engine,1u,11u)==120u);
+    assert(performance.conductor.section_expression[0]==120u);
+    assert(orch_ui_read(&ui,&snap) && snap.section_expression==120u);
+    /* The next conductor tick propagates the edited section target to every
+       member part; the UI no longer writes a CC11 value that gets overwritten. */
+    {
+        orch_conductor_cue_t cue;
+        orch_performance_update(&performance,&engine,0u,&cue);
+        assert(orch_engine_get_part_control(&engine,1u,11u)==cue.expression[0]);
+    }
     assert(orch_ui_adjust_encoder(&ui,1u,4));
     assert(orch_engine_get_part_control(&engine,1u,2u)==100u);
 
