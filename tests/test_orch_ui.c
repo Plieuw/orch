@@ -75,7 +75,7 @@ int main(void)
 
     assert(orch_ui_set_page(&ui,ORCH_UI_ENVELOPE));
     assert(orch_engine_get_part_adsr(&engine,1u,&before));
-    assert(orch_ui_adjust_encoder(&ui,0u,5));
+    assert(orch_ui_adjust_encoder(&ui,0u,3));
     assert(orch_engine_get_part_adsr(&engine,1u,&snap.adsr));
     assert(snap.adsr.attack_ms==before.attack_ms+5u);
 
