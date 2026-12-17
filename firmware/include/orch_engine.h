@@ -115,6 +115,8 @@ uint8_t orch_engine_get_part_pan(const orch_engine_t *engine, uint8_t part);
 uint8_t orch_engine_get_part_control(const orch_engine_t *engine, uint8_t part,
                                      uint8_t controller);
 uint8_t orch_engine_get_part_family(const orch_engine_t *engine, uint8_t part);
+uint32_t orch_engine_get_voice_steals(const orch_engine_t *engine);
+uint32_t orch_engine_get_rejected_notes(const orch_engine_t *engine);
 
 void orch_engine_set_part_pan(orch_engine_t *engine, uint8_t part, uint8_t pan);
 /* Canonical section assignment shared by performance, mix and room sends. */
