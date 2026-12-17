@@ -108,3 +108,12 @@ This keeps the concepts distinct: an orchestral part is an instrument/player;
 a Tonnetz lane is a compositional voice-leading line. Their assignment can be
 handled explicitly by the composition/part-routing model rather than hidden
 inside a modulo calculation in the UI.
+
+
+## HOME seat presentation
+
+HOME renders all eight configurable parts as numbered seats in two columns.
+The selected part receives a gold edit marker. The renderer does not infer a
+fixed instrument name for each configurable part and does not present CC11
+expression as a voice-activity meter. Active voice count and voice steals are
+ensemble-level diagnostics shown separately in the header/footer.

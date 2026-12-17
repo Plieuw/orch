@@ -27,7 +27,7 @@ Design for the actual 240 × 124 content canvas. The reference direction is a co
 
 ## Page-specific rules
 
-- HOME: eight orchestral part seats, preset label, register/level cue and per-part voice count. Total pool use and steals are small footer diagnostics. Never imply an unverified 64-voice pool.
+- HOME: eight clearly numbered part seats in two columns. The selected part is marked explicitly; total active voices and steals remain separate ensemble diagnostics. Do not display expression as a per-part voice meter or invent fixed instrument names for configurable seats. Never imply an unverified 64-voice pool.
 - PART: simplified top-down stage map and playable-range strip derived from the selected instrument profile.
 - ENVELOPE: one ADSR contour with four markers; times in ms/s and sustain in percent.
 - PERFORMANCE: phrase arc; CC11 and CC2 remain independent. CC2 label follows family: bow energy, breath, brass pressure or percussion energy.

@@ -377,12 +377,15 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
         ui_number(d,207u,23u,s->active_voices,UI_IVORY);
         for(i=0u;i<ORCH_MAX_PARTS;i++) {
             uint16_t x=(uint16_t)((i<4u)?8u:126u);
-            uint16_t y=(uint16_t)(36u+(i%4u)*17u);
+            uint16_t y=(uint16_t)(39u+(i%4u)*16u);
             uint16_t col=(i%4u)==0u?UI_RED:((i%4u)==1u?UI_AMBER:((i%4u)==2u?UI_TEAL:UI_GOLD));
-            ui_fill(d,x,y,3u,11u,col);
-            ui_text(d,(uint16_t)(x+7u),y,(const char *[]) {"BASS","CELLO","VIOLA","VIOLIN"}[i%4u],UI_IVORY);
-            if(i==s->selected_part) ui_text(d,(uint16_t)(x+54u),y,"<",UI_GOLD);
-            ui_bar(d,(uint16_t)(x+7u),(uint16_t)(y+9u),94u,(i==s->selected_part)?s->expression:24u,col);
+            ui_fill(d,x,y,3u,10u,col);
+            ui_text(d,(uint16_t)(x+8u),y,"PART",UI_DIM);
+            ui_number(d,(uint16_t)(x+40u),y,(uint16_t)(i+1u),UI_IVORY);
+            if(i==s->selected_part) {
+                ui_fill(d,(uint16_t)(x+59u),(uint16_t)(y+1u),5u,8u,UI_GOLD);
+                ui_text(d,(uint16_t)(x+69u),y,"EDIT",UI_GOLD);
+            }
         }
         ui_text(d,8u,106u,"PART",UI_DIM); ui_number(d,39u,106u,s->selected_part+1u,UI_GOLD);
         ui_text(d,73u,106u,"PRESET",UI_DIM); ui_number(d,120u,106u,s->preset,UI_IVORY);
