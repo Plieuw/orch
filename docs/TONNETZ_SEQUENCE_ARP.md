@@ -225,3 +225,22 @@ Each Tonnetz step carries a four-bit `lane_mask` alongside its existing transfor
 ## Conductor dynamics across the musical tables
 
 When a conductor cue is present, transport scales melodic SEQ/ARP NOTE_ON velocity after the Tonnetz and ARP tables have selected their notes. This changes performance intensity only: pitch, chord membership, step timing, gate, parent/source IDs, note IDs, and the stored table values remain unchanged. Paired NOTE_OFF events keep their identity and timing. Percussion uses its own cued table path and is not scaled a second time. Without a cue, melodic events retain their table velocity exactly. The operation is bounded by the fixed event batch and runs at event-generation time, never per audio sample.
+
+
+## Family-aware conductor articulation
+
+The performance adapter caches each part's instrument family when its preset is
+applied. On melodic NOTE_ON events, strings receive a small downbeat emphasis
+and a modest phrase-edge gate release; woodwinds receive a slightly shorter
+phrase-edge gate; brass receives a restrained downbeat emphasis and a distinct
+phrase-edge gate. Percussion NOTE_ON events bypass this melodic shaping.
+
+This is a deterministic event-preparation operation, not a sample-loop effect.
+It changes neither pitch nor Tonnetz harmony, event timing, note IDs, source IDs
+or parent IDs. The family response is applied once by
+`orch_performance_prepare_event()`; the platform must not call that function
+twice for the same event. NOTE_OFF events remain untouched. The extra family
+state is one byte per orchestra part, with no tables, heap allocation, extra
+oscillators, filters or FX. These coefficients are initial orchestration
+defaults and should be auditioned and profiled on the FM1 before being treated
+as final musical tuning.
