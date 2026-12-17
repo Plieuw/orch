@@ -50,6 +50,7 @@ typedef struct {
  uint8_t room, decay, damping, wet, room_focus;
  uint8_t available_encoders;
  uint8_t range_low, range_high, phrase_depth, base_dynamics;
+ uint8_t section_expression;
  uint8_t room_send[ORCH_REVERB_SECTIONS];
 } orch_ui_snapshot_t;
 void orch_ui_init(orch_ui_t *ui, orch_engine_t *engine,
