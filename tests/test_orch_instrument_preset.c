@@ -51,6 +51,22 @@ int main(void)
     assert(p && p->model_profile == ORCH_WIND_PROFILE_OBOE);
     p = orch_preset_get(ORCH_PRESET_TRUMPET);
     assert(p && p->model_profile == ORCH_BRASS_PROFILE_TRUMPET);
+    /* Woodwind and brass register seams now use a cached second scan. */
+    assert(orch_preset_note_on(&engine, 501u, 48u, 100u, 1u, ORCH_PRESET_FLUTE));
+    assert(engine.voices[0].wave_table != 0);
+    assert(engine.voices[0].wave_table_secondary != 0);
+    assert(engine.voices[0].wave_table_mix > 0u);
+    orch_engine_all_notes_off(&engine, 1u);
+    assert(orch_preset_note_on(&engine, 502u, 60u, 100u, 1u, ORCH_PRESET_TRUMPET));
+    assert(engine.voices[0].wave_table != 0);
+    assert(engine.voices[0].wave_table_secondary != 0);
+    assert(engine.voices[0].wave_table_mix > 0u);
+    orch_engine_all_notes_off(&engine, 1u);
+    assert(orch_preset_note_on(&engine, 503u, 65u, 100u, 1u, ORCH_PRESET_TUBA));
+    assert(engine.voices[0].wave_table != 0);
+    assert(engine.voices[0].wave_table_secondary == 0);
+    orch_engine_all_notes_off(&engine, 1u);
+
     p = orch_preset_get(ORCH_PRESET_TIMPANI);
     assert(p && p->model_profile == ORCH_PERCUSSION_PROFILE_TIMPANI);
     p = orch_preset_get(ORCH_PRESET_BASS_DRUM);
