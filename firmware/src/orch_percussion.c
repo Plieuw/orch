@@ -25,7 +25,7 @@ void orch_percussion_config_init(orch_percussion_config_t *c,
  memset(c,0,sizeof(*c));
  if((unsigned)preset >= (unsigned)ORCH_PERCUSSION_PRESET_COUNT)
   preset=ORCH_PERCUSSION_ORCHESTRAL;
- c->part=part; c->subdivisions=1u; c->gate=72u; c->swing=0u;
+ c->part=part; c->preset=(uint8_t)preset; c->subdivisions=1u; c->gate=72u; c->swing=0u;
  for(i=0u;i<16u;i++) for(j=0u;j<3u;j++) {
   c->hits[i][j].pitch=patterns[preset][i][j];
   c->hits[i][j].velocity=patterns[preset][i][j] ?
