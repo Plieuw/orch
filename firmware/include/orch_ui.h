@@ -43,6 +43,7 @@ typedef struct {
  uint16_t arp_step_ticks;
  uint8_t percussion_preset, percussion_subdivisions, percussion_gate;
  uint8_t percussion_swing, percussion_part, percussion_step_hits;
+ uint16_t percussion_active_steps;
  orch_adsr_t adsr;
  uint8_t room, decay, damping, wet, room_focus;
  uint8_t available_encoders;
