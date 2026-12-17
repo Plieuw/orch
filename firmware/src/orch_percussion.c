@@ -33,6 +33,23 @@ void orch_percussion_config_init(orch_percussion_config_t *c,
  }
 }
 
+int orch_percussion_set_hit(orch_percussion_config_t *c,uint8_t step,
+ uint8_t slot,uint8_t pitch,uint8_t velocity,uint8_t offset)
+{
+ orch_percussion_hit_t *hit;
+ if(!c||step>=ORCH_PERCUSSION_STEPS||slot>=ORCH_PERCUSSION_HITS_PER_STEP||
+    pitch==0u||pitch>127u||velocity==0u||velocity>127u||offset>15u)
+  return 0;
+ hit=&c->hits[step][slot];
+ hit->pitch=pitch; hit->velocity=velocity; hit->offset=offset;
+ return 1;
+}
+void orch_percussion_clear_hit(orch_percussion_config_t *c,uint8_t step,
+ uint8_t slot)
+{
+ if(!c||step>=ORCH_PERCUSSION_STEPS||slot>=ORCH_PERCUSSION_HITS_PER_STEP) return;
+ memset(&c->hits[step][slot],0,sizeof(c->hits[step][slot]));
+}
 void orch_percussion_state_init(orch_percussion_state_t *s)
 {
  if(!s) return;
