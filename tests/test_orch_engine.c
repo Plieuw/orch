@@ -442,6 +442,45 @@ int main(void)
         assert(memcmp(bass_drum, flute, sizeof(bass_drum)) != 0);
     }
 
+    /* Wind excitation colour and brass pressure response are profile data
+     * cached at NOTE_ON. Closed wind breath must not advance its noise source. */
+    {
+        static const uint8_t wind_profiles[5] = {
+            ORCH_WIND_PROFILE_FLUTE, ORCH_WIND_PROFILE_PICCOLO,
+            ORCH_WIND_PROFILE_OBOE, ORCH_WIND_PROFILE_CLARINET,
+            ORCH_WIND_PROFILE_BASSOON
+        };
+        static const uint8_t wind_mix[5] = { 7u, 9u, 2u, 3u, 2u };
+        static const uint8_t brass_profiles[4] = {
+            ORCH_BRASS_PROFILE_HORN, ORCH_BRASS_PROFILE_TRUMPET,
+            ORCH_BRASS_PROFILE_TROMBONE, ORCH_BRASS_PROFILE_TUBA
+        };
+        static const uint8_t brass_curve[4] = { 2u, 4u, 3u, 1u };
+        uint8_t p;
+        for (p = 0u; p < 5u; ++p) {
+            orch_engine_init(&e);
+            e.part_model_profile[0] = wind_profiles[p];
+            assert(orch_engine_note_on(&e, 800u + p, 60u, 100u, 0u,
+                                       ORCH_FAMILY_WOODWINDS));
+            assert(e.voices[0].wind_noise_mix == wind_mix[p]);
+            assert(e.voices[0].brass_pressure_curve == 0u);
+            orch_engine_control_change(&e, 0u, 2u, 0u);
+            {
+                uint32_t noise_before = e.voices[0].noise;
+                orch_engine_render(&e, audio, 32u);
+                assert(e.voices[0].noise == noise_before);
+            }
+        }
+        for (p = 0u; p < 4u; ++p) {
+            orch_engine_init(&e);
+            e.part_model_profile[0] = brass_profiles[p];
+            assert(orch_engine_note_on(&e, 820u + p, 60u, 100u, 0u,
+                                       ORCH_FAMILY_BRASS));
+            assert(e.voices[0].brass_pressure_curve == brass_curve[p]);
+            assert(e.voices[0].wind_noise_mix == 0u);
+        }
+    }
+
     /* A full ensemble must not cut a held note in another part. */
     orch_engine_init(&e);
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
