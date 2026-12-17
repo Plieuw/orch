@@ -215,3 +215,8 @@ batch without advancing cursor or note/event IDs. Every generated NOTE_ON
 retains its Tonnetz parent event and its paired NOTE_OFF identity. Percussion
 continues to use its own step tables and is not passed through melodic ARP
 family tables.
+
+
+## Per-step orchestral lane tables
+
+Each Tonnetz step carries a four-bit `lane_mask` alongside its existing transformation, velocity and gate. The effective mask is the intersection of the global lane mask and the step mask. This lets a phrase thin or thicken the ensemble step by step while the same Tonnetz harmony remains authoritative. The selected lane can be enabled or disabled for the selected step from the SEQ page through the semantic `STEP_TOGGLE_SELECTED_LANE` control. At least one lane must remain enabled; an empty step is rejected rather than silently advancing harmonic state. The mask is one byte in each fixed step record and is evaluated only during event generation. It adds no audio-loop work or dynamic memory. Percussion remains a separate table and shares only the transport batch and conductor cue.
