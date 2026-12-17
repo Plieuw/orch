@@ -45,6 +45,8 @@ typedef struct {
     orch_adsr_t adsr;
     uint8_t room, decay, damping, wet, room_focus;
     uint8_t available_encoders;
+    uint8_t range_low, range_high, phrase_depth, base_dynamics;
+    uint8_t room_send[ORCH_REVERB_SECTIONS];
 } orch_ui_snapshot_t;
 
 void orch_ui_init(orch_ui_t *ui, orch_engine_t *engine,
@@ -61,4 +63,18 @@ void orch_ui_select_step(orch_ui_t *ui, uint8_t step);
 int orch_ui_read(const orch_ui_t *ui, orch_ui_snapshot_t *snapshot);
 /* Encoder values are signed detents. Returns 1 only when a live parameter changed. */
 int orch_ui_adjust_encoder(orch_ui_t *ui, uint8_t encoder, int16_t detents);
+
+typedef struct {
+    void *context;
+    void (*fill_rect)(void *context, uint16_t x, uint16_t y,
+                      uint16_t width, uint16_t height, uint16_t color);
+    void (*line)(void *context, uint16_t x1, uint16_t y1,
+                 uint16_t x2, uint16_t y2, uint16_t color);
+    void (*text)(void *context, uint16_t x, uint16_t y,
+                 const char *text, uint16_t color);
+} orch_ui_display_t;
+
+/* Native 240x124 renderer; callbacks are supplied by the FM1 LCD adapter. */
+void orch_ui_render(const orch_ui_snapshot_t *snapshot,
+                    const orch_ui_display_t *display);
 #endif
