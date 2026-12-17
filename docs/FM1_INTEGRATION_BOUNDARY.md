@@ -213,3 +213,16 @@ instrument preset, section routing, note state or transport. This gives a
 physical FM1 adapter a clean way to map dedicated navigation keys without
 depending on encoder assignment. Existing encoder-based part selection stays
 available as an alternate interaction.
+
+
+## 11. Eight-part LED seat mapping and page-count reconciliation
+
+The HOME logical LED frame now assigns one distinct position to each of the
+eight `ORCH_MAX_PARTS`. Pool activity and voice-steal diagnostics occupy
+separate positions, so selecting parts 0–7 cannot alias another part's LED.
+A regression assertion covers selection of part 6 and the diagnostic scaling.
+
+The canonical UI contract is eight musical pages: HOME, PART, ENVELOPE,
+PERFORMANCE, TONNETZ/SEQ, ARP, SPACE and PERCUSSION. Older seven-page wording
+in planning material was stale after the percussion page was added. The visual
+specification and implementation plan now reflect the implemented page set.

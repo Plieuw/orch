@@ -19,10 +19,12 @@ void orch_ui_build_led_frame(const orch_ui_snapshot_t *s,
 
     switch (s->page) {
     case ORCH_UI_HOME:
-        for (i = 0u; i < 4u && i < ORCH_UI_LED_COUNT; ++i)
-            leds[i] = (i == (uint8_t)(s->selected_part % 4u)) ? 127u : 28u;
-        leds[4] = scale_u16(s->active_voices, 16u);
-        leds[5] = scale_u16(s->voice_steals, 16u);
+        /* ORCH owns eight parts; give every part its own LED position.
+         * The last eight positions remain available for pool diagnostics. */
+        for (i = 0u; i < ORCH_MAX_PARTS && i < ORCH_UI_LED_COUNT; ++i)
+            leds[i] = (i == s->selected_part) ? 127u : 28u;
+        leds[8] = scale_u16(s->active_voices, ORCH_MAX_VOICES);
+        leds[9] = scale_u16(s->voice_steals, 16u);
         break;
     case ORCH_UI_PART: {
         uint8_t low = (uint8_t)(((uint16_t)s->range_low * 15u) / 128u);

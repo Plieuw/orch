@@ -1,19 +1,21 @@
 # ORCH UI visual specification
 
-Status: six screen-level SVG mockups and visual hierarchy proposal. These are design previews, not screenshots from running FM1 firmware and not yet wired to the LCD renderer.
+Status: eight screen-level SVG mockups and visual hierarchy proposal. These are design previews, not screenshots from running FM1 firmware and not yet wired to the LCD renderer.
 
 ## Visual target
 
 Design for the actual 240 × 124 content canvas. The reference direction is a compact orchestral instrument: dark concert-hall blue/charcoal, warm ivory type, restrained brass-gold focus, and subtle section colors. Avoid photographic backgrounds on the actual device: they consume contrast and pixel budget. Concert-hall imagery belongs in concept artwork; firmware uses economical lines, silhouettes, arcs and meters.
 
-## Six screen previews
+## Eight screen previews
 
-- [HOME](ui/orch-home.svg) — four orchestral parts, preset identity, voice activity and pool pressure.
+- [HOME](ui/orch-home.svg) — eight-part orchestra overview, preset identity, voice activity and pool pressure.
 - [PART](ui/orch-part.svg) — stage position plus playable register.
 - [ENVELOPE](ui/orch-envelope.svg) — ADSR contour and four readable values.
 - [PERFORMANCE](ui/orch-performance.svg) — phrase arc, independent CC11 and profile-aware CC2.
-- [TONNETZ](ui/orch-tonnetz.svg) — harmonic lattice, P/L/R/HOLD path and four score lanes.
+- [TONNETZ / SEQ](ui/orch-tonnetz.svg) — harmonic lattice, P/L/R/HOLD path and four score lanes.
+- [ARP](ui/orch-arp.svg) — independent traversal, direction, rate and octave span.
 - [SPACE](ui/orch-space.svg) — shared room and four section sends.
+- [PERCUSSION](ui/orch-percussion.svg) — 16-step pattern, three hit slots and drum subdivisions.
 
 ## Screen grammar
 
@@ -25,11 +27,13 @@ Design for the actual 240 × 124 content canvas. The reference direction is a co
 
 ## Page-specific rules
 
-- HOME: fixed Bass, Cello, Viola, Violin rows; preset label, register/level cue and per-part voice count. Total pool use and steals are small footer diagnostics. Never imply an unverified 64-voice pool.
+- HOME: eight orchestral part seats, preset label, register/level cue and per-part voice count. Total pool use and steals are small footer diagnostics. Never imply an unverified 64-voice pool.
 - PART: simplified top-down stage map and playable-range strip derived from the selected instrument profile.
 - ENVELOPE: one ADSR contour with four markers; times in ms/s and sustain in percent.
 - PERFORMANCE: phrase arc; CC11 and CC2 remain independent. CC2 label follows family: bow energy, breath, brass pressure or percussion energy.
-- TONNETZ: lattice and P/L/R/HOLD path above four bass/tenor/alto/soprano score lanes. SEQ and ARP are focus modes on the same page; ARP changes ordering/timing, not harmony.
+- TONNETZ / SEQ: lattice and P/L/R/HOLD path above four bass/tenor/alto/soprano score lanes. ARP is a separate page and changes traversal/timing, not harmony.
+- ARP: show traversal, direction, rate, octave span and gate independently from SEQ run state.
+- PERCUSSION: show a 16-step rhythm strip, three hit slots per step and the independent drum subdivision/gate/swing controls; never transpose channel-10 hits.
 - SPACE: one room outline and shared stereo tail; four section sends without four separate reverbs.
 
 ## Implementation constraints

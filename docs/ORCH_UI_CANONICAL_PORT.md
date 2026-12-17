@@ -1,71 +1,94 @@
 # Canonical ORCH UI port and page model
 
 **Canonical repository:** `Plieuw/orch`  
-**Integration base:** `fm1-integration`  
-**Working branch:** `integration/orch-canonical-ui`
+**Integration base:** `fm1-integration`
 
-This document supersedes older six-page wording where it conflicts with the user's explicit requirement that SEQ and ARP have separate pages and separate controls.
+This document describes the current portable UI contract. The eight-page model
+is authoritative; older six- and seven-page descriptions are historical.
 
-## Repository consolidation decision
+## Repository ownership
 
-- The portable orchestra engine, scheduler, conductor/performance model, Tonnetz, ARP pattern engine, ornament transformer, shared reverb, tests and UI model remain in `Plieuw/orch`.
-- The HAWK CHUA repository is not an ORCH source-of-truth. It is only a possible later platform adapter location for the LCD, buttons, encoders, MIDI and BLE hardware interfaces.
-- Do not copy its `orch_ui.c` renderer directly. It depends on a different conductor/sequence API and accesses HAWK-side state. Its page artwork, interaction findings and control intent can be adapted here, but the canonical engine API must remain authoritative.
-- The previous `feature/full-instrument-catalogue` UI renderer also reads fields directly from a different conductor/engine structure. It is a useful visual prototype, not a compatible implementation to paste into `fm1-integration`.
+- `Plieuw/orch` owns the portable orchestra engine, musical logic, transport,
+  UI model, renderer, logical LED frames and host tests.
+- The FM1 platform layer owns the JieLi target, audio DMA, LCD primitives,
+  physical key/encoder scanning, key LEDs, MIDI/BLE plumbing and storage.
+- The platform adapter must remain thin and must not become a second source of
+  musical truth.
+- Do not infer physical scan codes, LED wiring or encoder scaling from labels.
+  Confirm them against the exact target firmware before mapping.
 
-## Canonical page map — seven screens
-
-The original six-panel reference remains the visual authority. ARP is an additional dedicated operating page because SEQ and ARP have independent jobs and independent controls. They share the same musical material and clock; neither is a sub-mode that hides the other.
+## Canonical page map — eight screens
 
 | Page | Purpose | Primary controls |
 |---|---|---|
-| 01 HOME | Conductor overview, four principal orchestral seats, preset and voice activity | Section/part, preset, mute/enable, status |
-| 02 PART | Selected instrument, playable range, stage placement and divisi | Player, register/range, section/pan, divisi |
+| 01 HOME | Eight-part orchestra overview, preset identity and voice activity | Part, preset, pan/section and ensemble status |
+| 02 PART | Selected instrument, playable range and section placement | Part, section/pan, range low/high |
 | 03 ENVELOPE | Instrument-profile response | Attack, decay, sustain, release |
-| 04 PERFORMANCE | Expression and instrument-aware excitation/articulation | CC11, CC2, articulation, realism/phrase |
-| 05 TONNETZ / SEQ | Harmonic path and sequence | Root/mode, P/L/R/HOLD transform, step, velocity/gate |
-| 06 ARP | Independent pattern traversal over the current Tonnetz/SEQ note material | Pattern, direction, rate/subdivision, octave span/gate |
-| 07 SPACE | One shared stereo concert hall | Width, decay, damping, wet; section sends on secondary focus |
+| 04 PERFORMANCE | Expression and instrument-aware excitation/articulation | CC11, CC2, phrase depth, base dynamics |
+| 05 TONNETZ / SEQ | Harmonic path and sequence | Root, P/L/R/HOLD transform, step, velocity/gate |
+| 06 ARP | Independent traversal of current Tonnetz/SEQ material | Pattern, rate/subdivision, octave span and gate |
+| 07 SPACE | One shared stereo concert room | Room, decay, damping, wet; section sends on secondary focus |
+| 08 PERCUSSION | Channel-10 rhythm score | 16 steps, three hit slots per step, preset, subdivision, gate and swing |
 
-The existing GLO/MIDI surface remains a platform page, not an ORCH musical page. Channel-10 percussion remains on the existing MIDI/GLO route and shares the sequence clock where enabled.
+The global GLO/MIDI surface remains a platform page, not an ORCH musical page.
+The percussion page is a distinct ORCH page and does not replace MIDI/GLO.
 
-## SEQ and ARP relationship
+## SEQ, ARP and percussion ownership
 
-- SEQ owns the harmonic path and step content. It decides which Tonnetz harmony is active at each step and carries lane, velocity/accent and gate information.
-- ARP owns note traversal. It selects the order, subdivision, octave span and gate of notes supplied by the active Tonnetz/SEQ material.
-- Both can run together. ARP must not rewrite the Tonnetz path, and changing ARP parameters must not start/stop SEQ as a side effect.
-- The articulation/ornament transformer is a third, separate layer. It may add family-appropriate legato, trill, turn or tremolo behavior when enabled; it is not the ARP pattern engine.
-- Drum/percussion patterns remain coordinated with the shared musical clock and do not replace the melodic ARP.
+- SEQ owns the harmonic path and step content.
+- ARP owns note traversal: pattern, direction, subdivision, octave span and
+  gate. It does not rewrite Tonnetz harmony.
+- SEQ and ARP have independent run states and separate pages. They may run
+  independently or together on the same musical clock.
+- Articulation/ornaments remain a third, separate layer.
+- Percussion is a parallel channel-10 rhythm layer. The sequencer owns the
+  rhythm; drum-ARP refines subdivisions, gate and swing without transposing
+  drum notes. Percussion has its own selected-step cursor.
 
 ## Visual treatment
 
-Keep the supplied six-panel composition: dark lacquer navy/charcoal, narrow title strip, lyre/page identity, fine gold rules, warm ivory serif labels, restrained section colors, one dominant musical visualization and compact encoder values. The dedicated ARP screen reuses the Tonnetz lane visual language but emphasizes traversal order, direction, subdivision, octave span and gate. It must not look like a generic synth control page.
+Use the eight 240×124 SVGs as hierarchy references: dark navy/charcoal,
+warm ivory type, restrained brass-gold focus and subtle section colors. Each
+page has one dominant musical visualization and compact encoder values.
+Firmware draws with native LCD primitives; no SVG renderer, photo background,
+heap allocation, per-sample UI work or additional FX.
 
-The seven-screen web gallery is a design preview, not a live device connection. Firmware rendering must use native LCD primitives and remain legible at 240×124. No SVG renderer, photo background, heap allocation, per-sample UI work or additional FX.
+## Portable implementation
 
-## Implementation boundary
+The canonical UI implementation consists of:
 
-The canonical UI code must not inspect engine internals. It reads a stable snapshot through public getters and writes through public setters from the main/control loop. Missing getters/setters must be added to the canonical engine and covered by host tests before a control is shown as active. Do not display fake values or interactive controls that do nothing.
+- `orch_ui.h/.c`: eight-page state, snapshot and bounded encoder edits.
+- `orch_ui_input.h/.c`: semantic controls for page/part navigation, independent
+  SEQ/ARP toggles, step navigation, percussion hit slots, SPACE focus and
+  encoder detents.
+- `orch_ui_led.c`: 16 logical LED intensities in the 0..127 range. HOME maps
+  all eight parts to distinct positions; pool diagnostics use separate slots.
+- `orch_ui_output.c`: `orch_ui_present()` reads one snapshot and sends that
+  same state to the LCD renderer and logical LED callback.
 
-The renderer is portable and knows only the snapshot plus display callbacks. The FM1 adapter owns actual LCD primitives, physical key scan codes, encoder detents, LED output, MIDI transport and BLE. MIDI and BLE transport must remain available when the ORCH UI is active.
+All drawing and LED writes belong in the main/control loop, never in the audio
+callback. The output callbacks are platform boundaries; physical mapping
+remains outside the portable ORCH modules.
 
 ## Integration checklist
 
-- [x] Establish `fm1-integration` as the canonical portable engine base.
-- [x] Bring the six reference SVGs and the gallery into this canonical repository.
-- [x] Add a distinct ARP screen concept and gallery entry.
-- [x] Record the seven-page contract and independent SEQ/ARP ownership.
-- [x] Implement canonical seven-page snapshot/navigation model with bounded encoder actions.
-- [x] Add public per-part ADSR, pan, family, CC11/CC2 and diagnostics readback APIs.
-- [x] Add host tests for page navigation, encoder mapping, live Tonnetz root changes, independent SEQ/ARP parameter state, SPACE room/sends and renderer bounds.
-- [x] Add portable 240×124 native renderer callbacks for all seven pages.
-- [ ] Validate MIDI and BLE input/output, LEDs, button scan codes, LCD bounds and encoder scaling on hardware.
-- [ ] Build target firmware and measure RAM, CPU and timing.
+- [x] Canonical eight-page snapshot/navigation model.
+- [x] Independent SEQ and ARP state/actions.
+- [x] Portable percussion page and bounded hit editing.
+- [x] Semantic UI input dispatcher and part navigation.
+- [x] 240×124 native renderer callbacks.
+- [x] 16-slot logical keyboard LED frame and eight-part HOME mapping.
+- [x] Single-snapshot LCD/LED presentation entry point.
+- [x] Strict C99 host tests and sanitizer coverage.
+- [ ] Bind LCD callbacks to the actual FM1 LCD primitives.
+- [ ] Map real physical scan codes, encoders and key LEDs.
+- [ ] Connect platform clock and scheduler dispatch.
+- [ ] Validate external MIDI and BLE input/output, note-off identity and
+      channel-10 percussion.
+- [ ] Build ORCH-enabled and legacy target firmware.
+- [ ] Measure target RAM, CPU, audio deadline and DMA behavior.
+- [ ] Test LCD, LEDs and audio on physical FM1 hardware.
 
-Host tests on the portable engine do not establish a successful FM1 target build or physical hardware operation.
-
-## Current implementation result
-
-The canonical model and renderer now live in `firmware/include/orch_ui.h` and `firmware/src/orch_ui.c`. The renderer uses only three small LCD primitives (filled rectangle, line and text) and fixed 240×124 coordinates; it allocates no memory and does no audio-rate work. Its data comes from a snapshot. The model's controls are bounded and update the live Tonnetz state for root changes, not just the configuration copy. SPACE SELECT switches between the shared-room controls and the four section sends.
-
-The host suite is green on commit `de7e3e86ac905cd4d3994148b9774a833dbe645c`, including the seven-page UI model/render bounds test and sanitizers. This is still not an FM1 target integration: the LCD primitive bindings, actual page-button scan codes, encoder detents, LED behavior, and PLAY/SEQ/ARP scheduler transport remain to be wired and verified on hardware. MIDI and BLE transports have not been changed by this portable UI work.
+Host tests do not establish a successful FM1 target build or physical hardware
+operation. Do not describe the portable branch as flashable firmware until
+the remaining target and hardware checks pass.
