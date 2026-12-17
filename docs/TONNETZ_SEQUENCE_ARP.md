@@ -271,3 +271,27 @@ oscillator, wavetable, filter, buffer or FX. These are initial musical
 coefficients for host validation and listening tests, not final hardware-tuned
 values. The platform adapter must bind the active preset to each generated
 event/lane before these profiles affect playback.
+
+
+## Dual-table register morphing beyond strings
+
+The same shared-phase second-table scan now covers woodwinds and brass, in
+addition to bowed strings. Wind tables crossfade across the low/middle seam
+(MIDI 44–51) and middle/high seam (72–79). Brass uses a profile-aware lower
+seam (trumpet 56–63; horn, trombone and tuba 44–51) and a high seam (68–75).
+The primary region boundaries are aligned so the blend reaches the adjacent
+spectrum at the seam rather than switching abruptly.
+
+The secondary pointer and 0..255 blend weight are selected once at NOTE_ON
+and cached in the voice. The audio loop performs a second interpolation only
+when that pointer is non-null; both scans share one phase, so this is spectral
+morphing rather than detuning, chorus or an additional oscillator. Outside
+overlap regions, existing single-table cost remains. Percussion keeps its
+existing modal/noise path and does not receive an unnecessary second scan.
+
+No wavetable data was added in this pass: it reuses existing low, middle and
+high spectra. This adds only the already-reserved secondary pointer/weight
+fields to wind and brass voices; no extra per-sample state, heap, FX or
+oscillator. Host tests check representative wind/brass seam activation and
+that a non-overlap brass note remains single-scan. Coefficients and seams
+still require listening and FM1 target profiling.
