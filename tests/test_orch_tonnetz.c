@@ -42,6 +42,23 @@ int main(void)
         assert(before.step_index==0u && before.root_pc==c.root_pc);
         assert(before.has_voicing==0u);
     }
+    /* An impossible register/chord intersection rejects the whole step atomically. */
+    {
+        orch_tonnetz_config_t impossible;
+        orch_tonnetz_state_t state, before;
+        orch_tonnetz_config_init(&impossible);
+        impossible.root_pc=0u;
+        assert(orch_tonnetz_set_lane_range(&impossible,3u,56u,56u,56u));
+        orch_tonnetz_init(&state,&impossible);
+        before=state;
+        assert(orch_tonnetz_next_step(&state,&impossible,0u,0u,100u,24u,
+                                      e,ORCH_TONNETZ_LANES)==0u);
+        assert(state.step_index==before.step_index);
+        assert(state.root_pc==before.root_pc && state.minor==before.minor);
+        assert(state.next_note_id==before.next_note_id);
+        assert(state.next_event_id==before.next_event_id);
+        assert(state.has_voicing==0u);
+    }
     n=orch_tonnetz_next_step(&s,&c,1000u,0u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==4u && s.root_pc==0u && s.minor==0u);
     for(i=0u;i<n;i++) {
