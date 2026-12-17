@@ -496,8 +496,8 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
                     (i==0u)?UI_GOLD:UI_PANEL);
         }
         ui_text(d,8u,91u,"TABLE",UI_DIM); ui_text(d,48u,91u,ui_arp_mode(s->arp_mode),UI_IVORY);
-        ui_text(d,82u,91u,"RATE",UI_DIM); ui_number(d,118u,91u,s->arp_step_ticks,UI_IVORY);
-        ui_text(d,157u,91u,"OCT",UI_DIM); ui_number(d,186u,91u,s->arp_octaves,UI_IVORY);
+        ui_text(d,112u,91u,"RATE",UI_DIM); ui_number(d,145u,91u,s->arp_step_ticks,UI_IVORY);
+        ui_text(d,181u,91u,"OCT",UI_DIM); ui_number(d,210u,91u,s->arp_octaves,UI_IVORY);
         ui_text(d,8u,103u,"GATE",UI_DIM); ui_number(d,44u,103u,s->arp_gate,UI_IVORY);
         ui_text(d,82u,103u,"ORN",UI_DIM); ui_number(d,118u,103u,s->ornament_mask,UI_IVORY);
         break;
