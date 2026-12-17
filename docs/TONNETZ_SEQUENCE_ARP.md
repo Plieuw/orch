@@ -150,3 +150,15 @@ part allocator. The platform adapter should call this alongside
 `orch_preset_apply(engine, part, preset_id)` when a part's instrument changes.
 This keeps synthesis profile setup and orchestral routing metadata in sync,
 without coupling the audio sample loop to preset lookup.
+
+
+## ARP octave/register safety
+
+ARP octave expansion never clamps an out-of-range pitch to MIDI 127. The
+pattern generator builds against a local copy of its cursor and note/event ID
+state; if any generated octave exceeds the MIDI pitch domain, it rejects the
+whole pattern batch and leaves the caller's state unchanged. The transport
+already rolls back the shared Tonnetz/ARP/percussion state when the scheduler
+rejects a combined batch. The platform should still configure each part's
+actual preset range so the performance allocator can route legal pitches to
+compatible players or reject them when no player can perform them.
