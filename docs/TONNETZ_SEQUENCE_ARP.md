@@ -71,10 +71,24 @@ inner harmony, counterline, upper melody, breathing line, brass support or
 percussive accent.
 
 Use `orch_preset_apply_tonnetz_range(config, lane, preset_id)` to copy a
-preset's playable register into one Tonnetz lane. This is deliberately separate
-from `orch_preset_apply()`: changing an instrument's sound preset need not
-silently rewrite a global harmony configuration. The caller decides when the
-part's Tonnetz lane should follow the selected instrument.
+preset's playable register into one Tonnetz lane. For a lane that is also being
+assigned to a destination orchestra part, use
+`orch_preset_route_tonnetz_lane(config, lane, part, preset_id)`: it validates
+the lane and part first, then binds the lane to that part and applies the
+preset's range and role as one configuration operation. Invalid arguments leave
+the mapping unchanged.
+
+`orch_preset_prepare_event()` now rejects NOTE_ON events outside the selected
+preset's playable range instead of silently clamping or octave-folding them.
+NOTE_OFF events pass unchanged, including their note ID and timing, so a preset
+change cannot break an already sounding note's release. The current portable
+contract is strict range enforcement; automatic conductor fallback to another
+compatible instrument is a subsequent orchestration step, not yet claimed here.
+
+This is deliberately separate from `orch_preset_apply()`: changing an
+instrument's sound preset need not silently rewrite a global harmony
+configuration. The caller decides when the part's Tonnetz lane should follow
+the selected instrument.
 
 The role field is orchestration metadata, not an autonomous composer. It does
 not change P/L/R transforms, chord membership or Tonnetz harmony. It provides
