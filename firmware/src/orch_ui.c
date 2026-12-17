@@ -102,6 +102,18 @@ int orch_ui_toggle_step_lane(orch_ui_t *u)
     u->tonnetz->steps[step].lane_mask=mask;
     return 1;
 }
+int orch_ui_toggle_step_lane(orch_ui_t *u)
+{
+    uint8_t step,lane,mask;
+    if(!u||!u->tonnetz||!u->tonnetz->step_count||u->page!=ORCH_UI_SEQUENCE) return 0;
+    step=(uint8_t)(u->selected_step%u->tonnetz->step_count);
+    lane=selected_lane(u);
+    mask=(uint8_t)(u->tonnetz->steps[step].lane_mask&0x0fu);
+    mask^=(uint8_t)(1u<<lane);
+    if(!mask) return 0;
+    u->tonnetz->steps[step].lane_mask=mask;
+    return 1;
+}
 void orch_ui_select_percussion_step(orch_ui_t *u,uint8_t step)
 {
     if(u) u->selected_percussion_step=(uint8_t)(step%ORCH_PERCUSSION_STEPS);
@@ -156,6 +168,7 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     s->step_transform=u->tonnetz->steps[step].transform;
     s->step_velocity=u->tonnetz->steps[step].velocity;
     s->step_gate=u->tonnetz->steps[step].gate;
+    s->step_lane_mask=(uint8_t)(u->tonnetz->steps[step].lane_mask&0x0fu);
     s->step_lane_mask=(uint8_t)(u->tonnetz->steps[step].lane_mask&0x0fu);
     s->arp_mode=u->arp_pattern->mode; s->arp_gate=u->arp_pattern->gate;
     s->arp_octaves=u->arp_pattern->octave_span;
