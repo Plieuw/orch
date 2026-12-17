@@ -106,6 +106,9 @@ int main(void)
     assert(tonnetz.steps[0].velocity==95u);
     assert(orch_ui_adjust_encoder(&ui,3u,5));
     assert(tonnetz.steps[0].gate==85u);
+    assert(orch_ui_toggle_step_lane(&ui));
+    assert((tonnetz.steps[0].lane_mask&0x01u)==0u);
+    assert(orch_ui_read(&ui,&snap) && (snap.step_lane_mask&0x01u)==0u);
     assert(transport.sequence_running==1u && transport.arp_running==0u);
 
     assert(orch_ui_set_page(&ui,ORCH_UI_ARP));
