@@ -1,7 +1,8 @@
 # ORCH branch consolidation and firmware integration
 
 **Canonical repository:** `Plieuw/orch`  
-**Integration branch:** `fm1-integration`  
+**Engine integration base:** `fm1-integration`  
+**Current UI consolidation branch:** `integration/orch-canonical-ui`  
 **Related ORCH PR:** [#2](https://github.com/Plieuw/orch/pull/2)  
 **FM1 platform repository:** [`Plieuw/hawk-chua`](https://github.com/Plieuw/hawk-chua)
 
@@ -39,7 +40,7 @@ The `orch/first-engine` branch contains the initial native 240×124 LCD renderer
 
 However, the renderer currently includes the HAWK-side `orch_sequence.h` API. That sequence API is not the same as the current portable ORCH Tonnetz/ARP-pattern/scheduler API. The beta now wires part pan/range, CC11/CC2, ornament controls and primary shared-room controls. The renderer still targets the HAWK branch's older engine/sequence API, not the canonical portable engine in this repository. Section-send editing, versioned scene persistence, complete event/API reconciliation and external MIDI readback validation remain incomplete. It is a platform test candidate, not a safe drop-in UI for the canonical engine.
 
-The native drawing code belongs in HAWK CHUA because it depends on its LCD primitives, button scanner and firmware globals. The page model, control contract, scene schema and tests belong here in ORCH.
+The native drawing code belongs in HAWK CHUA because it depends on its LCD primitives, button scanner and firmware globals. The page model, control contract, scene schema and tests belong here in ORCH. The current seven-page requirement (SEQ and ARP on separate pages) is recorded in [ORCH_UI_CANONICAL_PORT.md](ORCH_UI_CANONICAL_PORT.md).
 
 ## Consolidation contract
 
