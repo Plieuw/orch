@@ -41,6 +41,8 @@ int main(void)
  /* Family tables shape only the order of the existing Tonnetz chord.
     They retain note ownership and commit cursor/IDs only on full success. */
  {
+  orch_arp_pattern_state_t before;
+  orch_event_t high[1],generated[ORCH_ARP_PATTERN_MAX_STEPS*2u];
   static const uint8_t expected[3][4]={{60u,64u,68u,64u},
                                        {60u,68u,64u,68u},
                                        {60u,60u,68u,64u}};
@@ -58,10 +60,12 @@ int main(void)
    }
   }
   c.mode=ORCH_ARP_PATTERN_STRINGS;
-  c.octave_span=0u;
+  c.octave_span=1u;
+  memset(high,0,sizeof(high));
+  high[0].type=ORCH_EVENT_NOTE_ON;
+  high[0].pitch=120u;
   orch_arp_pattern_init(&s);
   before=s;
-  high[0].pitch=120u;
   assert(orch_arp_pattern_generate(&s,&c,high,1u,0u,0u,3u,
           generated,ORCH_ARP_PATTERN_MAX_STEPS*2u)==0u);
   assert(s.cursor==before.cursor && s.next_note_id==before.next_note_id &&
