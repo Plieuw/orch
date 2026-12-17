@@ -46,6 +46,17 @@ int orch_performance_set_part_register(orch_performance_t *p,
     return 1;
 }
 
+int orch_performance_apply_preset(orch_performance_t *p,
+                                  uint8_t part, orch_preset_id_t id)
+{
+    const orch_instrument_preset_t *preset = orch_preset_get(id);
+    if (!p || !preset || part >= ORCH_MAX_PARTS) return 0;
+    return orch_performance_set_part_register(p, part, preset->range_low,
+                                               preset->range_high,
+                                               preset->range_center,
+                                               preset->role);
+}
+
 int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
                                       uint8_t first, uint8_t count)
 {
