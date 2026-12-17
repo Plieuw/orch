@@ -57,6 +57,33 @@ int orch_performance_apply_preset(orch_performance_t *p,
                                                preset->role);
 }
 
+int orch_performance_bind_lane_preset(orch_performance_t *p,
+                                      orch_tonnetz_config_t *tonnetz,
+                                      uint8_t lane, uint8_t part,
+                                      orch_preset_id_t id)
+{
+    const orch_instrument_preset_t *preset = orch_preset_get(id);
+    if (!p || !tonnetz || !preset || lane >= ORCH_TONNETZ_LANES ||
+        part >= ORCH_MAX_PARTS || preset->range_low > preset->range_high ||
+        preset->range_high > 127u ||
+        preset->range_center < preset->range_low ||
+        preset->range_center > preset->range_high)
+        return 0;
+
+    /* All validation precedes mutation: lane and part cannot become half-bound. */
+    if (!orch_tonnetz_set_lane_range(tonnetz, lane, preset->range_low,
+                                     preset->range_high, preset->range_center))
+        return 0;
+    if (!orch_tonnetz_set_lane_role(tonnetz, lane, preset->role))
+        return 0;
+    if (!orch_tonnetz_set_lane_part(tonnetz, lane, part))
+        return 0;
+    return orch_performance_set_part_register(p, part, preset->range_low,
+                                               preset->range_high,
+                                               preset->range_center,
+                                               preset->role);
+}
+
 int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
                                       uint8_t first, uint8_t count)
 {
