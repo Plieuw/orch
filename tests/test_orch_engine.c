@@ -202,6 +202,35 @@ int main(void)
         assert(low_table != 0 && high_table != 0 && low_table != high_table);
     }
 
+    /* String register seams use a second cached table only in narrow
+     * overlap zones. The two scans share phase and morph the spectrum. */
+    {
+        const int16_t *primary, *secondary;
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on(&e, 235u, 47u, 110u, 0u, ORCH_FAMILY_STRINGS));
+        primary = e.voices[0].wave_table;
+        secondary = e.voices[0].wave_table_secondary;
+        assert(primary != 0 && secondary != 0 && primary != secondary);
+        assert(e.voices[0].wave_table_mix > 0u);
+        assert(e.voices[0].wave_table_mix < 255u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on(&e, 236u, 52u, 110u, 0u, ORCH_FAMILY_STRINGS));
+        assert(e.voices[0].wave_table_secondary == 0);
+        assert(e.voices[0].wave_table_mix == 0u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_CELLO;
+        assert(orch_engine_note_on(&e, 237u, 76u, 110u, 0u, ORCH_FAMILY_STRINGS));
+        assert(e.voices[0].wave_table_secondary != 0);
+        assert(e.voices[0].wave_table_mix > 0u);
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on_articulated(&e, 238u, 47u, 110u, 0u, 0u,
+            ORCH_FAMILY_STRINGS, ORCH_ARTICULATION_PIZZICATO));
+        assert(e.voices[0].wave_table_secondary == 0);
+    }
+
     /* Woodwind extreme-register spectra are also cached outside the sample loop. */
     {
         const int16_t *low_table, *high_table;

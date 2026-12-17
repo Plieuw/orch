@@ -306,3 +306,19 @@ The 30% headroom is a design acceptance target, not a claim that current code me
 - A claimed 32-voice or 32-player audio engine based only on the virtual-player allocator.
 
 **Definition of done:** all orchestra sections can play simultaneously with recognizably different instrument-family behavior, independent note ownership, musical articulation and conductor expression, while worst-case FM1 audio blocks stay within measured deadline and memory budgets. The only FX processor is the single shared stereo orchestral reverb.
+
+
+- **String dual-table register scanning:** bowed string notes in the low/middle
+  and middle/high register overlap zones cache a second pointer to an existing
+  profile-specific spectrum at NOTE_ON. The renderer interpolates both tables
+  at the same phase and crossfades them with a cached 8-bit weight. This avoids
+  abrupt timbre seams while preserving pitch and phase alignment; it is not
+  detuning, chorus or another FX layer. Outside the narrow overlap zones the
+  secondary pointer is null and the original single-table path is retained.
+  Pizzicato remains single-table. No new waveform data is added; the maximum
+  added voice state is one pointer plus one byte per active voice (about 80
+  bytes for 16 voices on a 32-bit target). Only voices inside the overlap zones
+  perform the extra two table reads and interpolation per sample. Host tests
+  cover low/mid and mid/high seams, cached weights and pizzicato bypass. This
+  first pass needs listening and target-CPU calibration before widening the
+  morph zones or extending the method to other families.
