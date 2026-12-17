@@ -595,21 +595,21 @@ static const int16_t *wind_table_for(uint8_t profile, uint8_t pitch)
 {
     switch ((orch_model_profile_t)profile) {
     case ORCH_WIND_PROFILE_PICCOLO:
-        return pitch < 48u ? s_wind_piccolo_low :
-               (pitch >= 84u ? s_wind_piccolo_high : s_wind_piccolo);
+        return pitch < 52u ? s_wind_piccolo_low :
+               (pitch >= 80u ? s_wind_piccolo_high : s_wind_piccolo);
     case ORCH_WIND_PROFILE_OBOE:
-        return pitch < 48u ? s_wind_oboe_low :
-               (pitch >= 84u ? s_wind_oboe_high : s_wind_reed);
+        return pitch < 52u ? s_wind_oboe_low :
+               (pitch >= 80u ? s_wind_oboe_high : s_wind_reed);
     case ORCH_WIND_PROFILE_BASSOON:
-        return pitch < 48u ? s_wind_bassoon_low :
-               (pitch >= 84u ? s_wind_bassoon_high : s_wind_bassoon);
+        return pitch < 52u ? s_wind_bassoon_low :
+               (pitch >= 80u ? s_wind_bassoon_high : s_wind_bassoon);
     case ORCH_WIND_PROFILE_CLARINET:
-        return pitch < 48u ? s_wind_clarinet_low :
-               (pitch >= 84u ? s_wind_clarinet_high : s_wind_clarinet);
+        return pitch < 52u ? s_wind_clarinet_low :
+               (pitch >= 80u ? s_wind_clarinet_high : s_wind_clarinet);
     case ORCH_WIND_PROFILE_FLUTE:
     default:
-        return pitch < 48u ? s_wind_flute_low :
-               (pitch >= 84u ? s_wind_flute_high : s_wind_flute);
+        return pitch < 52u ? s_wind_flute_low :
+               (pitch >= 80u ? s_wind_flute_high : s_wind_flute);
     }
 }
 
@@ -631,19 +631,52 @@ static const int16_t *brass_table_for(uint8_t profile, uint8_t pitch)
 {
     switch ((orch_model_profile_t)profile) {
     case ORCH_BRASS_PROFILE_TRUMPET:
-        return pitch < 60u ? s_brass_trumpet_low :
+        return pitch < 64u ? s_brass_trumpet_low :
                (pitch >= 72u ? s_brass_trumpet_high : s_brass_trumpet);
     case ORCH_BRASS_PROFILE_TROMBONE:
-        return pitch < 48u ? s_brass_trombone_low :
-               (pitch >= 76u ? s_brass_trombone_high : s_brass_trombone);
+        return pitch < 52u ? s_brass_trombone_low :
+               (pitch >= 72u ? s_brass_trombone_high : s_brass_trombone);
     case ORCH_BRASS_PROFILE_TUBA:
-        return pitch < 48u ? s_brass_tuba_low :
-               (pitch >= 76u ? s_brass_tuba_high : s_brass_tuba);
+        return pitch < 52u ? s_brass_tuba_low :
+               (pitch >= 72u ? s_brass_tuba_high : s_brass_tuba);
     case ORCH_BRASS_PROFILE_HORN:
     default:
-        return pitch < 48u ? s_brass_horn_low :
-               (pitch >= 76u ? s_brass_horn_high : s_brass_horn);
+        return pitch < 52u ? s_brass_horn_low :
+               (pitch >= 72u ? s_brass_horn_high : s_brass_horn);
     }
+}
+
+/* A second scan is enabled only in the eight-note overlap around a register
+ * seam. Both tables use the same phase accumulator; no detuning or extra voice. */
+static const int16_t *wind_secondary_table_for(uint8_t profile, uint8_t pitch,
+                                                uint8_t *mix)
+{
+    if (mix) *mix = 0u;
+    if (pitch >= 44u && pitch <= 51u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 44u) * 255u) / 7u);
+        return wind_table_for(profile, 60u);
+    }
+    if (pitch >= 72u && pitch <= 79u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 72u) * 255u) / 7u);
+        return wind_table_for(profile, 90u);
+    }
+    return 0;
+}
+
+static const int16_t *brass_secondary_table_for(uint8_t profile, uint8_t pitch,
+                                                 uint8_t *mix)
+{
+    uint8_t lower = profile == ORCH_BRASS_PROFILE_TRUMPET ? 56u : 44u;
+    if (mix) *mix = 0u;
+    if (pitch >= lower && pitch < (uint8_t)(lower + 8u)) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - lower) * 255u) / 7u);
+        return brass_table_for(profile, 66u);
+    }
+    if (pitch >= 68u && pitch <= 75u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 68u) * 255u) / 7u);
+        return brass_table_for(profile, 90u);
+    }
+    return 0;
 }
 
 static uint8_t percussion_noise_mix_for(uint8_t profile)
@@ -1006,10 +1039,16 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         v->wave_table_secondary = string_secondary_table_for(
             v->model_profile, v->articulation, pitch, &v->wave_table_mix);
     }
-    else if (family == ORCH_FAMILY_WOODWINDS)
+    else if (family == ORCH_FAMILY_WOODWINDS) {
         v->wave_table = wind_table_for(v->model_profile, pitch);
-    else if (family == ORCH_FAMILY_BRASS)
+        v->wave_table_secondary = wind_secondary_table_for(
+            v->model_profile, pitch, &v->wave_table_mix);
+    }
+    else if (family == ORCH_FAMILY_BRASS) {
         v->wave_table = brass_table_for(v->model_profile, pitch);
+        v->wave_table_secondary = brass_secondary_table_for(
+            v->model_profile, pitch, &v->wave_table_mix);
+    }
     else if (family == ORCH_FAMILY_PERCUSSION)
         v->wave_table = percussion_table_for(v->model_profile, pitch);
     v->excitation = 32767u;
