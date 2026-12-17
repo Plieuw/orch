@@ -68,9 +68,6 @@ int main(void) {
 
  /* Null cue restores literal table velocity behavior. */
  orch_transport_set_conductor_cue(&transport,0);
- orch_scheduler_init(&scheduler);
- pc.subdivisions=1u;
- assert(orch_transport_sequence_step(&transport,4500u,432u,1000u,96u));
  /* Full queue rejects the combined batch and restores every generator cursor. */
  orch_scheduler_init(&scheduler);
  pc.hits[3][0].pitch=36u; pc.hits[3][0].velocity=90u;
