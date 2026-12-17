@@ -16,6 +16,7 @@ int main(void)
     orch_arp_pattern_config_t arp_pattern; orch_arp_pattern_state_t arp_state;
     orch_arp_config_t ornaments; orch_reverb_t reverb; orch_reverb_config_t room_cfg;
     orch_space_control_t space; orch_scheduler_t scheduler; orch_transport_t transport;
+    orch_percussion_config_t percussion; orch_percussion_state_t percussion_state;
     orch_ui_t ui; orch_ui_snapshot_t snap;
     orch_ui_display_t display={0,test_fill,test_line,test_text};
     uint8_t page,seq_running=1u,arp_running=0u; orch_adsr_t before;
@@ -27,9 +28,12 @@ int main(void)
     orch_reverb_init(&reverb,&room_cfg); orch_space_control_init(&space,&reverb);
     orch_scheduler_init(&scheduler);
     orch_transport_init(&transport,&tonnetz,&tonnetz_state,&arp_pattern,&arp_state,&scheduler);
+    orch_percussion_config_init(&percussion,ORCH_PERCUSSION_ORCHESTRAL,7u);
+    orch_percussion_state_init(&percussion_state);
     orch_ui_init(&ui,&engine,&performance,&tonnetz,&tonnetz_state,&arp_pattern,
                  &ornaments,&space,&seq_running,&arp_running);
     orch_ui_bind_transport(&ui,&transport);
+    orch_ui_bind_percussion(&ui,&percussion,&percussion_state);
 
     assert(orch_ui_read(&ui,&snap));
     assert(snap.page==ORCH_UI_HOME && snap.sequence_running==1u);
@@ -90,6 +94,18 @@ int main(void)
     assert(transport.sequence_running==1u && transport.arp_running==0u);
     assert(orch_ui_read(&ui,&snap) && snap.sequence_running==1u && snap.arp_running==0u);
 
+    assert(orch_ui_set_page(&ui,ORCH_UI_PERCUSSION));
+    assert(orch_ui_read(&ui,&snap) && snap.percussion_preset==ORCH_PERCUSSION_ORCHESTRAL);
+    assert(snap.percussion_part==7u && snap.percussion_step_hits==1u);
+    assert(orch_ui_adjust_encoder(&ui,0u,1));
+    assert(percussion.preset==ORCH_PERCUSSION_MARCH);
+    assert(orch_ui_adjust_encoder(&ui,1u,1));
+    assert(percussion.subdivisions==2u);
+    assert(orch_ui_adjust_encoder(&ui,2u,-10));
+    assert(percussion.gate==62u);
+    assert(orch_ui_adjust_encoder(&ui,3u,12));
+    assert(percussion.swing==12u);
+    assert(transport.percussion_config==&percussion);
     assert(orch_ui_set_page(&ui,ORCH_UI_SPACE));
     assert(orch_ui_adjust_encoder(&ui,1u,3));
     assert(orch_reverb_get_parameter(&reverb,ORCH_REVERB_PARAM_DECAY)==room_cfg.decay+3u);
@@ -101,8 +117,8 @@ int main(void)
         assert(orch_ui_read(&ui,&snap)); orch_ui_render(&snap,&display);
     }
     assert(draw_calls>100u);
-    assert(!orch_ui_set_page(&ui,(orch_ui_page_t)7));
-    assert(orch_ui_read(&ui,&snap) && snap.page==ORCH_UI_SPACE);
+    assert(!orch_ui_set_page(&ui,(orch_ui_page_t)8));
+    assert(orch_ui_read(&ui,&snap) && snap.page==ORCH_UI_PERCUSSION);
     puts("ORCH UI model tests passed");
     return 0;
 }
