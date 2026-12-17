@@ -96,7 +96,11 @@ int main(void)
         assert(orch_scheduler_enqueue(&scheduler, &notes[4], 1u));
         assert(orch_scheduler_dispatch_performance(&scheduler, &engine,
                                                     &performance, 10u, 8u) == 1u);
-        assert(performance.rejected_player_events == 1u);
+        /* A full requested pool diverts the fifth divisi voice to part 1. */
+        assert(performance.rejected_player_events == 0u);
+        assert(orch_engine_active_voices(&engine) == 5u);
+        assert(performance.player_active[4u]);
+        assert(performance.player_part[4u] == 1u);
         {
             orch_event_t release = notes[0];
             orch_event_t next = notes[4];
