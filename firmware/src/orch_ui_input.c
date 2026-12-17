@@ -41,6 +41,12 @@ int orch_ui_handle_control(orch_ui_t *ui,
         else
             ui->selected_lane = (uint8_t)((ui->selected_lane + 1u) % ORCH_TONNETZ_LANES);
         return 1;
+    case ORCH_UI_CONTROL_LANE_ASSIGN_SELECTED_PART:
+        if (ui->page != ORCH_UI_SEQUENCE || !ui->tonnetz ||
+            ui->selected_part >= ORCH_MAX_PARTS) return 0;
+        return orch_tonnetz_set_lane_part(ui->tonnetz,
+            (uint8_t)(ui->selected_lane % ORCH_TONNETZ_LANES),
+            ui->selected_part);
     case ORCH_UI_CONTROL_SEQUENCE_TOGGLE:
         orch_ui_toggle_sequence(ui);
         return 1;

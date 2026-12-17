@@ -67,6 +67,10 @@ int main(void)
     assert(orch_ui_adjust_encoder(&ui,3u,2));
     assert(tonnetz.lane_high[1]>tonnetz.lane_low[1]);
     assert(orch_ui_read(&ui,&snap) && snap.selected_lane==1u);
+    assert(snap.selected_lane_part==1u);
+    tonnetz.lane_part[1]=6u;
+    assert(orch_ui_read(&ui,&snap) && snap.selected_lane_part==6u);
+    tonnetz.lane_part[1]=1u;
     ui.selected_lane=0u;
 
     assert(orch_ui_set_page(&ui,ORCH_UI_ENVELOPE));

@@ -12,6 +12,7 @@ typedef struct {
  uint8_t lane_low[ORCH_TONNETZ_LANES];
  uint8_t lane_high[ORCH_TONNETZ_LANES];
  uint8_t lane_center[ORCH_TONNETZ_LANES];
+ uint8_t lane_part[ORCH_TONNETZ_LANES]; /* destination orchestra part, 0..7 */
  orch_part_role_t lane_role[ORCH_TONNETZ_LANES];
  orch_tonnetz_step_t steps[ORCH_TONNETZ_MAX_STEPS];
 } orch_tonnetz_config_t;
@@ -27,6 +28,8 @@ void orch_tonnetz_init(orch_tonnetz_state_t *state, const orch_tonnetz_config_t 
 int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *config, uint8_t lane,
                                 uint8_t low, uint8_t high, uint8_t center);
 int orch_tonnetz_set_lane_role(orch_tonnetz_config_t *config, uint8_t lane, orch_part_role_t role);
+/* Several lanes may target one part; that part's player pool provides divisi. */
+int orch_tonnetz_set_lane_part(orch_tonnetz_config_t *config, uint8_t lane, uint8_t part);
 uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *state,const orch_tonnetz_config_t *config,
  uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
  orch_event_t *out,uint8_t capacity);
