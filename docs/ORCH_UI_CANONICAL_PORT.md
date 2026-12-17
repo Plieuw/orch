@@ -92,3 +92,19 @@ remains outside the portable ORCH modules.
 Host tests do not establish a successful FM1 target build or physical hardware
 operation. Do not describe the portable branch as flashable firmware until
 the remaining target and hardware checks pass.
+
+
+## Independent lane selection
+
+The four Tonnetz score lanes are now selected independently of the eight
+orchestral parts. `ui.selected_lane` is a 0..3 cursor; changing the selected
+part no longer silently changes the harmonic lane being edited. Semantic
+`LANE_PREVIOUS` and `LANE_NEXT` events are accepted only on TONNETZ/SEQ and
+wrap over the four lanes. PART-page range edits and HOME preset range defaults
+apply to the explicitly selected lane. The SEQ renderer marks the selected
+lane separately from the current step, while all four lane rows remain visible.
+
+This keeps the concepts distinct: an orchestral part is an instrument/player;
+a Tonnetz lane is a compositional voice-leading line. Their assignment can be
+handled explicitly by the composition/part-routing model rather than hidden
+inside a modulo calculation in the UI.

@@ -33,6 +33,14 @@ int orch_ui_handle_control(orch_ui_t *ui,
     case ORCH_UI_CONTROL_PART_NEXT:
         ui->selected_part = adjacent_part(ui->selected_part, 1);
         return 1;
+    case ORCH_UI_CONTROL_LANE_PREVIOUS:
+    case ORCH_UI_CONTROL_LANE_NEXT:
+        if (ui->page != ORCH_UI_SEQUENCE) return 0;
+        if (event->control == ORCH_UI_CONTROL_LANE_PREVIOUS)
+            ui->selected_lane = (uint8_t)((ui->selected_lane + ORCH_TONNETZ_LANES - 1u) % ORCH_TONNETZ_LANES);
+        else
+            ui->selected_lane = (uint8_t)((ui->selected_lane + 1u) % ORCH_TONNETZ_LANES);
+        return 1;
     case ORCH_UI_CONTROL_SEQUENCE_TOGGLE:
         orch_ui_toggle_sequence(ui);
         return 1;
