@@ -159,7 +159,6 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
                     s->percussion_active_steps|=(uint16_t)(1u<<step);
                     if(step==u->selected_percussion_step)
                         ++s->percussion_step_hits;
-                    break;
                 }
             }
         }
