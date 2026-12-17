@@ -105,6 +105,11 @@ void orch_ui_clear_percussion_hit(orch_ui_t *u,uint8_t slot)
     if(!u||!u->percussion) return;
     orch_percussion_clear_hit(u->percussion,u->selected_percussion_step,slot);
 }
+int orch_ui_toggle_percussion_hit(orch_ui_t *u,uint8_t slot)
+{
+    if(!u||!u->percussion) return 0;
+    return orch_percussion_toggle_hit(u->percussion,u->selected_percussion_step,slot);
+}
 void orch_ui_toggle_space_focus(orch_ui_t *u)
 {
     if(u && u->space) orch_space_control_toggle_focus(u->space);

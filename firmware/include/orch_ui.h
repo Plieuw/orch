@@ -69,6 +69,7 @@ void orch_ui_select_percussion_step(orch_ui_t *ui,uint8_t step);
 int orch_ui_set_percussion_hit(orch_ui_t *ui,uint8_t slot,uint8_t pitch,
  uint8_t velocity,uint8_t offset);
 void orch_ui_clear_percussion_hit(orch_ui_t *ui,uint8_t slot);
+int orch_ui_toggle_percussion_hit(orch_ui_t *ui,uint8_t slot);
 void orch_ui_toggle_space_focus(orch_ui_t *ui);
 int orch_ui_read(const orch_ui_t *ui, orch_ui_snapshot_t *snapshot);
 int orch_ui_adjust_encoder(orch_ui_t *ui, uint8_t encoder, int16_t detents);

@@ -8,7 +8,9 @@ does not enter Tonnetz chord construction or melodic chord-ARP traversal.
 Five fixed 16-step tables are provided: Orchestral, March, Timpani, Texture
 and Roll. Each step has three bounded hit slots. `orch_percussion_set_hit` edits a selected
 step/slot with a validated literal GM pitch, velocity and 1/16-step offset;
-`orch_percussion_clear_hit` removes it. The UI keeps its percussion step cursor
+`orch_percussion_clear_hit` removes it. `orch_percussion_toggle_hit` gives the
+FM1 input adapter a simple one-action add/remove gesture using a preset-aware
+instrument for each of the three slots. The UI keeps its percussion step cursor
 independent from the Tonnetz sequence cursor, so editing drum steps never moves
 the harmonic selection. A hit contains a literal GM
 percussion pitch, velocity and a 1/16-step offset; zero pitch means empty.
