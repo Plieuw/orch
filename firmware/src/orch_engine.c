@@ -806,6 +806,16 @@ uint8_t orch_engine_get_part_family(const orch_engine_t *e, uint8_t part)
     return (!e || part >= ORCH_MAX_PARTS) ? 0xffu : e->part_family[part];
 }
 
+uint32_t orch_engine_get_voice_steals(const orch_engine_t *e)
+{
+    return e ? e->voice_steals : 0u;
+}
+
+uint32_t orch_engine_get_rejected_notes(const orch_engine_t *e)
+{
+    return e ? e->rejected_notes : 0u;
+}
+
 int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
                                     uint8_t pitch, uint8_t velocity, uint8_t part,
                                     uint8_t player, orch_family_t family,
