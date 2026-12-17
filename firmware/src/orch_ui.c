@@ -46,7 +46,7 @@ void orch_ui_page_button(orch_ui_t *u, orch_ui_page_t page)
 }
 void orch_ui_select_step(orch_ui_t *u,uint8_t step)
 {
-    if(!u || !u->tonnetz) return;
+    if(!u || !u->tonnetz || !u->tonnetz->step_count) return;
     u->selected_step=(uint8_t)(step%u->tonnetz->step_count);
 }
 int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
@@ -55,15 +55,15 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     orch_adsr_t adsr;
     uint8_t part,step,lane;
     if(!u||!s||!u->engine||!u->performance||!u->tonnetz||
-       !u->arp_pattern||!u->ornaments||!u->space) return 0;
+       !u->arp_pattern||!u->ornaments||!u->space||!u->space->reverb||!u->tonnetz->step_count) return 0;
     memset(s,0,sizeof(*s));
     part=u->selected_part; lane=selected_lane(u);
     step=(uint8_t)(u->selected_step%u->tonnetz->step_count);
     s->page=u->page; s->selected_part=part; s->selected_lane=lane;
     s->selected_step=step; s->preset=u->preset[part];
     s->active_voices=orch_engine_active_voices(u->engine);
-    s->voice_steals=(uint8_t)(u->engine->voice_steals>255u?255u:u->engine->voice_steals);
-    s->rejected_notes=(uint8_t)(u->engine->rejected_notes>255u?255u:u->engine->rejected_notes);
+    s->voice_steals=(uint8_t)(orch_engine_get_voice_steals(u->engine)>255u?255u:orch_engine_get_voice_steals(u->engine));
+    s->rejected_notes=(uint8_t)(orch_engine_get_rejected_notes(u->engine)>255u?255u:orch_engine_get_rejected_notes(u->engine));
     s->family=orch_engine_get_part_family(u->engine,part);
     s->pan=orch_engine_get_part_pan(u->engine,part);
     s->section=u->performance->part_section[part];
