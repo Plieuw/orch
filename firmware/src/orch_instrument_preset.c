@@ -51,6 +51,20 @@ int orch_preset_apply_tonnetz_range(orch_tonnetz_config_t *config,
     return orch_tonnetz_set_lane_role(config, lane, p->role);
 }
 
+int orch_preset_route_tonnetz_lane(orch_tonnetz_config_t *config,
+                                   uint8_t lane, uint8_t part,
+                                   orch_preset_id_t id)
+{
+    const orch_instrument_preset_t *p = orch_preset_get(id);
+    if (!config || !p || lane >= ORCH_TONNETZ_LANES ||
+        part >= ORCH_MAX_PARTS) return 0;
+    /* All arguments are validated before mutating the shared configuration. */
+    if (!orch_tonnetz_set_lane_range(config, lane, p->range_low,
+                                     p->range_high, p->range_center)) return 0;
+    if (!orch_tonnetz_set_lane_role(config, lane, p->role)) return 0;
+    return orch_tonnetz_set_lane_part(config, lane, part);
+}
+
 
 /* Scale an event duration without overflowing the 32-bit product.
  * This is preparation-time arithmetic; the audio callback is unaffected. */
@@ -65,7 +79,11 @@ int orch_preset_prepare_event(orch_event_t *event, orch_preset_id_t id)
     const orch_instrument_preset_t *p = orch_preset_get(id);
     uint32_t gate;
     if (!event || !p || event->part >= ORCH_MAX_PARTS) return 0;
-    if (event->type != ORCH_EVENT_NOTE_ON) return 1;
+    /* A changed preset must never invalidate a paired release event. */
+    if (event->type == ORCH_EVENT_NOTE_OFF) return 1;
+    if (event->type != ORCH_EVENT_NOTE_ON ||
+        event->pitch < p->range_low || event->pitch > p->range_high)
+        return 0;
     event->articulation = (uint8_t)p->default_articulation;
     gate = p->articulation_gate_percent;
     if (gate > 100u) gate = 100u;
