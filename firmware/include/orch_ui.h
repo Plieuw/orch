@@ -35,7 +35,7 @@ typedef struct {
 } orch_ui_t;
 typedef struct {
  orch_ui_page_t page;
- uint8_t selected_part, selected_lane, selected_step;
+ uint8_t selected_part, selected_lane, selected_step, selected_lane_part;
  uint8_t active_voices, voice_steals, rejected_notes;
  uint8_t preset, family, pan, section, expression, excitation;
  uint8_t sequence_running, arp_running;
