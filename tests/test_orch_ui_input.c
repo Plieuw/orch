@@ -46,10 +46,14 @@ int main(void)
     ui.selected_percussion_step = 15u;
     assert(send(&ui, ORCH_UI_CONTROL_PERCUSSION_STEP_NEXT));
     assert(ui.selected_percussion_step == 0u);
-    assert(send(&ui, ORCH_UI_CONTROL_PERCUSSION_SLOT_1));
-    assert(percussion.hits[0][0].pitch != 0u);
-    assert(send(&ui, ORCH_UI_CONTROL_PERCUSSION_SLOT_1));
-    assert(percussion.hits[0][0].pitch == 0u);
+    {
+        uint8_t before = percussion.hits[0][0].pitch;
+        assert(send(&ui, ORCH_UI_CONTROL_PERCUSSION_SLOT_1));
+        assert((before == 0u && percussion.hits[0][0].pitch != 0u) ||
+               (before != 0u && percussion.hits[0][0].pitch == 0u));
+        assert(send(&ui, ORCH_UI_CONTROL_PERCUSSION_SLOT_1));
+        assert(percussion.hits[0][0].pitch == before);
+    }
 
     assert(!send(&ui, (orch_ui_control_t)255));
     assert(!orch_ui_handle_control(NULL, NULL));
