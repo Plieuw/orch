@@ -109,6 +109,26 @@ int main(void)
             }
         }
     }
+    /* A step table can thin the ensemble independently of the global mask. */
+    {
+        orch_tonnetz_state_t table_state, before;
+        orch_tonnetz_config_t table_config;
+        orch_event_t table_events[ORCH_TONNETZ_LANES];
+        orch_tonnetz_config_init(&table_config);
+        table_config.steps[0].lane_mask=0x05u;
+        orch_tonnetz_init(&table_state,&table_config);
+        n=orch_tonnetz_next_step(&table_state,&table_config,0u,0u,100u,24u,
+                                 table_events,ORCH_TONNETZ_LANES);
+        assert(n==2u);
+        assert(table_events[0].part==0u && table_events[1].part==2u);
+        assert(table_state.step_index==1u);
+        table_config.steps[1].lane_mask=0u;
+        before=table_state;
+        assert(orch_tonnetz_next_step(&table_state,&table_config,100u,24u,100u,24u,
+                                      table_events,ORCH_TONNETZ_LANES)==0u);
+        assert(table_state.step_index==before.step_index);
+        assert(table_state.next_note_id==before.next_note_id);
+    }
     c.lane_mask=0x05u;
     n=orch_tonnetz_next_step(&s,&c,4000u,72u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==2u);
