@@ -49,7 +49,7 @@ void orch_tonnetz_config_init(orch_tonnetz_config_t *c)
   static const orch_part_role_t role[4]={ORCH_ROLE_LOW_FOUNDATION,ORCH_ROLE_COUNTERLINE,ORCH_ROLE_INNER_HARMONY,ORCH_ROLE_UPPER_MELODY};
   for(i=0u;i<ORCH_TONNETZ_LANES;i++) {
    c->lane_low[i]=low[i]; c->lane_high[i]=high[i];
-   c->lane_center[i]=center[i]; c->lane_role[i]=role[i];
+   c->lane_center[i]=center[i]; c->lane_part[i]=i; c->lane_role[i]=role[i];
   }
  }
  for(i=0u;i<ORCH_TONNETZ_MAX_STEPS;i++) {
@@ -63,6 +63,12 @@ int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *c,uint8_t lane,
  if(!c || lane>=ORCH_TONNETZ_LANES || low>high ||
     center<low || center>high || high>127u) return 0;
  c->lane_low[lane]=low; c->lane_high[lane]=high; c->lane_center[lane]=center;
+ return 1;
+}
+int orch_tonnetz_set_lane_part(orch_tonnetz_config_t *c,uint8_t lane,uint8_t part)
+{
+ if(!c || lane>=ORCH_TONNETZ_LANES || part>=8u) return 0;
+ c->lane_part[lane]=part;
  return 1;
 }
 int orch_tonnetz_set_lane_role(orch_tonnetz_config_t *c,uint8_t lane,orch_part_role_t role)
@@ -143,7 +149,7 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
   out[n].target_frame=frame; out[n].musical_tick=tick;
   out[n].duration_frames=duration_frames; out[n].duration_ticks=duration_ticks;
   out[n].source_event_id=s->next_event_id++; out[n].note_id=id;
-  out[n].pitch=pitches[i]; out[n].velocity=vel; out[n].part=i;
+  out[n].pitch=pitches[i]; out[n].velocity=vel; out[n].part=c->lane_part[i];
   n++;
  }
  s->last_degree=root;
