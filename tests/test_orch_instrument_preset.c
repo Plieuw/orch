@@ -18,6 +18,10 @@ int main(void)
     assert(config.lane_low[3] == 55u && config.lane_high[3] == 96u);
     assert(config.lane_center[3] == 74u);
     assert(config.lane_role[3] == ORCH_ROLE_UPPER_MELODY);
+    assert(orch_preset_route_tonnetz_lane(&config, 3u, 6u, ORCH_PRESET_VIOLIN));
+    assert(config.lane_part[3] == 6u && config.lane_low[3] == 55u);
+    assert(!orch_preset_route_tonnetz_lane(&config, 3u, 8u, ORCH_PRESET_CELLO));
+    assert(config.lane_part[3] == 6u && config.lane_low[3] == 55u);
 
     assert(p->model_profile == ORCH_STRING_PROFILE_VIOLIN);
     p = orch_preset_get(ORCH_PRESET_VIOLA);
@@ -65,6 +69,7 @@ int main(void)
         orch_event_t event = {0};
         event.type = ORCH_EVENT_NOTE_ON;
         event.part = 0u;
+        event.pitch = 60u;
         event.duration_frames = 1000u;
         event.duration_ticks = 100u;
         assert(orch_preset_prepare_event(&event, ORCH_PRESET_PIZZICATO_STRINGS));
@@ -88,6 +93,15 @@ int main(void)
         assert(orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
         assert(event.duration_frames == 3521873181u);
         assert(event.duration_ticks == 3521873181u);
+        event.pitch = 100u;
+        assert(!orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
+        event.type = ORCH_EVENT_NOTE_OFF;
+        event.pitch = 127u;
+        event.note_id = 1234u;
+        event.duration_frames = 987u;
+        assert(orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
+        assert(event.note_id == 1234u && event.pitch == 127u &&
+               event.duration_frames == 987u);
         assert(!orch_preset_prepare_event(&event, ORCH_PRESET_COUNT));
     }
     assert(!orch_preset_apply_tonnetz_range(&config, 4u, ORCH_PRESET_VIOLIN));
