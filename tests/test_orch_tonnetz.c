@@ -22,7 +22,7 @@ int main(void)
     assert(orch_tonnetz_set_lane_part(&c,0u,6u));
     assert(orch_tonnetz_set_lane_part(&c,1u,6u));
     assert(!orch_tonnetz_set_lane_part(&c,4u,0u));
-    assert(!orch_tonnetz_set_lane_part(&c,2u,ORCH_MAX_PARTS));
+    assert(!orch_tonnetz_set_lane_part(&c,2u,8u));
     assert(orch_tonnetz_set_lane_range(&c,0u,30u,52u,42u));
     assert(!orch_tonnetz_set_lane_range(&c,0u,60u,50u,55u));
     assert(!orch_tonnetz_set_lane_range(&c,4u,30u,52u,42u));
