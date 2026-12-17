@@ -35,6 +35,14 @@ int main(void)
     assert(send(&ui, ORCH_UI_CONTROL_PART_NEXT));
     assert(ui.selected_part == 0u);
 
+    assert(!send(&ui, ORCH_UI_CONTROL_LANE_NEXT));
+    ui.page = ORCH_UI_SEQUENCE;
+    ui.selected_lane = 0u;
+    assert(send(&ui, ORCH_UI_CONTROL_LANE_PREVIOUS));
+    assert(ui.selected_lane == ORCH_TONNETZ_LANES - 1u);
+    assert(send(&ui, ORCH_UI_CONTROL_LANE_NEXT));
+    assert(ui.selected_lane == 0u);
+
     assert(send(&ui, ORCH_UI_CONTROL_SEQUENCE_TOGGLE));
     assert(sequence_running == 1u && arp_running == 0u);
     assert(send(&ui, ORCH_UI_CONTROL_ARP_TOGGLE));
