@@ -113,6 +113,43 @@ int main(void)
         }
     }
 
+    /* Out-of-range notes fall back to another compatible part. The NOTE_OFF
+       carries the source part but is resolved to the actual NOTE_ON owner. */
+    {
+        orch_scheduler_t scheduler;
+        orch_event_t note = {0}, release;
+        orch_engine_init(&engine);
+        orch_performance_init(&performance);
+        orch_scheduler_init(&scheduler);
+        assert(orch_performance_set_part_register(&performance, 0u, 40u, 60u,
+                                                   54u, ORCH_ROLE_LOW_FOUNDATION));
+        assert(orch_performance_set_part_register(&performance, 1u, 61u, 84u,
+                                                   72u, ORCH_ROLE_UPPER_MELODY));
+        assert(!orch_performance_set_part_register(&performance, 0u, 70u, 60u,
+                                                    65u, ORCH_ROLE_LOW_FOUNDATION));
+        note.type = ORCH_EVENT_NOTE_ON;
+        note.part = 0u; /* requested bass part cannot play MIDI 72 */
+        note.pitch = 72u;
+        note.velocity = 100u;
+        note.note_id = 500u;
+        note.target_frame = 10u;
+        assert(orch_scheduler_enqueue(&scheduler, &note, 1u));
+        assert(orch_scheduler_dispatch_performance(&scheduler, &engine,
+                                                    &performance, 10u, 4u) == 1u);
+        assert(engine.voices[0].part == 1u);
+        assert(engine.voices[0].player == 4u);
+        assert(performance.player_active[4u]);
+        release = note;
+        release.type = ORCH_EVENT_NOTE_OFF;
+        release.target_frame = 20u;
+        assert(orch_scheduler_enqueue(&scheduler, &release, 1u));
+        assert(orch_scheduler_dispatch_performance(&scheduler, &engine,
+                                                    &performance, 20u, 4u) == 1u);
+        assert(!performance.player_active[4u]);
+        assert(performance.player_note_id[4u] == 0u);
+        assert(engine.voices[0].stage == ORCH_ENV_RELEASE);
+    }
+
     puts("ORCH performance adapter: conductor, section routing and four-player divisi allocation: ok");
     return 0;
 }
