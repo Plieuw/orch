@@ -125,6 +125,9 @@ int main(void)
     assert(orch_ui_read(&ui,&snap) && snap.percussion_step_hits==2u);
     orch_ui_build_led_frame(&snap,leds);
     assert(leds[5]==127u);
+    orch_ui_clear_percussion_hit(&ui,0u);
+    orch_ui_clear_percussion_hit(&ui,1u);
+    assert(orch_ui_read(&ui,&snap) && snap.percussion_step_hits==0u);
     assert(orch_ui_toggle_percussion_hit(&ui,0u));
     assert(percussion.hits[5][0].pitch==36u);
     assert(orch_ui_toggle_percussion_hit(&ui,0u));
