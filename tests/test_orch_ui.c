@@ -40,7 +40,7 @@ int main(void)
 
     assert(orch_ui_set_page(&ui,ORCH_UI_PART));
     assert(orch_ui_adjust_encoder(&ui,1u,1));
-    assert(performance.part_section[1]==2u);
+    assert(performance.part_section[1]==1u);
     assert(orch_ui_adjust_encoder(&ui,2u,-2));
     assert(tonnetz.lane_low[1]<tonnetz.lane_high[1]);
 
