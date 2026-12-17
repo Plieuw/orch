@@ -47,6 +47,7 @@ Use the existing page-button scan and LED behavior. Proposed ORCH mapping:
 - SEQ → TONNETZ / SEQ
 - ARP → dedicated ARP page
 - FX → SPACE
+- PERCUSSION → reached through the ORCH page-cycle control; physical scan-code mapping remains a platform decision
 - GLO → existing MIDI page
 
 SEQ owns the harmonic path and step content. ARP owns traversal of the note material produced by the active Tonnetz/SEQ state. They can operate together; changing ARP controls must not start/stop SEQ or rewrite its harmonic path. The articulation/ornament transformer remains a third independent layer. Confirm exact scan codes against the target firmware before wiring; do not change legacy behavior outside the ORCH build.
