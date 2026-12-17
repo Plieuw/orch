@@ -3,6 +3,14 @@
 #include <assert.h>
 #include <stdio.h>
 
+static unsigned draw_calls;
+static void test_fill(void *ctx,uint16_t x,uint16_t y,uint16_t w,uint16_t h,uint16_t color)
+{ (void)ctx; (void)color; assert(x<240u && y<124u && w<=240u-x && h<=124u-y); ++draw_calls; }
+static void test_line(void *ctx,uint16_t x1,uint16_t y1,uint16_t x2,uint16_t y2,uint16_t color)
+{ (void)ctx; (void)color; assert(x1<240u && x2<240u && y1<124u && y2<124u); ++draw_calls; }
+static void test_text(void *ctx,uint16_t x,uint16_t y,const char *s,uint16_t color)
+{ (void)ctx; (void)color; assert(x<240u && y<124u && s); ++draw_calls; }
+
 int main(void)
 {
     orch_engine_t engine;
@@ -16,6 +24,8 @@ int main(void)
     orch_space_control_t space;
     orch_ui_t ui;
     orch_ui_snapshot_t snap;
+    orch_ui_display_t display={0,test_fill,test_line,test_text};
+    uint8_t page;
     uint8_t seq_running=1u, arp_running=0u;
     orch_adsr_t before;
 
@@ -83,6 +93,15 @@ int main(void)
     assert(orch_ui_set_page(&ui,ORCH_UI_SPACE));
     assert(orch_ui_adjust_encoder(&ui,1u,3));
     assert(orch_reverb_get_parameter(&reverb,ORCH_REVERB_PARAM_DECAY)==room_cfg.decay+3u);
+    orch_ui_toggle_space_focus(&ui);
+    assert(orch_ui_adjust_encoder(&ui,1u,2));
+    assert(orch_reverb_get_parameter(&reverb,ORCH_REVERB_PARAM_SEND_CELLO)==room_cfg.send[1]+2u);
+    for(page=0u;page<ORCH_UI_PAGE_COUNT;page++) {
+        assert(orch_ui_set_page(&ui,(orch_ui_page_t)page));
+        assert(orch_ui_read(&ui,&snap));
+        orch_ui_render(&snap,&display);
+    }
+    assert(draw_calls>100u);
     assert(!orch_ui_set_page(&ui,(orch_ui_page_t)7));
     assert(orch_ui_read(&ui,&snap) && snap.page==ORCH_UI_SPACE);
     puts("ORCH UI model tests passed");
