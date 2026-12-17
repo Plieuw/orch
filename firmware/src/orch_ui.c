@@ -176,6 +176,11 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     s->range_low=u->tonnetz->lane_low[lane]; s->range_high=u->tonnetz->lane_high[lane];
     s->phrase_depth=u->performance->conductor.phrase_depth;
     s->section_expression=u->performance->conductor.section_expression[selected_section(u)];
+    s->conductor_beat_phase=u->performance->last_cue.beat_phase;
+    s->conductor_phrase_phase=u->performance->last_cue.phrase_phase;
+    s->conductor_dynamics=u->performance->last_cue.dynamics;
+    s->conductor_downbeat=u->performance->last_cue.downbeat;
+    s->conductor_beat_pulse=u->performance->last_cue.beat_pulse;
     s->base_dynamics=u->performance->conductor.base_dynamics;
     s->room_focus=(uint8_t)orch_space_control_get_focus(u->space);
     switch(u->page) {
@@ -450,6 +455,10 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
         ui_bar(d,9u,69u,220u,s->excitation,UI_TEAL);
         ui_text(d,9u,87u,"PHRASE DEPTH",UI_DIM); ui_number(d,93u,87u,s->phrase_depth,UI_IVORY);
         ui_text(d,130u,87u,"DYNAMICS",UI_DIM); ui_number(d,198u,87u,s->base_dynamics,UI_IVORY);
+        ui_text(d,9u,103u,"PHRASE ARC",UI_DIM);
+        ui_text(d,130u,103u,s->conductor_downbeat?"DOWNBEAT":"IN PHRASE",
+                s->conductor_downbeat?UI_GOLD:UI_DIM);
+        ui_bar(d,9u,116u,220u,s->conductor_phrase_phase,UI_TEAL);
         break;
     case ORCH_UI_SEQUENCE:
         ui_header(s,d,"TONNETZ / SEQ","05");

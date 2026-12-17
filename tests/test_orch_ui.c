@@ -89,6 +89,10 @@ int main(void)
         orch_conductor_cue_t cue;
         orch_performance_update(&performance,&engine,0u,&cue);
         assert(orch_engine_get_part_control(&engine,1u,11u)==cue.expression[1]);
+        assert(orch_ui_read(&ui,&snap));
+        assert(snap.conductor_downbeat==1u && snap.conductor_beat_pulse==1u);
+        assert(snap.conductor_phrase_phase==cue.phrase_phase);
+        assert(snap.conductor_dynamics==cue.dynamics);
     }
     assert(orch_ui_adjust_encoder(&ui,1u,4));
     assert(orch_engine_get_part_control(&engine,1u,2u)==100u);

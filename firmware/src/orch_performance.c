@@ -201,6 +201,7 @@ void orch_performance_update(orch_performance_t *p, orch_engine_t *e,
     uint8_t section, part;
     if (!p || !e || !cue) return;
     orch_conductor_update(&p->conductor_state, &p->conductor, tick, cue);
+    p->last_cue = *cue;
     /* Keep section identity identical in performance control and audio routing. */
     for (part = 0u; part < ORCH_MAX_PARTS; ++part)
         (void)orch_engine_set_part_section(e, part, p->part_section[part]);

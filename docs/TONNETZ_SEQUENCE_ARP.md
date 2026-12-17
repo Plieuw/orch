@@ -187,3 +187,12 @@ that the next conductor tick would overwrite. The display reports that section
 target. Encoder 2 remains per-part excitation (CC2); encoders 3 and 4 retain
 phrase depth and base dynamics. SEQ and ARP remain separate run controls and
 separate pages while sharing the transport clock and Tonnetz context.
+
+## Live conductor cue feedback
+
+The performance adapter retains the latest control-rate conductor cue. The UI
+snapshot exposes beat phase, phrase phase, phrase-shaped dynamics, downbeat and
+beat-pulse state. PERFORMANCE uses the phrase arc on the LCD and reserves four
+additional logical LED values for phrase phase, beat phase, current dynamics
+and beat pulse. This is read-only feedback: it does not add work to the audio
+sample loop and does not change SEQ/ARP event timing or note content.

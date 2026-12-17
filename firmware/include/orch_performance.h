@@ -13,6 +13,7 @@
 typedef struct {
     orch_conductor_config_t conductor;
     orch_conductor_state_t conductor_state;
+    orch_conductor_cue_t last_cue; /* latest control-rate cue for UI/LED feedback */
     uint8_t part_section[ORCH_MAX_PARTS];
     uint8_t part_player_first[ORCH_MAX_PARTS];
     uint8_t part_player_count[ORCH_MAX_PARTS];
