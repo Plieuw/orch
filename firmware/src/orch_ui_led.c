@@ -46,6 +46,10 @@ void orch_ui_build_led_frame(const orch_ui_snapshot_t *s,
         leds[1] = s->excitation;
         leds[2] = s->phrase_depth;
         leds[3] = s->base_dynamics;
+        leds[4] = s->conductor_phrase_phase;
+        leds[5] = s->conductor_beat_phase;
+        leds[6] = s->conductor_dynamics;
+        leds[7] = s->conductor_beat_pulse ? 127u : 12u;
         break;
     case ORCH_UI_SEQUENCE:
         for (i = 0u; i < s->step_count && i < ORCH_UI_LED_COUNT; ++i)
