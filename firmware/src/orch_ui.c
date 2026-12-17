@@ -47,6 +47,13 @@ void orch_ui_bind_transport(orch_ui_t *u, orch_transport_t *t)
     u->sequence_running=&t->sequence_running;
     u->arp_running=&t->arp_running;
 }
+void orch_ui_bind_percussion(orch_ui_t *u, orch_percussion_config_t *config,
+                              orch_percussion_state_t *state)
+{
+    if(!u) return;
+    u->percussion=config; u->percussion_state=state;
+    if(u->transport) orch_transport_bind_percussion(u->transport,config,state);
+}
 void orch_ui_set_sequence_running(orch_ui_t *u, uint8_t running)
 {
     if(!u) return;
@@ -116,6 +123,17 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     s->arp_mode=u->arp_pattern->mode; s->arp_gate=u->arp_pattern->gate;
     s->arp_octaves=u->arp_pattern->octave_span;
     s->arp_step_ticks=u->arp_pattern->step_ticks;
+    if(u->percussion) {
+        uint8_t slot;
+        s->percussion_preset=u->percussion->preset;
+        s->percussion_subdivisions=u->percussion->subdivisions;
+        s->percussion_gate=u->percussion->gate;
+        s->percussion_swing=u->percussion->swing;
+        s->percussion_part=u->percussion->part;
+        for(slot=0u;slot<ORCH_PERCUSSION_HITS_PER_STEP;slot++)
+            if(u->percussion->hits[u->selected_step%ORCH_PERCUSSION_STEPS][slot].pitch)
+                ++s->percussion_step_hits;
+    }
     s->ornament_mask=u->ornaments->enabled_mask;
     s->ornament_probability=u->ornaments->probability;
     if(!orch_engine_get_part_adsr(u->engine,part,&adsr)) return 0;
@@ -135,6 +153,7 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     case ORCH_UI_SEQUENCE: s->available_encoders=0x0fu; break;
     case ORCH_UI_ARP: s->available_encoders=0x0fu; break;
     case ORCH_UI_SPACE: s->available_encoders=0x0fu; break;
+    case ORCH_UI_PERCUSSION: s->available_encoders=0x0fu; break;
     default: return 0;
     }
     return 1;
@@ -219,6 +238,31 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
         break;
     case ORCH_UI_SPACE:
         orch_space_control_turn(u->space,enc,d); return 1;
+    case ORCH_UI_PERCUSSION:
+        if(!u->percussion) return 0;
+        if(enc==0u) {
+            uint8_t next=wrap(u->percussion->preset,ORCH_PERCUSSION_PRESET_COUNT,d);
+            uint8_t part=u->percussion->part;
+            orch_percussion_config_init(u->percussion,(orch_percussion_preset_t)next,part);
+            return 1;
+        }
+        if(enc==1u) {
+            static const uint8_t divs[3]={1u,2u,4u};
+            uint8_t i=0u;
+            while(i<2u&&u->percussion->subdivisions!=divs[i]) ++i;
+            i=wrap(i,3u,d); u->percussion->subdivisions=divs[i]; return 1;
+        }
+        if(enc==2u) {
+            v=(int16_t)u->percussion->gate+d;
+            if(v<1)v=1; if(v>100)v=100;
+            u->percussion->gate=(uint8_t)v; return 1;
+        }
+        if(enc==3u) {
+            v=(int16_t)u->percussion->swing+d;
+            if(v<0)v=0; if(v>50)v=50;
+            u->percussion->swing=(uint8_t)v; return 1;
+        }
+        break;
     default: break;
     }
     return 0;
@@ -397,6 +441,27 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
             }
         }
         break;
+    case ORCH_UI_PERCUSSION: {
+        static const char *names[ORCH_PERCUSSION_PRESET_COUNT]={"ORCHESTRAL","MARCH","TIMPANI","TEXTURE","ROLL"};
+        ui_header(s,d,"PERCUSSION / DRUM-ARP","08");
+        ui_text(d,8u,24u,"PATTERN",UI_DIM);
+        ui_text(d,66u,24u,names[s->percussion_preset<ORCH_PERCUSSION_PRESET_COUNT?s->percussion_preset:0u],UI_GOLD);
+        ui_text(d,165u,24u,"CH 10",UI_IVORY);
+        for(i=0u;i<16u;i++) {
+            uint16_t x=(uint16_t)(9u+(i%8u)*29u);
+            uint16_t y=(uint16_t)(42u+(i/8u)*24u);
+            uint16_t col=(i==s->selected_step)?UI_GOLD:UI_PANEL;
+            ui_fill(d,x,y,23u,17u,col);
+            ui_text(d,(uint16_t)(x+8u),(uint16_t)(y+4u),"",UI_IVORY);
+            ui_number(d,(uint16_t)(x+8u),(uint16_t)(y+4u),(uint16_t)(i+1u),i==s->selected_step?UI_BG:UI_DIM);
+        }
+        ui_text(d,8u,96u,"HITS",UI_DIM); ui_number(d,39u,96u,s->percussion_step_hits,UI_IVORY);
+        ui_text(d,75u,96u,"DIV",UI_DIM); ui_number(d,101u,96u,s->percussion_subdivisions,UI_IVORY);
+        ui_text(d,132u,96u,"GATE",UI_DIM); ui_number(d,166u,96u,s->percussion_gate,UI_IVORY);
+        ui_text(d,8u,107u,"SWING",UI_DIM); ui_number(d,49u,107u,s->percussion_swing,UI_IVORY);
+        ui_text(d,106u,107u,"PART",UI_DIM); ui_number(d,145u,107u,s->percussion_part,UI_IVORY);
+        break;
+    }
     default: ui_header(s,d,"ORCHESTRA","--"); ui_text(d,8u,48u,"PAGE UNAVAILABLE",UI_DIM); break;
     }
 }
