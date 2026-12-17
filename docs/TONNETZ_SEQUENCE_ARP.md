@@ -196,3 +196,22 @@ beat-pulse state. PERFORMANCE uses the phrase arc on the LCD and reserves four
 additional logical LED values for phrase phase, beat phase, current dynamics
 and beat pulse. This is read-only feedback: it does not add work to the audio
 sample loop and does not change SEQ/ARP event timing or note content.
+
+
+## Compact family ARP tables
+
+The melodic ARP has three optional four-step family tables: strings, woodwinds
+and brass. Each table contains only chord-tone indices and a small optional
+octave lift. The current Tonnetz chord remains the sole pitch/harmony source;
+the table cannot add chromatic notes, change the chord, alter SEQ steps or
+rewrite lane routing. Generic as-played/up/down/up-down/rotate modes remain
+available unchanged.
+
+The tables are fixed read-only data in flash and are evaluated only when an
+ARP event batch is generated. There is no allocation, generated table, sample-
+loop lookup or extra audio state. An octave lift is suppressed when it exceeds
+the configured octave span; any remaining MIDI overflow rejects the complete
+batch without advancing cursor or note/event IDs. Every generated NOTE_ON
+retains its Tonnetz parent event and its paired NOTE_OFF identity. Percussion
+continues to use its own step tables and is not passed through melodic ARP
+family tables.
