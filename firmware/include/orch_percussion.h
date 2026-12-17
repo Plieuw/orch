@@ -23,6 +23,10 @@ typedef struct {
 void orch_percussion_config_init(orch_percussion_config_t *config,
  orch_percussion_preset_t preset, uint8_t part);
 void orch_percussion_state_init(orch_percussion_state_t *state);
+int orch_percussion_set_hit(orch_percussion_config_t *config,uint8_t step,
+ uint8_t slot,uint8_t pitch,uint8_t velocity,uint8_t offset);
+void orch_percussion_clear_hit(orch_percussion_config_t *config,uint8_t step,
+ uint8_t slot);
 uint8_t orch_percussion_generate_step(orch_percussion_state_t *state,
  const orch_percussion_config_t *config, uint8_t step_index,
  uint32_t frame, uint32_t tick, uint32_t step_frames, uint32_t step_ticks,

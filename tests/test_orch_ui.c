@@ -106,6 +106,15 @@ int main(void)
     assert(orch_ui_adjust_encoder(&ui,3u,12));
     assert(percussion.swing==12u);
     assert(transport.percussion_config==&percussion);
+    orch_ui_select_percussion_step(&ui,5u);
+    assert(orch_ui_set_percussion_hit(&ui,2u,46u,88u,4u));
+    assert(percussion.hits[5][2].pitch==46u);
+    assert(orch_ui_read(&ui,&snap));
+    assert(snap.percussion_selected_step==5u && snap.percussion_step_hits==1u);
+    assert((snap.percussion_active_steps&(uint16_t)(1u<<5u))!=0u);
+    orch_ui_clear_percussion_hit(&ui,2u);
+    assert(percussion.hits[5][2].pitch==0u);
+    assert(orch_ui_read(&ui,&snap) && snap.percussion_step_hits==0u);
     assert(orch_ui_set_page(&ui,ORCH_UI_SPACE));
     assert(orch_ui_adjust_encoder(&ui,1u,3));
     assert(orch_reverb_get_parameter(&reverb,ORCH_REVERB_PARAM_DECAY)==room_cfg.decay+3u);
