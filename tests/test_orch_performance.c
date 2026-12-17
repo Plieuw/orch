@@ -31,6 +31,25 @@ int main(void)
     assert(performance.part_range_center[1] == 74u);
     assert(performance.part_role[1] == ORCH_ROLE_UPPER_MELODY);
     assert(!orch_performance_apply_preset(&performance, 1u, ORCH_PRESET_COUNT));
+    {
+        orch_tonnetz_config_t tonnetz;
+        orch_tonnetz_config_init(&tonnetz);
+        assert(orch_performance_bind_lane_preset(&performance, &tonnetz, 0u,
+                                                  0u, ORCH_PRESET_CONTRABASS));
+        assert(tonnetz.lane_part[0] == 0u);
+        assert(tonnetz.lane_low[0] == 28u && tonnetz.lane_high[0] == 60u);
+        assert(tonnetz.lane_center[0] == 43u);
+        assert(tonnetz.lane_role[0] == ORCH_ROLE_LOW_FOUNDATION);
+        assert(performance.part_range_low[0] == tonnetz.lane_low[0]);
+        assert(performance.part_range_high[0] == tonnetz.lane_high[0]);
+        assert(!orch_performance_bind_lane_preset(&performance, &tonnetz, 4u,
+                                                   0u, ORCH_PRESET_CONTRABASS));
+        assert(!orch_performance_bind_lane_preset(&performance, &tonnetz, 0u,
+                                                   8u, ORCH_PRESET_CONTRABASS));
+        assert(!orch_performance_bind_lane_preset(&performance, &tonnetz, 0u,
+                                                   0u, ORCH_PRESET_COUNT));
+    }
+
 
 
     assert(orch_engine_note_on(&engine, 10u, 60u, 100u, 0u,
