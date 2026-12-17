@@ -58,6 +58,10 @@ jobs:
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_reverb.c firmware/src/orch_conductor.c firmware/src/orch_performance.c firmware/src/orch_scheduler.c firmware/src/orch_tonnetz.c firmware/src/orch_arp_pattern.c firmware/src/orch_transport.c tests/test_orch_transport.c -o test_orch_transport
           ./test_orch_transport
+      - name: Build and run table-driven percussion tests
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_percussion.c tests/test_orch_percussion.c -o test_orch_percussion
+          ./test_orch_percussion
       - name: Sanitizers
         run: |
           cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_tonnetz.c tests/test_orch_tonnetz.c -o test_tonnetz_san
