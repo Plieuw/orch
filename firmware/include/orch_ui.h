@@ -18,7 +18,7 @@ typedef enum {
 } orch_ui_page_t;
 typedef struct {
  orch_ui_page_t page;
- uint8_t selected_part, selected_lane, selected_step;
+ uint8_t selected_part, selected_lane, selected_step, selected_percussion_step;
  uint8_t preset[ORCH_MAX_PARTS];
  orch_engine_t *engine;
  orch_performance_t *performance;
@@ -42,7 +42,7 @@ typedef struct {
  uint8_t arp_mode, arp_gate, arp_octaves, ornament_mask, ornament_probability;
  uint16_t arp_step_ticks;
  uint8_t percussion_preset, percussion_subdivisions, percussion_gate;
- uint8_t percussion_swing, percussion_part, percussion_step_hits;
+ uint8_t percussion_swing, percussion_part, percussion_step_hits, percussion_selected_step;
  uint16_t percussion_active_steps;
  orch_adsr_t adsr;
  uint8_t room, decay, damping, wet, room_focus;
@@ -65,6 +65,10 @@ void orch_ui_toggle_arp(orch_ui_t *ui);
 int orch_ui_set_page(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_page_button(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_select_step(orch_ui_t *ui, uint8_t step);
+void orch_ui_select_percussion_step(orch_ui_t *ui,uint8_t step);
+int orch_ui_set_percussion_hit(orch_ui_t *ui,uint8_t slot,uint8_t pitch,
+ uint8_t velocity,uint8_t offset);
+void orch_ui_clear_percussion_hit(orch_ui_t *ui,uint8_t slot);
 void orch_ui_toggle_space_focus(orch_ui_t *ui);
 int orch_ui_read(const orch_ui_t *ui, orch_ui_snapshot_t *snapshot);
 int orch_ui_adjust_encoder(orch_ui_t *ui, uint8_t encoder, int16_t detents);
