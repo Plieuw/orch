@@ -767,6 +767,55 @@ void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
             e->voices[i].pan = player_pan(e->part_pan[part], e->voices[i].player);
 }
 
+int orch_engine_set_part_adsr(orch_engine_t *e, uint8_t part,
+                              const orch_adsr_t *adsr)
+{
+    if (!e || !adsr || part >= ORCH_MAX_PARTS) return 0;
+    e->part_adsr[part] = *adsr;
+    if (!e->part_adsr[part].attack_ms) e->part_adsr[part].attack_ms = 1u;
+    if (!e->part_adsr[part].decay_ms) e->part_adsr[part].decay_ms = 1u;
+    if (!e->part_adsr[part].release_ms) e->part_adsr[part].release_ms = 1u;
+    if (e->part_adsr[part].sustain > 127u) e->part_adsr[part].sustain = 127u;
+    return 1;
+}
+
+int orch_engine_get_part_adsr(const orch_engine_t *e, uint8_t part,
+                              orch_adsr_t *adsr)
+{
+    if (!e || !adsr || part >= ORCH_MAX_PARTS) return 0;
+    *adsr = e->part_adsr[part];
+    return 1;
+}
+
+uint8_t orch_engine_get_part_pan(const orch_engine_t *e, uint8_t part)
+{
+    return (!e || part >= ORCH_MAX_PARTS) ? 0u : e->part_pan[part];
+}
+
+uint8_t orch_engine_get_part_control(const orch_engine_t *e, uint8_t part,
+                                     uint8_t controller)
+{
+    if (!e || part >= ORCH_MAX_PARTS) return 0u;
+    if (controller == 11u) return e->part_expression[part];
+    if (controller == 2u) return e->part_breath[part];
+    return 0u;
+}
+
+uint8_t orch_engine_get_part_family(const orch_engine_t *e, uint8_t part)
+{
+    return (!e || part >= ORCH_MAX_PARTS) ? 0xffu : e->part_family[part];
+}
+
+uint32_t orch_engine_get_voice_steals(const orch_engine_t *e)
+{
+    return e ? e->voice_steals : 0u;
+}
+
+uint32_t orch_engine_get_rejected_notes(const orch_engine_t *e)
+{
+    return e ? e->rejected_notes : 0u;
+}
+
 int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
                                     uint8_t pitch, uint8_t velocity, uint8_t part,
                                     uint8_t player, orch_family_t family,

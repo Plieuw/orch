@@ -50,6 +50,10 @@ jobs:
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_reverb.c firmware/src/orch_space_control.c tests/test_orch_space_control.c -o test_orch_space_control
           ./test_orch_space_control
+      - name: Build and run seven-page UI model tests
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_reverb.c firmware/src/orch_conductor.c firmware/src/orch_performance.c firmware/src/orch_tonnetz.c firmware/src/orch_instrument_preset.c firmware/src/orch_arp.c firmware/src/orch_arp_pattern.c firmware/src/orch_space_control.c firmware/src/orch_ui.c tests/test_orch_ui.c -o test_orch_ui
+          ./test_orch_ui
       - name: Sanitizers
         run: |
           cc -std=c99 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -I firmware/include firmware/src/orch_tonnetz.c tests/test_orch_tonnetz.c -o test_tonnetz_san

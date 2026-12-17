@@ -10,11 +10,11 @@ The current HAWK CHUA `orch/first-engine` renderer is a platform prototype. Its 
 
 ## 1. Design authority and scope
 
-The visual reference is documented in [ORCH UI visual specification](ORCH_UI_VISUAL_SPEC.md), with six 240 × 124 SVG screen previews. These are design assets, not firmware screenshots.
+The visual reference is documented in [ORCH UI visual specification](ORCH_UI_VISUAL_SPEC.md), with the original six 240 × 124 SVG screen previews plus a dedicated ARP concept. These are design assets, not firmware screenshots.
 
-This plan follows the existing simple FM1 interaction contract in `Plieuw/hawk-chua`, branch `orch/first-engine`, file `docs/ORCH_UI_SIMPLE.md`. That document is the starting point for the ORCH interface. The six-page model below deliberately preserves its small control surface and existing FM1 interaction model.
+This plan follows the existing simple FM1 interaction contract in `Plieuw/hawk-chua`, branch `orch/first-engine`, file `docs/ORCH_UI_SIMPLE.md`. That document informs the compact control surface and physical-button mapping; the canonical seven-page model below is authoritative.
 
-ORCH needs **six musical pages**, not a separate page for every instrument, section, articulation or effect. The existing global MIDI/GLO page remains a platform page and is not counted as an ORCH musical page.
+ORCH needs **seven musical pages**, not a separate page for every instrument, section, articulation or effect. The existing global MIDI/GLO page remains a platform page and is not counted as an ORCH musical page.
 
 Keep the existing physical page buttons, four encoders, SELECT, PRESETS, PLAY and SAVE. Do not introduce a new menu system, touch-only interaction, nested modal navigation or a large parameter matrix. Keep the legacy HAWK CHUA UI and preset behavior unchanged when `FELUCCA_ORCH=0`.
 
@@ -120,7 +120,7 @@ CC11 and CC2 remain independent. CC2 must adapt to the selected instrument profi
 
 Articulation options are family-aware and must not offer unsupported techniques. Ornament probability/density defaults to zero. A neutral/bypass setting must preserve the source notes and timing. Show phrase/dynamic contour as the main visual, with a small articulation indicator.
 
-### 3.5 TONNETZ — harmonic score and pattern
+### 3.5 TONNETZ / SEQ — harmonic score and sequence
 
 **Purpose:** make the Tonnetz path and its four voices visible as the musical score source.
 
@@ -138,16 +138,14 @@ SEQ focus encoder jobs:
 3. Velocity / accent
 4. Gate
 
-ARP focus uses the same screen and lane display, with the existing ARP button selecting pattern focus. Encoder jobs become:
+The SEQ page owns the harmonic path and step content. Encoder jobs:
 
-1. Select lane mask / participating voices
-2. Pattern (as played, up, down, up/down, rotate)
-3. Rate
-4. Gate / octave span (use SELECT to alternate the fourth encoder's bounded sub-control if both values are needed)
+1. Select the active Tonnetz lane / source voice
+2. Select and edit the P/L/R/HOLD transform for the selected step
+3. Velocity / accent
+4. Gate
 
-PLAY starts/stops the active Tonnetz sequence or arp pattern. PRESETS loads a complete ORCH scene; it must not become a hidden pattern-only preset bank. The pattern changes note order/timing only; it must not reharmonize the Tonnetz path. Keep the ornament/trill transformer separate from the chord arpeggiator.
-
-The first four-note voicing can be shown as four voice-leading lines. The planned next refinement is common-tone retention, minimum movement and no voice crossing; the UI should display actual generated pitches rather than imply an inversion the engine has not calculated.
+PLAY controls the sequence transport through the FM1 adapter. PRESETS loads a complete ORCH scene; it must not become a hidden pattern-only preset bank. The SEQ page never edits ARP traversal settings. The next refinement is to show actual generated pitches and voice-leading rather than imply an inversion the engine has not calculated.
 
 ### 3.6 ARP — independent pattern traversal
 
@@ -292,3 +290,12 @@ Definition of done:
 ## 9. Current status and non-claims
 
 The platform branch `Plieuw/hawk-chua:orch/beta-0.2.0` now contains an ORCH-guarded 240 × 124 renderer routed from `ui.c`, with the six musical pages and primary encoder controls. HOME controls part/instrument/register/CC11 level; PART controls part/pan/range; ENVELOPE controls ADSR; PERFORMANCE controls CC11/CC2/ornament probability/density; TONNETZ and ARP edit the current Tonnetz path and ornament settings; SPACE controls one shared stereo room and displays four section sends. Public getters supply live expression, pressure, pan and room values. The HAWK branch still uses its own earlier ORCH engine/sequence API rather than a complete import of the canonical portable `fm1-integration` engine. Versioned scene persistence, full API reconciliation, external MIDI readback validation, LED polish, target CPU/RAM/DMA measurements and physical LCD/audio review remain open. The beta is a build candidate, not an installable release.
+
+## 3.8 Canonical seven-page control model (host implementation)
+
+The canonical repository now contains `firmware/include/orch_ui.h` and `firmware/src/orch_ui.c`. The UI model owns page selection, selected part/step, preset selection state, snapshots and bounded encoder edits. It uses public engine accessors for part ADSR, pan, family, CC11/CC2 and voice diagnostics. SEQ edits Tonnetz root/transform/velocity/gate; ARP edits only pattern mode/rate/octave span/gate; SPACE delegates to the existing shared-room controller.
+
+The model is deliberately separate from LCD drawing and physical scan codes. The FM1 adapter must call `orch_ui_page_button`, `orch_ui_adjust_encoder`, `orch_ui_select_step` and `orch_ui_read` from its main/control loop. It must map actual hardware keys to the seven pages, and preserve the GLO/MIDI, MIDI and BLE paths. The current model does not itself start/stop the scheduler transport; PLAY/ARP/SEQ transport integration remains an adapter task and must not be represented as complete.
+
+Host test: `tests/test_orch_ui.c`, included in `.github/workflows/orch-host.yml`. No physical FM1 build or hardware validation is claimed.
+
