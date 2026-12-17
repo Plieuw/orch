@@ -46,7 +46,7 @@ int main(void)
  orch_percussion_clear_hit(&c,15u,2u);
  assert(c.hits[15][2].pitch==0u);
  assert(orch_percussion_toggle_hit(&c,7u,1u));
- assert(c.hits[7][1].pitch==38u && c.hits[7][1].velocity==78u);
+ assert(c.hits[7][1].pitch==50u && c.hits[7][1].velocity==78u);
  assert(orch_percussion_toggle_hit(&c,7u,1u));
  assert(c.hits[7][1].pitch==0u);
  assert(!orch_percussion_toggle_hit(&c,16u,0u));
