@@ -6,6 +6,7 @@
 #include "orch_conductor.h"
 #include "orch_engine.h"
 #include "orch_tonnetz.h"
+#include "orch_instrument_preset.h"
 
 #define ORCH_PERFORMANCE_PLAYERS 32u
 
@@ -32,6 +33,9 @@ typedef struct {
 void orch_performance_init(orch_performance_t *performance);
 int orch_performance_set_part_section(orch_performance_t *performance,
                                       uint8_t part, uint8_t section);
+/* Copy a selected instrument preset register/role into the part allocator. */
+int orch_performance_apply_preset(orch_performance_t *performance,
+                                  uint8_t part, orch_preset_id_t preset);
 int orch_performance_set_part_register(orch_performance_t *performance,
                                        uint8_t part, uint8_t low,
                                        uint8_t high, uint8_t center,
