@@ -143,10 +143,12 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
             uint8_t low=u->tonnetz->lane_low[lane],high=u->tonnetz->lane_high[lane];
             uint8_t center=u->tonnetz->lane_center[lane];
             v=(int16_t)(enc==2u?low:high)+d;
-            if(v<0) v=0; if(v>127) v=127;
+            if(v<0) v=0;
+            if(v>127) v=127;
             if(enc==2u) { low=(uint8_t)v; if(low>high) high=low; }
             else { high=(uint8_t)v; if(high<low) low=high; }
-            if(center<low) center=low; if(center>high) center=high;
+            if(center<low) center=low;
+            if(center>high) center=high;
             return orch_tonnetz_set_lane_range(u->tonnetz,lane,low,high,center);
         }
         break;
