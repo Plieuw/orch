@@ -11,7 +11,7 @@ validation.
 **`Plieuw/orch` is the canonical ORCH project.** The `fm1-integration`
 branch owns the portable orchestra engine, event model, Tonnetz, separate
 chord-ARP and articulation layers, instrument presets, performance/player
-allocation, scheduler, sequence/ARP transport, shared room, seven-page UI
+allocation, scheduler, sequence/ARP transport, shared room, eight-page UI
 model/renderer, tests and resource contracts.
 
 **`Plieuw/hawk-chua` remains the FM1 platform/integration repository.** It
@@ -36,15 +36,17 @@ The current branch contains:
 - `orch_arp.h/.c`: separate family-aware articulation/ornament transformer.
 - `orch_scheduler.h/.c`: fixed 64-event timestamp scheduler and bounded
   performance-aware dispatch.
-- `orch_transport.h/.c`: portable composition of Tonnetz SEQ, chord ARP and
-  the scheduler, with independent run states and bounded rollback on rejected
-  event batches.
+- `orch_transport.h/.c`: portable composition of Tonnetz SEQ, chord ARP,
+  parallel channel-10 percussion and the scheduler, with independent run states
+  and bounded rollback on rejected event batches.
+- `orch_percussion.h/.c`: five fixed 16-step percussion pattern families and
+  bounded 1x/2x/4x drum subdivisions with paired note lifecycle events.
 - `orch_engine.h/.c`, `orch_performance.h/.c` and preset modules: portable
   16-voice engine prototype, virtual player/section ownership and instrument
   profiles.
 - `orch_reverb.h/.c` and `orch_space_control.h/.c`: one shared stereo
   orchestral room and section sends.
-- `orch_ui.h/.c`: canonical seven-page snapshot/navigation model and fixed
+- `orch_ui.h/.c`: canonical eight-page snapshot/navigation model and fixed
   240×124 renderer using only rectangle, line and text callbacks.
 - Strict C99 host tests for engine, performance, scheduler, Tonnetz, ARP,
   presets, reverb, SPACE, combined transport and UI behavior.
@@ -89,7 +91,7 @@ input scan codes remain platform responsibilities.
    allocation, logging, parameter parsing or transport generation belongs in
    the sample render loop.
 8. Do not expose a 128-parameter surface. Instrument choice is preset-first;
-   only musically meaningful controls appear on the seven pages.
+   only musically meaningful controls appear on the eight pages.
 9. Keep the shared stereo reverb as one orchestra-level resource with section
    sends. Do not instantiate one reverb per player.
 10. Hardware-specific code stays behind the ORCH compile guard. With ORCH
@@ -99,7 +101,7 @@ input scan codes remain platform responsibilities.
 
 ## 5. Portable implementation status
 
-- [x] Canonical seven-page UI model and fixed 240×124 renderer.
+- [x] Canonical eight-page UI model and fixed 240×124 renderer.
 - [x] Independent SEQ and ARP UI state/actions bound to canonical transport.
 - [x] Portable Tonnetz-to-ARP transport composition.
 - [x] SEQ-only, ARP-only, combined SEQ+ARP and scheduler-rejection tests.
