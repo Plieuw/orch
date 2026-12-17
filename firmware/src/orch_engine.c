@@ -604,6 +604,30 @@ static const int16_t *brass_table_for(uint8_t profile, uint8_t pitch)
     }
 }
 
+static uint8_t percussion_noise_mix_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_PERCUSSION_PROFILE_SNARE: return 112u;
+    case ORCH_PERCUSSION_PROFILE_CYMBAL: return 82u;
+    case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return 12u;
+    case ORCH_PERCUSSION_PROFILE_TRIANGLE: return 2u;
+    case ORCH_PERCUSSION_PROFILE_TIMPANI:
+    default: return 5u;
+    }
+}
+
+static uint16_t percussion_decay_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_PERCUSSION_PROFILE_SNARE: return 32620u;
+    case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return 32680u;
+    case ORCH_PERCUSSION_PROFILE_CYMBAL: return 32744u;
+    case ORCH_PERCUSSION_PROFILE_TRIANGLE: return 32732u;
+    case ORCH_PERCUSSION_PROFILE_TIMPANI:
+    default: return 32720u;
+    }
+}
+
 /* Instrument-specific onset shaping is resolved once at NOTE_ON.
  * It changes the note envelope only: no extra oscillator, LFO or FX.
  * Divisors are intentionally small integers to keep event-side cost trivial. */
