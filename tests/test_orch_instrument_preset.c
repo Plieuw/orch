@@ -65,6 +65,7 @@ int main(void)
         orch_event_t event = {0};
         event.type = ORCH_EVENT_NOTE_ON;
         event.part = 0u;
+        event.pitch = 60u;
         event.duration_frames = 1000u;
         event.duration_ticks = 100u;
         assert(orch_preset_prepare_event(&event, ORCH_PRESET_PIZZICATO_STRINGS));
@@ -81,6 +82,15 @@ int main(void)
         assert(orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
         assert(event.articulation == ORCH_ARTICULATION_MARCATO);
         assert(event.duration_frames == 820u && event.duration_ticks == 82u);
+        event.pitch = 54u; /* below trumpet's configured low register */
+        event.duration_frames = 1000u;
+        assert(!orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
+        assert(event.duration_frames == 1000u);
+        event.type = ORCH_EVENT_NOTE_OFF;
+        assert(orch_preset_prepare_event(&event, ORCH_PRESET_TRUMPET));
+        assert(event.pitch == 54u && event.duration_frames == 1000u);
+        event.type = ORCH_EVENT_NOTE_ON;
+        event.pitch = 60u;
 
         /* Long-running sequence durations must scale without 32-bit overflow. */
         event.duration_frames = UINT32_MAX;

@@ -96,3 +96,25 @@ non-crossing constraints remain active.
 These are soft preferences within the chord already selected by P/L/R. The
 system does not add outside notes, rewrite the Tonnetz path or autonomously
 compose a counter-melody.
+
+
+## Strict register and atomic voice-leading behavior
+
+A generated NOTE_ON is valid only when its pitch is both a chord tone and inside
+the lane's configured instrument register. If an enabled lane has no legal
+chord tone after non-crossing constraints are applied, the generator rejects
+the entire step. It does not substitute the lane centre, clamp to a boundary,
+or silently transpose an impossible note. The Tonnetz state (harmonic step,
+previous voicing and event/note ID counters) is committed only when every
+enabled lane can be voiced, so a rejected step can be retried after the
+orchestration or register configuration is corrected.
+
+`orch_preset_prepare_event()` applies the same strict rule to preset NOTE_ON
+events: pitches outside the selected instrument preset's playable range are
+rejected before scheduling. This helper is a preparation-stage contract and
+must be called by the platform/event adapter for events that use preset
+articulation. NOTE_OFF events bypass pitch-range checks and remain paired by
+their original note ID; a later preset change cannot invalidate a release.
+No automatic cross-part fallback is claimed yet. That next orchestration layer
+must explicitly choose an available compatible part/player and retain the
+original note identity through its release.

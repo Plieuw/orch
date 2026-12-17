@@ -87,72 +87,77 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
  orch_event_t *out,uint8_t capacity)
 {
+ orch_tonnetz_state_t next;
  uint8_t i,n=0u,required=0u,step,root,minor,vel,gate;
- uint8_t intervals[3], pitches[4];
- /* Practical orchestral registers (MIDI note numbers): bass, cello, viola, violin. */
+ uint8_t intervals[3], pitches[ORCH_TONNETZ_LANES];
  uint32_t duration_frames,duration_ticks;
  if(!s||!c||!out||!c->step_count||!step_frames||!step_ticks) return 0u;
  for(i=0u;i<ORCH_TONNETZ_LANES;i++)
   if(c->lane_mask&(uint8_t)(1u<<i)) ++required;
- /* Never emit a partial chord or advance the harmonic path on buffer shortage. */
- if(capacity<required) return 0u;
- step=(uint8_t)(s->step_index%c->step_count);
- root=s->root_pc; minor=s->minor;
+ /* Atomic generation: no partial chord and no musical-state advance on failure. */
+ if(!required || capacity<required) return 0u;
+ next=*s;
+ step=(uint8_t)(next.step_index%c->step_count);
+ root=next.root_pc; minor=next.minor;
  transform(&root,&minor,c->steps[step].transform);
- s->root_pc=root; s->minor=minor; s->step_index++;
- s->transition_count=(uint8_t)(s->transition_count+1u);
- s->metric_motion=(uint8_t)(s->transition_count*36u);
+ next.root_pc=root; next.minor=minor;
+ next.step_index++;
+ next.transition_count=(uint8_t)(next.transition_count+1u);
+ next.metric_motion=(uint8_t)(next.transition_count*36u);
  intervals[0]=0u; intervals[1]=minor?3u:4u; intervals[2]=7u;
- /* Greedy constrained voice-leading: common tones stay close, lanes never cross. */
+ /*
+  * Bounded greedy voice-leading. Only enabled lanes participate in ordering.
+  * If any enabled lane has no legal chord tone in its instrument register,
+  * reject the whole chord instead of inventing an out-of-range fallback pitch.
+  */
  {
-  uint8_t lane, previous=0u;
+  uint8_t lane,previous=0u,has_previous=0u;
   for(lane=0u;lane<ORCH_TONNETZ_LANES;lane++) {
-   uint8_t pc[3], best=0u, found=0u;
-   uint16_t best_cost=0xffffu;
-   uint16_t k;
+   uint8_t pc[3],best=0u,found=0u;
+   uint16_t best_cost=0xffffu,k;
+   uint8_t j;
+   pitches[lane]=0u;
+   if(!(c->lane_mask&(uint8_t)(1u<<lane))) continue;
    for(k=0u;k<3u;k++) pc[k]=(uint8_t)((root+intervals[k])%12u);
    for(k=c->lane_low[lane];k<=c->lane_high[lane];k++) {
-    uint8_t j, chord_tone=0u;
-    uint16_t cost, target;
-    if(lane && k<=(uint16_t)previous+2u) continue;
+    uint8_t chord_tone=0u;
+    uint16_t cost,target;
+    if(has_previous && k<=(uint16_t)previous+2u) continue;
     for(j=0u;j<3u;j++) if((k%12u)==pc[j]) chord_tone=1u;
     if(!chord_tone) continue;
-    target=s->has_voicing?s->previous_pitch[lane]:c->lane_center[lane];
+    target=next.has_voicing?next.previous_pitch[lane]:c->lane_center[lane];
     cost=(uint16_t)((k>target)?(k-target):(target-k));
     cost=(uint16_t)(cost+role_cost(c->lane_role[lane],(uint8_t)(k%12u),pc[0],pc[1],pc[2]));
-    /* Favor compact spacing without forcing octave-doubled root positions. */
-    if(lane && (uint16_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
+    if(has_previous && (uint16_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
     if(!found || cost<best_cost) { best=(uint8_t)k; best_cost=cost; found=1u; }
    }
-   if(!found) {
-    /* Preserve bounded registers even in an unusual future chord configuration. */
-    best=c->lane_center[lane];
-    if(lane && best<=(uint8_t)(previous+2u))
-     best=(uint8_t)(previous+3u);
-    if(best>c->lane_high[lane]) best=c->lane_high[lane];
-   }
-   pitches[lane]=best; previous=best;
-   s->previous_pitch[lane]=best;
+   if(!found) return 0u;
+   pitches[lane]=best;
+   previous=best;
+   has_previous=1u;
+   next.previous_pitch[lane]=best;
   }
-  s->has_voicing=1u;
+  next.has_voicing=1u;
  }
  vel=c->steps[step].velocity; gate=c->steps[step].gate;
  if(gate>100u) gate=100u;
  duration_frames=(step_frames*(uint32_t)gate)/100u;
  duration_ticks=(step_ticks*(uint32_t)gate)/100u;
- for(i=0u;i<4u;i++) {
+ for(i=0u;i<ORCH_TONNETZ_LANES;i++) {
   uint32_t id;
   if(!(c->lane_mask&(uint8_t)(1u<<i))) continue;
-  id=s->next_note_id++; if(s->next_note_id>=0x8000u) s->next_note_id=0x4000u;
+  id=next.next_note_id++;
+  if(next.next_note_id>=0x8000u) next.next_note_id=0x4000u;
   memset(&out[n],0,sizeof(out[n]));
   out[n].type=ORCH_EVENT_NOTE_ON; out[n].source=ORCH_EVENT_SOURCE_TONNETZ;
   out[n].target_frame=frame; out[n].musical_tick=tick;
   out[n].duration_frames=duration_frames; out[n].duration_ticks=duration_ticks;
-  out[n].source_event_id=s->next_event_id++; out[n].note_id=id;
+  out[n].source_event_id=next.next_event_id++; out[n].note_id=id;
   out[n].pitch=pitches[i]; out[n].velocity=vel; out[n].part=c->lane_part[i];
   n++;
  }
- s->last_degree=root;
+ next.last_degree=root;
+ *s=next;
  return n;
 }
 void orch_tonnetz_get_metrics(const orch_tonnetz_state_t *s,uint8_t *degree,uint8_t *transitions,uint8_t *motion)
