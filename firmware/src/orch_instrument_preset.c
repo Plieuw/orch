@@ -65,7 +65,10 @@ int orch_preset_prepare_event(orch_event_t *event, orch_preset_id_t id)
     const orch_instrument_preset_t *p = orch_preset_get(id);
     uint32_t gate;
     if (!event || !p || event->part >= ORCH_MAX_PARTS) return 0;
+    /* NOTE_OFF is paired by note_id and must survive preset changes unchanged. */
     if (event->type != ORCH_EVENT_NOTE_ON) return 1;
+    /* Never clamp or octave-shift an impossible instrument note silently. */
+    if (event->pitch < p->range_low || event->pitch > p->range_high) return 0;
     event->articulation = (uint8_t)p->default_articulation;
     gate = p->articulation_gate_percent;
     if (gate > 100u) gate = 100u;
