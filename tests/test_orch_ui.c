@@ -2,7 +2,7 @@
 #include "orch_ui.h"
 #include <assert.h>
 #include <stdio.h>
-static unsigned draw_calls;
+static unsigned draw_calls, led_writes;\nstatic uint8_t last_leds[ORCH_UI_LED_COUNT];
 static void test_fill(void *ctx,uint16_t x,uint16_t y,uint16_t w,uint16_t h,uint16_t color)
 { (void)ctx; (void)color; assert(x<240u && y<124u && w<=240u-x && h<=124u-y); ++draw_calls; }
 static void test_line(void *ctx,uint16_t x1,uint16_t y1,uint16_t x2,uint16_t y2,uint16_t color)
@@ -18,7 +18,7 @@ int main(void)
     orch_space_control_t space; orch_scheduler_t scheduler; orch_transport_t transport;
     orch_percussion_config_t percussion; orch_percussion_state_t percussion_state;
     orch_ui_t ui; orch_ui_snapshot_t snap;
-    orch_ui_display_t display={0,test_fill,test_line,test_text};
+    orch_ui_display_t display={0,test_fill,test_line,test_text};\n    orch_ui_output_t output={{{0,test_fill,test_line,test_text}},0,test_leds};
     uint8_t page,seq_running=1u,arp_running=0u; orch_adsr_t before;
 
     orch_engine_init(&engine); orch_performance_init(&performance);
@@ -140,9 +140,9 @@ int main(void)
     assert(orch_reverb_get_parameter(&reverb,ORCH_REVERB_PARAM_SEND_CELLO)==room_cfg.send[1]+2u);
     for(page=0u;page<ORCH_UI_PAGE_COUNT;page++) {
         assert(orch_ui_set_page(&ui,(orch_ui_page_t)page));
-        assert(orch_ui_read(&ui,&snap)); orch_ui_render(&snap,&display);
+        assert(orch_ui_read(&ui,&snap)); orch_ui_render(&snap,&display);\n        assert(orch_ui_present(&ui,&output));
     }
-    assert(draw_calls>100u);
+    assert(draw_calls>100u && led_writes==ORCH_UI_PAGE_COUNT);\n    assert(last_leds[ui.selected_percussion_step]==127u);
     assert(!orch_ui_set_page(&ui,(orch_ui_page_t)8));
     assert(orch_ui_read(&ui,&snap) && snap.page==ORCH_UI_PERCUSSION);
     puts("ORCH UI model tests passed");
