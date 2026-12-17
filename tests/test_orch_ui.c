@@ -35,9 +35,12 @@ int main(void)
     orch_ui_bind_transport(&ui,&transport);
     orch_ui_bind_percussion(&ui,&percussion,&percussion_state);
 
+    uint8_t leds[ORCH_UI_LED_COUNT];
     assert(orch_ui_read(&ui,&snap));
     assert(snap.page==ORCH_UI_HOME && snap.sequence_running==1u);
     assert(snap.arp_running==0u && snap.active_voices==0u);
+    orch_ui_build_led_frame(&snap,leds);
+    assert(leds[0]==127u && leds[1]==28u);
     assert(orch_ui_adjust_encoder(&ui,0u,1)); assert(ui.selected_part==1u);
     assert(orch_ui_adjust_encoder(&ui,1u,1));
     assert(ui.preset[1]==ORCH_PRESET_VIOLA);
@@ -111,10 +114,17 @@ int main(void)
     assert(percussion.hits[5][2].pitch==46u);
     assert(orch_ui_read(&ui,&snap));
     assert(snap.percussion_selected_step==5u && snap.percussion_step_hits==1u);
+    orch_ui_build_led_frame(&snap,leds);
+    assert(leds[5]==127u);
     assert((snap.percussion_active_steps&(uint16_t)(1u<<5u))!=0u);
     orch_ui_clear_percussion_hit(&ui,2u);
     assert(percussion.hits[5][2].pitch==0u);
     assert(orch_ui_read(&ui,&snap) && snap.percussion_step_hits==0u);
+    assert(orch_ui_set_percussion_hit(&ui,0u,36u,90u,0u));
+    assert(orch_ui_set_percussion_hit(&ui,1u,38u,90u,0u));
+    assert(orch_ui_read(&ui,&snap) && snap.percussion_step_hits==2u);
+    orch_ui_build_led_frame(&snap,leds);
+    assert(leds[5]==127u);
     assert(orch_ui_toggle_percussion_hit(&ui,0u));
     assert(percussion.hits[5][0].pitch==36u);
     assert(orch_ui_toggle_percussion_hit(&ui,0u));
