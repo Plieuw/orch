@@ -18,6 +18,11 @@ int main(void)
     assert(!orch_tonnetz_set_lane_role(&c,4u,ORCH_ROLE_BRASS_SUPPORT));
     assert(!orch_tonnetz_set_lane_role(&c,0u,(orch_part_role_t)99));
     assert(orch_tonnetz_set_lane_role(&c,1u,ORCH_ROLE_COUNTERLINE));
+    assert(c.lane_part[0]==0u && c.lane_part[3]==3u);
+    assert(orch_tonnetz_set_lane_part(&c,0u,6u));
+    assert(orch_tonnetz_set_lane_part(&c,1u,6u));
+    assert(!orch_tonnetz_set_lane_part(&c,4u,0u));
+    assert(!orch_tonnetz_set_lane_part(&c,2u,ORCH_MAX_PARTS));
     assert(orch_tonnetz_set_lane_range(&c,0u,30u,52u,42u));
     assert(!orch_tonnetz_set_lane_range(&c,0u,60u,50u,55u));
     assert(!orch_tonnetz_set_lane_range(&c,4u,30u,52u,42u));
@@ -90,7 +95,11 @@ int main(void)
     c.lane_mask=0x05u;
     n=orch_tonnetz_next_step(&s,&c,4000u,72u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==2u);
-    assert(e[0].part==0u && e[1].part==2u);
-    puts("ORCH Tonnetz: P/L/R harmony, deterministic voicing, lane routing, metrics: ok");
+    assert(e[0].part==6u && e[1].part==2u);
+    c.lane_mask=0x03u; c.lane_part[0]=5u; c.lane_part[1]=5u;
+    orch_tonnetz_init(&s,&c);
+    n=orch_tonnetz_next_step(&s,&c,5000u,96u,1000u,24u,e,ORCH_TONNETZ_LANES);
+    assert(n==2u && e[0].part==5u && e[1].part==5u);
+    puts("ORCH Tonnetz: P/L/R harmony, deterministic voicing, explicit lane routing, metrics: ok");
     return 0;
 }
