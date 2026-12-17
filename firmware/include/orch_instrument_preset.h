@@ -18,6 +18,16 @@ typedef enum {
 } orch_preset_id_t;
 
 typedef struct {
+    uint8_t sequence_velocity;
+    uint8_t arp_velocity;
+    uint8_t sequence_gate;
+    uint8_t arp_gate;
+    uint8_t phrase_accent[4];
+    uint8_t arp_order[4];
+    uint8_t octave_lift[4];
+} orch_instrument_phrase_profile_t;
+
+typedef struct {
     const char *name;
     orch_family_t family;
     uint8_t model_profile;
@@ -32,6 +42,12 @@ typedef struct {
     uint8_t articulation_gate_percent;
 } orch_instrument_preset_t;
 
+/* Immutable per-preset phrase data; all values are 0..127 or bounded indices. */
+const orch_instrument_phrase_profile_t *orch_preset_phrase_profile(orch_preset_id_t id);
+/* Shape a generated NOTE_ON at event rate. phrase_step wraps over four cells.
+ * Pitch, timing position, note IDs and NOTE_OFF are never altered. */
+int orch_preset_shape_phrase_event(orch_event_t *event, orch_preset_id_t id,
+                                   uint8_t phrase_step);
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id);
 int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id);
 /* Apply preset articulation once to a newly-created NOTE_ON before scheduling.

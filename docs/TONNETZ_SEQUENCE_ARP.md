@@ -244,3 +244,30 @@ state is one byte per orchestra part, with no tables, heap allocation, extra
 oscillators, filters or FX. These coefficients are initial orchestration
 defaults and should be auditioned and profiled on the FM1 before being treated
 as final musical tuning.
+
+
+## Instrument-specific phrase and articulation tables
+
+Every playable preset now has a compact immutable four-cell performance profile:
+strings (including pizzicato), woodwinds, brass and orchestral percussion.
+The profile provides separate SEQ and ARP velocity/gate responses, four
+phrase-accent values, a four-cell ARP chord-tone order and optional octave-lift
+flags. These are execution tables, not new harmony: the Tonnetz chord remains
+the only pitch source, and the table cannot invent a pitch or alter step timing.
+
+The event-rate adapter can read `orch_preset_phrase_profile()` for ARP order
+and octave-lift choices, then call `orch_preset_shape_phrase_event()` on each
+generated NOTE_ON before scheduling. The helper uses the ARP response for ARP
+events and the SEQ response for other melodic generated events. It leaves
+NOTE_OFF untouched, and never changes pitch, target frame, musical tick, source
+IDs, parent IDs or note IDs. The caller should apply it exactly once; do not
+stack it with another preset velocity/gate pass. Conductor dynamics remain a
+separate multiplier and percussion's existing cued pattern path remains
+independent.
+
+All tables are fixed const data. Lookup and shaping occur at event-generation
+time, not in the audio sample loop. There is no heap allocation, added DSP,
+oscillator, wavetable, filter, buffer or FX. These are initial musical
+coefficients for host validation and listening tests, not final hardware-tuned
+values. The platform adapter must bind the active preset to each generated
+event/lane before these profiles affect playback.
