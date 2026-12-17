@@ -283,7 +283,7 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
         if(enc==3u) { orch_tonnetz_step_t *st=&u->tonnetz->steps[u->selected_step%u->tonnetz->step_count]; v=(int16_t)st->gate+d; if(v<0)v=0;if(v>100)v=100;st->gate=(uint8_t)v;return 1; }
         break;
     case ORCH_UI_ARP:
-        if(enc==0u) { u->arp_pattern->mode=wrap(u->arp_pattern->mode,5u,d); return 1; }
+        if(enc==0u) { u->arp_pattern->mode=wrap(u->arp_pattern->mode,8u,d); return 1; }
         if(enc==1u) {
             static const uint16_t ticks[5]={6u,12u,24u,48u,96u};
             static const uint16_t frames[5]={2756u,5512u,11025u,22050u,44100u};
@@ -387,6 +387,12 @@ static const char *ui_family(uint8_t f)
     static const char *names[4]={"STRINGS","WINDS","BRASS","PERC"};
     return f<4u?names[f]:"—";
 }
+static const char *ui_arp_mode(uint8_t mode)
+{
+    static const char *names[8]={"AS PLAYED","UP","DOWN","UP/DOWN","ROTATE",
+                                 "STRINGS","WINDS","BRASS"};
+    return mode<8u?names[mode]:"?";
+}
 static const char *ui_transform(uint8_t t)
 {
     static const char *names[4]={"HOLD","P","L","R"};
@@ -489,9 +495,9 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
             ui_fill(d,x,(uint16_t)(76u-(i%4u)*10u),18u,(uint16_t)(10u+(i%4u)*10u),
                     (i==0u)?UI_GOLD:UI_PANEL);
         }
-        ui_text(d,8u,91u,"MODE",UI_DIM); ui_number(d,44u,91u,s->arp_mode,UI_IVORY);
-        ui_text(d,82u,91u,"RATE",UI_DIM); ui_number(d,118u,91u,s->arp_step_ticks,UI_IVORY);
-        ui_text(d,157u,91u,"OCT",UI_DIM); ui_number(d,186u,91u,s->arp_octaves,UI_IVORY);
+        ui_text(d,8u,91u,"TABLE",UI_DIM); ui_text(d,48u,91u,ui_arp_mode(s->arp_mode),UI_IVORY);
+        ui_text(d,112u,91u,"RATE",UI_DIM); ui_number(d,145u,91u,s->arp_step_ticks,UI_IVORY);
+        ui_text(d,181u,91u,"OCT",UI_DIM); ui_number(d,210u,91u,s->arp_octaves,UI_IVORY);
         ui_text(d,8u,103u,"GATE",UI_DIM); ui_number(d,44u,103u,s->arp_gate,UI_IVORY);
         ui_text(d,82u,103u,"ORN",UI_DIM); ui_number(d,118u,103u,s->ornament_mask,UI_IVORY);
         break;
