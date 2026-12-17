@@ -60,6 +60,7 @@ void orch_ui_init(orch_ui_t *ui, orch_engine_t *engine,
 int orch_ui_set_page(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_page_button(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_select_step(orch_ui_t *ui, uint8_t step);
+void orch_ui_toggle_space_focus(orch_ui_t *ui);
 int orch_ui_read(const orch_ui_t *ui, orch_ui_snapshot_t *snapshot);
 /* Encoder values are signed detents. Returns 1 only when a live parameter changed. */
 int orch_ui_adjust_encoder(orch_ui_t *ui, uint8_t encoder, int16_t detents);
