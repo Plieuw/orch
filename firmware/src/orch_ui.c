@@ -49,6 +49,11 @@ void orch_ui_select_step(orch_ui_t *u,uint8_t step)
     if(!u || !u->tonnetz || !u->tonnetz->step_count) return;
     u->selected_step=(uint8_t)(step%u->tonnetz->step_count);
 }
+
+void orch_ui_toggle_space_focus(orch_ui_t *u)
+{
+    if(u && u->space) orch_space_control_toggle_focus(u->space);
+}
 int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
 {
     orch_reverb_config_t room;
