@@ -1,6 +1,6 @@
 # ORCH UI implementation plan
 
-Status: six-page UI contract plus a test-beta FM1 renderer/control integration on `Plieuw/hawk-chua:orch/beta-0.2.0`. Primary HOME, PART, ENVELOPE, PERFORMANCE, TONNETZ, ARP and SPACE controls are wired in that platform prototype. This is not a claim that canonical engine APIs have been fully reconciled or that hardware has been validated.
+Status: canonical UI contract. The user's current requirement is seven ORCH screens: HOME, PART, ENVELOPE, PERFORMANCE, TONNETZ/SEQ, ARP and SPACE. See [Canonical ORCH UI port](ORCH_UI_CANONICAL_PORT.md) for the authoritative page map. The HAWK CHUA renderer remains a platform prototype only; its APIs are not copied into this repository.
 
 ## 0. Repository ownership
 
