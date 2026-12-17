@@ -100,8 +100,38 @@ int main(void)
         assert(event.duration_ticks == 3521873181u);
         assert(!orch_preset_prepare_event(&event, ORCH_PRESET_COUNT));
     }
+
+    {
+        uint8_t id;
+        for (id = 0u; id < (uint8_t)ORCH_PRESET_COUNT; ++id) {
+            const orch_instrument_phrase_profile_t *profile =
+                orch_preset_phrase_profile((orch_preset_id_t)id);
+            assert(profile);
+            assert(profile->sequence_velocity <= 127u && profile->arp_velocity <= 127u);
+            assert(profile->sequence_gate <= 100u && profile->arp_gate <= 100u);
+            assert(profile->arp_order[0] < 4u && profile->arp_order[1] < 4u &&
+                   profile->arp_order[2] < 4u && profile->arp_order[3] < 4u);
+            assert(profile->octave_lift[0] <= 1u && profile->octave_lift[1] <= 1u &&
+                   profile->octave_lift[2] <= 1u && profile->octave_lift[3] <= 1u);
+        }
+        assert(!orch_preset_phrase_profile(ORCH_PRESET_COUNT));
+        {
+            orch_event_t shaped = {0}, release = {0};
+            shaped.type = ORCH_EVENT_NOTE_ON;
+            shaped.source = ORCH_EVENT_SOURCE_ARP;
+            shaped.part = 0u; shaped.pitch = 72u; shaped.velocity = 100u;
+            shaped.duration_frames = 1000u; shaped.duration_ticks = 100u;
+            assert(orch_preset_shape_phrase_event(&shaped, ORCH_PRESET_TRUMPET, 0u));
+            assert(shaped.velocity == 127u && shaped.duration_frames == 760u);
+            release = shaped; release.type = ORCH_EVENT_NOTE_OFF;
+            release.duration_frames = 123u; release.duration_ticks = 12u;
+            assert(orch_preset_shape_phrase_event(&release, ORCH_PRESET_TRUMPET, 1u));
+            assert(release.duration_frames == 123u && release.duration_ticks == 12u);
+            assert(!orch_preset_shape_phrase_event(&shaped, ORCH_PRESET_COUNT, 0u));
+        }
+    }
     assert(!orch_preset_apply_tonnetz_range(&config, 4u, ORCH_PRESET_VIOLIN));
     assert(!orch_preset_apply_tonnetz_range(&config, 0u, ORCH_PRESET_COUNT));
-    puts("ORCH presets: role, register and articulation mapping: ok");
+    puts("ORCH presets: role, register, articulation and phrase tables: ok");
     return 0;
 }
