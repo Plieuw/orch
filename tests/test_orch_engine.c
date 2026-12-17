@@ -396,6 +396,27 @@ int main(void)
         assert(memcmp(timpani, snare, sizeof(timpani)) != 0);
     }
 
+    /* Timpani is pitched: low, middle and high drum registers select
+     * different pre-shaped spectra once at NOTE_ON, not in the sample loop. */
+    {
+        const int16_t *low_table, *middle_table, *high_table;
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_TIMPANI;
+        assert(orch_engine_note_on(&e, 910u, 40u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        low_table = e.voices[0].wave_table;
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_TIMPANI;
+        assert(orch_engine_note_on(&e, 911u, 50u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        middle_table = e.voices[0].wave_table;
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_PERCUSSION_PROFILE_TIMPANI;
+        assert(orch_engine_note_on(&e, 912u, 58u, 110u, 0u, ORCH_FAMILY_PERCUSSION));
+        high_table = e.voices[0].wave_table;
+        assert(low_table != 0 && middle_table != 0 && high_table != 0);
+        assert(low_table != middle_table && middle_table != high_table);
+        assert(low_table != high_table);
+    }
+
     /* Added event-driven orchestral percussion profiles stay in the shared path. */
     {
         static int16_t bass_drum[512], cymbal[512], triangle_hit[512];

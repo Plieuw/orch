@@ -497,11 +497,25 @@ static const int16_t s_brass_tuba[32] = {
     5000,3600,1100,-1400,-3100,-3500,-2600,-900
 };
 
+static const int16_t s_timpani_low[32] = {
+    0,7036,13252,18056,21217,22848,23277,22861,
+    21850,20343,18342,15849,12937,9756,6477,3216,
+    0,-3216,-6477,-9756,-12937,-15849,-18342,-20343,
+    -21850,-22861,-23277,-22848,-21217,-18056,-13252,-7036
+};
+
 static const int16_t s_timpani[32] = {
     0,7800,14800,20200,23200,23200,20200,14800,
     7800,0,-7800,-14800,-20200,-23200,-23200,-20200,
     -14800,-7800,0,5200,9200,11200,10800,8200,
     4200,0,-4200,-7600,-9200,-8600,-6200,-3000
+};
+
+static const int16_t s_timpani_high[32] = {
+    0,10353,18512,23090,23949,22078,19028,16188,
+    14260,13157,12300,11080,9229,6889,4423,2117,
+    0,-2117,-4423,-6889,-9229,-11080,-12300,-13157,
+    -14260,-16188,-19028,-22078,-23949,-23090,-18512,-10353
 };
 
 static const int16_t s_bass_drum[32] = {
@@ -573,10 +587,12 @@ static const int16_t *wind_table_for(uint8_t profile, uint8_t pitch)
     }
 }
 
-static const int16_t *percussion_table_for(uint8_t profile)
+static const int16_t *percussion_table_for(uint8_t profile, uint8_t pitch)
 {
     switch (profile) {
-    case ORCH_PERCUSSION_PROFILE_TIMPANI: return s_timpani;
+    case ORCH_PERCUSSION_PROFILE_TIMPANI:
+        return pitch < 45u ? s_timpani_low :
+               (pitch >= 53u ? s_timpani_high : s_timpani);
     case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return s_bass_drum;
     case ORCH_PERCUSSION_PROFILE_CYMBAL: return s_cymbal;
     case ORCH_PERCUSSION_PROFILE_TRIANGLE: return s_triangle;
@@ -955,7 +971,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     else if (family == ORCH_FAMILY_BRASS)
         v->wave_table = brass_table_for(v->model_profile, pitch);
     else if (family == ORCH_FAMILY_PERCUSSION)
-        v->wave_table = percussion_table_for(v->model_profile);
+        v->wave_table = percussion_table_for(v->model_profile, pitch);
     v->excitation = 32767u;
     v->excitation_decay = (family == ORCH_FAMILY_PERCUSSION) ?
         percussion_decay_for(v->model_profile) : 32766u;
