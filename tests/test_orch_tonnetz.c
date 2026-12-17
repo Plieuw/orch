@@ -115,6 +115,7 @@ int main(void)
         orch_tonnetz_config_t table_config;
         orch_event_t table_events[ORCH_TONNETZ_LANES];
         orch_tonnetz_config_init(&table_config);
+        table_config.step_count=2u;
         table_config.steps[0].lane_mask=0x05u;
         orch_tonnetz_init(&table_state,&table_config);
         n=orch_tonnetz_next_step(&table_state,&table_config,0u,0u,100u,24u,
