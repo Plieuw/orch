@@ -202,3 +202,14 @@ The output callback is deliberately a thin hardware boundary: it maps the
 logical LED indices to physical LEDs and applies the platform's brightness
 semantics. The ORCH presentation function performs no allocation and must be
 called from the main/control loop, not an audio or interrupt callback.
+
+
+## 10. Explicit orchestral-part selection controls
+
+The semantic input dispatcher also supports previous/next part selection.
+The control wraps over the compile-time `ORCH_MAX_PARTS` range and changes
+only `ui->selected_part`; it does not alter the part's MIDI channel,
+instrument preset, section routing, note state or transport. This gives a
+physical FM1 adapter a clean way to map dedicated navigation keys without
+depending on encoder assignment. Existing encoder-based part selection stays
+available as an alternate interaction.
