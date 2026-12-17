@@ -15,7 +15,7 @@ typedef enum {
 typedef struct { uint8_t pitch, velocity, offset; } orch_percussion_hit_t;
 typedef struct {
  orch_percussion_hit_t hits[ORCH_PERCUSSION_STEPS][ORCH_PERCUSSION_HITS_PER_STEP];
- uint8_t part, subdivisions, gate, swing;
+ uint8_t part, subdivisions, gate, swing, preset;
 } orch_percussion_config_t;
 typedef struct {
  uint32_t next_note_id, next_event_id, generated_steps;
