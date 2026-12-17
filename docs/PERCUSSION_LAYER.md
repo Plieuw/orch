@@ -35,3 +35,12 @@ as defined by the percussion table.
 
 The module is portable and host-testable. The FM1 adapter still owns physical
 MIDI routing, clock callbacks, part-family setup and BLE transport.
+
+## Conductor integration
+
+The table remains authoritative for percussion pitch, base velocity and offset.
+When a conductor cue is bound to transport, its phrase-shaped dynamics scale
+only the emitted NOTE_ON velocity. A downbeat adds a small accent to the first
+hit slot. The stored table is never rewritten, and note timing, pitch, MIDI
+channel, source IDs and paired NOTE_OFF identity remain unchanged. Without a
+bound cue, the original literal table velocity is used.
