@@ -220,3 +220,8 @@ family tables.
 ## Per-step orchestral lane tables
 
 Each Tonnetz step carries a four-bit `lane_mask` alongside its existing transformation, velocity and gate. The effective mask is the intersection of the global lane mask and the step mask. This lets a phrase thin or thicken the ensemble step by step while the same Tonnetz harmony remains authoritative. The selected lane can be enabled or disabled for the selected step from the SEQ page through the semantic `STEP_TOGGLE_SELECTED_LANE` control. At least one lane must remain enabled; an empty step is rejected rather than silently advancing harmonic state. The mask is one byte in each fixed step record and is evaluated only during event generation. It adds no audio-loop work or dynamic memory. Percussion remains a separate table and shares only the transport batch and conductor cue.
+
+
+## Conductor dynamics across the musical tables
+
+When a conductor cue is present, transport scales melodic SEQ/ARP NOTE_ON velocity after the Tonnetz and ARP tables have selected their notes. This changes performance intensity only: pitch, chord membership, step timing, gate, parent/source IDs, note IDs, and the stored table values remain unchanged. Paired NOTE_OFF events keep their identity and timing. Percussion uses its own cued table path and is not scaled a second time. Without a cue, melodic events retain their table velocity exactly. The operation is bounded by the fixed event batch and runs at event-generation time, never per audio sample.
