@@ -33,6 +33,7 @@ int main(void)
     orch_ui_display_t display={0,test_fill,test_line,test_text};
     orch_ui_output_t output={{0,test_fill,test_line,test_text},0,test_leds};
     uint8_t page,seq_running=1u,arp_running=0u; orch_adsr_t before;
+    uint8_t led_test[ORCH_UI_LED_COUNT];
 
     orch_engine_init(&engine); orch_performance_init(&performance);
     orch_tonnetz_config_init(&tonnetz); orch_tonnetz_init(&tonnetz_state,&tonnetz);
@@ -158,6 +159,13 @@ int main(void)
     }
     assert(draw_calls>100u && led_writes==ORCH_UI_PAGE_COUNT);
     assert(last_leds[ui.selected_percussion_step]==127u);
+    snap.page=ORCH_UI_HOME;
+    snap.selected_part=6u;
+    snap.active_voices=8u;
+    snap.voice_steals=2u;
+    orch_ui_build_led_frame(&snap,led_test);
+    assert(led_test[6]==127u && led_test[0]==28u);
+    assert(led_test[8]==63u && led_test[9]==15u);
     assert(!orch_ui_set_page(&ui,(orch_ui_page_t)8));
     assert(orch_ui_read(&ui,&snap) && snap.page==ORCH_UI_PERCUSSION);
     puts("ORCH UI model tests passed");
