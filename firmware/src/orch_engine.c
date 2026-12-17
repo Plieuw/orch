@@ -640,6 +640,31 @@ static uint32_t articulation_attack_samples(uint32_t samples,
     return samples ? samples : 1u;
 }
 
+/* Family excitation coefficients are profile data resolved once at NOTE_ON.
+ * The sample loop consumes two small bytes; it never switches on instrument ID. */
+static uint8_t wind_noise_mix_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_WIND_PROFILE_FLUTE: return 7u;
+    case ORCH_WIND_PROFILE_PICCOLO: return 9u;
+    case ORCH_WIND_PROFILE_OBOE: return 2u;
+    case ORCH_WIND_PROFILE_CLARINET: return 3u;
+    case ORCH_WIND_PROFILE_BASSOON: return 2u;
+    default: return 0u;
+    }
+}
+
+static uint8_t brass_pressure_curve_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_BRASS_PROFILE_HORN: return 2u;
+    case ORCH_BRASS_PROFILE_TRUMPET: return 4u;
+    case ORCH_BRASS_PROFILE_TROMBONE: return 3u;
+    case ORCH_BRASS_PROFILE_TUBA: return 1u;
+    default: return 0u;
+    }
+}
+
 static int16_t voice_sample(orch_voice_t *v)
 {
     int32_t y;
@@ -656,12 +681,25 @@ static int16_t voice_sample(orch_voice_t *v)
         y = a + (((b - a) * fraction) >> 8);
         if (v->family == ORCH_FAMILY_WOODWINDS) {
             int32_t breath = (int32_t)v->breath;
-            int32_t n;
-            v->noise += 0x9e3779b9u;
-            n = s_noise_table[(v->noise >> 26) & 63u];
-            y = mul_q15(y, breath * 258) + ((n * breath) >> 9);
+            y = mul_q15(y, breath * 258);
+            /* Noise colour is instrument-specific and is skipped entirely
+             * when breath is closed. No noise work for silent wind voices. */
+            if (breath && v->wind_noise_mix) {
+                int32_t n;
+                v->noise += 0x9e3779b9u;
+                n = s_noise_table[(v->noise >> 26) & 63u];
+                y += (n * breath * (int32_t)v->wind_noise_mix) >> 12;
+            }
         } else if (v->family == ORCH_FAMILY_BRASS) {
-            y = mul_q15(y, (int32_t)v->breath * 258);
+            int32_t pressure = (int32_t)v->breath;
+            /* A bounded, monotonic pressure curve gives each brass profile
+             * a different response without another table or oscillator. */
+            if (pressure && v->brass_pressure_curve) {
+                pressure += (pressure * (127 - pressure) *
+                             (int32_t)v->brass_pressure_curve) >> 10;
+                if (pressure > 127) pressure = 127;
+            }
+            y = mul_q15(y, pressure * 258);
         } else if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
             /* Pluck strength is set by the note event; CC2 is bow pressure,
              * so it must not continuously reshape a plucked transient. */
@@ -873,6 +911,10 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     }
     v->family = (uint8_t)family;
     v->model_profile = e->part_model_profile[part];
+    v->wind_noise_mix = (family == ORCH_FAMILY_WOODWINDS) ?
+        wind_noise_mix_for(v->model_profile) : 0u;
+    v->brass_pressure_curve = (family == ORCH_FAMILY_BRASS) ?
+        brass_pressure_curve_for(v->model_profile) : 0u;
     v->articulation = (uint8_t)articulation;
     if (family == ORCH_FAMILY_STRINGS)
         v->wave_table = string_table_for(v->model_profile, v->articulation, pitch);
