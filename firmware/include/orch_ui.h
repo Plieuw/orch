@@ -71,6 +71,7 @@ int orch_ui_set_page(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_page_button(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_select_step(orch_ui_t *ui, uint8_t step);
 int orch_ui_toggle_step_lane(orch_ui_t *ui);
+int orch_ui_toggle_step_lane(orch_ui_t *ui);
 void orch_ui_select_percussion_step(orch_ui_t *ui,uint8_t step);
 int orch_ui_set_percussion_hit(orch_ui_t *ui,uint8_t slot,uint8_t pitch,
  uint8_t velocity,uint8_t offset);
