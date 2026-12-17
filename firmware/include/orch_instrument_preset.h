@@ -34,12 +34,16 @@ typedef struct {
 
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id);
 int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id);
-/* Apply preset articulation once to a newly-created NOTE_ON before scheduling.
- * NOTE_OFF events and their note IDs/timestamps are never modified. */
+/* NOTE_ON outside the selected instrument's range is rejected, never folded
+ * or silently clamped. NOTE_OFF always passes unchanged to preserve ownership. */
 int orch_preset_prepare_event(orch_event_t *event, orch_preset_id_t id);
-/* Apply only the preset's playable register to a Tonnetz lane. */
+/* Apply preset register and role to one lane. */
 int orch_preset_apply_tonnetz_range(orch_tonnetz_config_t *config,
                                     uint8_t lane, orch_preset_id_t id);
+/* Atomically bind a Tonnetz lane to a part and apply that part's preset range. */
+int orch_preset_route_tonnetz_lane(orch_tonnetz_config_t *config,
+                                   uint8_t lane, uint8_t part,
+                                   orch_preset_id_t id);
 int orch_preset_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
                         uint8_t velocity, uint8_t part, orch_preset_id_t id);
 #endif
