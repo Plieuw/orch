@@ -106,6 +106,16 @@ typedef struct {
 void orch_engine_init(orch_engine_t *engine);
 void orch_engine_set_adsr(orch_engine_t *engine, orch_family_t family,
                           const orch_adsr_t *adsr);
+/* UI-safe per-part read/write accessors; values are copied, never exposed by pointer. */
+int orch_engine_set_part_adsr(orch_engine_t *engine, uint8_t part,
+                              const orch_adsr_t *adsr);
+int orch_engine_get_part_adsr(const orch_engine_t *engine, uint8_t part,
+                              orch_adsr_t *adsr);
+uint8_t orch_engine_get_part_pan(const orch_engine_t *engine, uint8_t part);
+uint8_t orch_engine_get_part_control(const orch_engine_t *engine, uint8_t part,
+                                     uint8_t controller);
+uint8_t orch_engine_get_part_family(const orch_engine_t *engine, uint8_t part);
+
 void orch_engine_set_part_pan(orch_engine_t *engine, uint8_t part, uint8_t pan);
 /* Canonical section assignment shared by performance, mix and room sends. */
 int orch_engine_set_part_section(orch_engine_t *engine, uint8_t part,
