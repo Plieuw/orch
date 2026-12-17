@@ -13,6 +13,10 @@ void orch_performance_init(orch_performance_t *p)
         p->part_section[i] = (uint8_t)(i / 2u);
         p->part_player_first[i] = (uint8_t)(i * 4u);
         p->part_player_count[i] = 4u;
+        p->part_range_low[i] = 0u;
+        p->part_range_high[i] = 127u;
+        p->part_range_center[i] = 60u;
+        p->part_role[i] = ORCH_ROLE_INNER_HARMONY;
     }
 }
 
@@ -25,6 +29,22 @@ int orch_performance_set_part_section(orch_performance_t *p,
     return 1;
 }
 
+
+int orch_performance_set_part_register(orch_performance_t *p,
+                                       uint8_t part, uint8_t low,
+                                       uint8_t high, uint8_t center,
+                                       orch_part_role_t role)
+{
+    if (!p || part >= ORCH_MAX_PARTS || low > high ||
+        center < low || center > high || high > 127u ||
+        (unsigned)role > (unsigned)ORCH_ROLE_PERCUSSIVE_ACCENT)
+        return 0;
+    p->part_range_low[part] = low;
+    p->part_range_high[part] = high;
+    p->part_range_center[part] = center;
+    p->part_role[part] = role;
+    return 1;
+}
 
 int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
                                       uint8_t first, uint8_t count)
@@ -51,38 +71,80 @@ int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
 int orch_performance_assign_player_event(orch_performance_t *p,
                                          orch_event_t *event)
 {
-    uint8_t i, count, first;
+    uint8_t i, part, count, chosen = ORCH_MAX_PARTS, player = ORCH_PERFORMANCE_PLAYERS;
+    uint16_t best_score = 0xffffu;
     if (!p || !event || event->part >= ORCH_MAX_PARTS || !event->note_id)
         return 0;
-    event->section = p->part_section[event->part];
+
     if (event->type == ORCH_EVENT_NOTE_ON) {
-        first = p->part_player_first[event->part];
-        count = p->part_player_count[event->part];
-        if (!count) return 0;
-        for (i = 0u; i < ORCH_PERFORMANCE_PLAYERS; ++i)
+        /* A source note ID must have exactly one live player owner. */
+        for (i = 0u; i < ORCH_PERFORMANCE_PLAYERS; ++i) {
             if (p->player_active[i] && p->player_note_id[i] == event->note_id) {
                 ++p->rejected_player_events;
                 return 0;
             }
-        for (i = 0u; i < count; ++i) {
-            uint8_t offset = (uint8_t)((p->player_cursor[event->part] + i) % count);
-            uint8_t player = (uint8_t)(first + offset);
-            if (!p->player_active[player]) {
-                p->player_active[player] = 1u;
-                p->player_part[player] = event->part;
-                p->player_note_id[player] = event->note_id;
-                p->player_cursor[event->part] = (uint8_t)((offset + 1u) % count);
-                event->player = player;
-                return 1;
+        }
+
+        /*
+         * Prefer the requested part whenever it can play the pitch and has
+         * capacity. Otherwise choose the nearest compatible register/role.
+         * The search is fixed at eight parts and 32 players; no heap or DSP
+         * sample-loop work is involved.
+         */
+        for (part = 0u; part < ORCH_MAX_PARTS; ++part) {
+            uint8_t offset, count, first, free_player = ORCH_PERFORMANCE_PLAYERS;
+            uint16_t score, distance;
+            if (event->pitch < p->part_range_low[part] ||
+                event->pitch > p->part_range_high[part])
+                continue;
+            count = p->part_player_count[part];
+            first = p->part_player_first[part];
+            if (!count) continue;
+            for (offset = 0u; offset < count; ++offset) {
+                uint8_t slot = (uint8_t)(first +
+                    ((p->player_cursor[part] + offset) % count));
+                if (!p->player_active[slot]) {
+                    free_player = slot;
+                    break;
+                }
+            }
+            if (free_player == ORCH_PERFORMANCE_PLAYERS) continue;
+            distance = (uint16_t)((event->pitch > p->part_range_center[part]) ?
+                (event->pitch - p->part_range_center[part]) :
+                (p->part_range_center[part] - event->pitch));
+            score = (uint16_t)(distance +
+                ((part == event->part) ? 0u : 128u) +
+                ((p->part_role[part] == p->part_role[event->part]) ? 0u : 16u));
+            if (chosen == ORCH_MAX_PARTS || score < best_score) {
+                chosen = part;
+                player = free_player;
+                best_score = score;
             }
         }
-        ++p->rejected_player_events;
-        return 0;
+        if (chosen == ORCH_MAX_PARTS) {
+            ++p->rejected_player_events;
+            return 0;
+        }
+        p->player_active[player] = 1u;
+        p->player_part[player] = chosen;
+        p->player_note_id[player] = event->note_id;
+        count = p->part_player_count[chosen];
+        if (count) {
+            uint8_t offset = (uint8_t)(player - p->part_player_first[chosen]);
+            p->player_cursor[chosen] = (uint8_t)((offset + 1u) % count);
+        }
+        event->part = chosen;
+        event->player = player;
+        event->section = p->part_section[chosen];
+        return 1;
     }
+
     if (event->type == ORCH_EVENT_NOTE_OFF) {
+        /* Resolve by immutable note identity, not by a possibly stale source part. */
         for (i = 0u; i < ORCH_PERFORMANCE_PLAYERS; ++i) {
-            if (p->player_active[i] && p->player_note_id[i] == event->note_id &&
-                p->player_part[i] == event->part) {
+            if (p->player_active[i] && p->player_note_id[i] == event->note_id) {
+                event->part = p->player_part[i];
+                event->section = p->part_section[event->part];
                 event->player = i;
                 p->player_active[i] = 0u;
                 p->player_note_id[i] = 0u;
