@@ -56,12 +56,12 @@ int main(void)
     assert(engine.voices[0].wave_table != 0);
     assert(engine.voices[0].wave_table_secondary != 0);
     assert(engine.voices[0].wave_table_mix > 0u);
-    orch_engine_all_notes_off(&engine, 1u);
+    orch_engine_init(&engine);
     assert(orch_preset_note_on(&engine, 502u, 60u, 100u, 1u, ORCH_PRESET_TRUMPET));
     assert(engine.voices[0].wave_table != 0);
     assert(engine.voices[0].wave_table_secondary != 0);
     assert(engine.voices[0].wave_table_mix > 0u);
-    orch_engine_all_notes_off(&engine, 1u);
+    orch_engine_init(&engine);
     assert(orch_preset_note_on(&engine, 503u, 65u, 100u, 1u, ORCH_PRESET_TUBA));
     assert(engine.voices[0].wave_table != 0);
     assert(engine.voices[0].wave_table_secondary == 0);
