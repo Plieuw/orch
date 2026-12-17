@@ -2,7 +2,6 @@
 #include "orch_ui.h"
 #include <assert.h>
 #include <stdio.h>
-
 static unsigned draw_calls;
 static void test_fill(void *ctx,uint16_t x,uint16_t y,uint16_t w,uint16_t h,uint16_t color)
 { (void)ctx; (void)color; assert(x<240u && y<124u && w<=240u-x && h<=124u-y); ++draw_calls; }
@@ -10,51 +9,39 @@ static void test_line(void *ctx,uint16_t x1,uint16_t y1,uint16_t x2,uint16_t y2,
 { (void)ctx; (void)color; assert(x1<240u && x2<240u && y1<124u && y2<124u); ++draw_calls; }
 static void test_text(void *ctx,uint16_t x,uint16_t y,const char *s,uint16_t color)
 { (void)ctx; (void)color; assert(x<240u && y<124u && s); ++draw_calls; }
-
 int main(void)
 {
-    orch_engine_t engine;
-    orch_performance_t performance;
-    orch_tonnetz_config_t tonnetz;
-    orch_tonnetz_state_t tonnetz_state;
-    orch_arp_pattern_config_t arp_pattern;
-    orch_arp_config_t ornaments;
-    orch_reverb_t reverb;
-    orch_reverb_config_t room_cfg;
-    orch_space_control_t space;
-    orch_ui_t ui;
-    orch_ui_snapshot_t snap;
+    orch_engine_t engine; orch_performance_t performance;
+    orch_tonnetz_config_t tonnetz; orch_tonnetz_state_t tonnetz_state;
+    orch_arp_pattern_config_t arp_pattern; orch_arp_pattern_state_t arp_state;
+    orch_arp_config_t ornaments; orch_reverb_t reverb; orch_reverb_config_t room_cfg;
+    orch_space_control_t space; orch_scheduler_t scheduler; orch_transport_t transport;
+    orch_ui_t ui; orch_ui_snapshot_t snap;
     orch_ui_display_t display={0,test_fill,test_line,test_text};
-    uint8_t page;
-    uint8_t seq_running=1u, arp_running=0u;
-    orch_adsr_t before;
+    uint8_t page,seq_running=1u,arp_running=0u; orch_adsr_t before;
 
-    orch_engine_init(&engine);
-    orch_performance_init(&performance);
-    orch_tonnetz_config_init(&tonnetz);
-    orch_tonnetz_init(&tonnetz_state,&tonnetz);
-    orch_arp_pattern_config_init(&arp_pattern);
-    orch_arp_config_init(&ornaments);
-    orch_reverb_config_init(&room_cfg);
-    orch_reverb_init(&reverb,&room_cfg);
-    orch_space_control_init(&space,&reverb);
+    orch_engine_init(&engine); orch_performance_init(&performance);
+    orch_tonnetz_config_init(&tonnetz); orch_tonnetz_init(&tonnetz_state,&tonnetz);
+    orch_arp_pattern_config_init(&arp_pattern); orch_arp_pattern_init(&arp_state);
+    orch_arp_config_init(&ornaments); orch_reverb_config_init(&room_cfg);
+    orch_reverb_init(&reverb,&room_cfg); orch_space_control_init(&space,&reverb);
+    orch_scheduler_init(&scheduler);
+    orch_transport_init(&transport,&tonnetz,&tonnetz_state,&arp_pattern,&arp_state,&scheduler);
     orch_ui_init(&ui,&engine,&performance,&tonnetz,&tonnetz_state,&arp_pattern,
                  &ornaments,&space,&seq_running,&arp_running);
+    orch_ui_bind_transport(&ui,&transport);
 
     assert(orch_ui_read(&ui,&snap));
     assert(snap.page==ORCH_UI_HOME && snap.sequence_running==1u);
     assert(snap.arp_running==0u && snap.active_voices==0u);
-    assert(orch_ui_adjust_encoder(&ui,0u,1));
-    assert(ui.selected_part==1u);
+    assert(orch_ui_adjust_encoder(&ui,0u,1)); assert(ui.selected_part==1u);
     assert(orch_ui_adjust_encoder(&ui,1u,1));
     assert(ui.preset[1]==ORCH_PRESET_VIOLA);
     assert(orch_engine_get_part_family(&engine,1u)==ORCH_FAMILY_STRINGS);
 
     assert(orch_ui_set_page(&ui,ORCH_UI_PART));
-    assert(orch_ui_adjust_encoder(&ui,1u,1));
-    assert(performance.part_section[1]==1u);
-    assert(orch_ui_adjust_encoder(&ui,2u,-2));
-    assert(tonnetz.lane_low[1]<tonnetz.lane_high[1]);
+    assert(orch_ui_adjust_encoder(&ui,1u,1)); assert(performance.part_section[1]==1u);
+    assert(orch_ui_adjust_encoder(&ui,2u,-2)); assert(tonnetz.lane_low[1]<tonnetz.lane_high[1]);
 
     assert(orch_ui_set_page(&ui,ORCH_UI_ENVELOPE));
     assert(orch_engine_get_part_adsr(&engine,1u,&before));
@@ -77,7 +64,7 @@ int main(void)
     assert(tonnetz.steps[0].velocity==95u);
     assert(orch_ui_adjust_encoder(&ui,3u,5));
     assert(tonnetz.steps[0].gate==85u);
-    assert(seq_running==1u && arp_running==0u);
+    assert(transport.sequence_running==1u && transport.arp_running==0u);
 
     assert(orch_ui_set_page(&ui,ORCH_UI_ARP));
     assert(orch_ui_adjust_encoder(&ui,0u,1));
@@ -88,7 +75,20 @@ int main(void)
     assert(arp_pattern.octave_span==2u);
     assert(orch_ui_adjust_encoder(&ui,3u,-10));
     assert(arp_pattern.gate==80u);
-    assert(seq_running==1u && arp_running==0u);
+    assert(transport.sequence_running==1u && transport.arp_running==0u);
+
+    /* PLAY and ARP controls update separate transport flags. */
+    orch_ui_toggle_sequence(&ui);
+    assert(transport.sequence_running==0u && transport.arp_running==0u);
+    arp_state.cursor=7u;
+    orch_ui_toggle_arp(&ui);
+    assert(transport.sequence_running==0u && transport.arp_running==1u);
+    assert(arp_state.cursor==0u);
+    orch_ui_set_sequence_running(&ui,1u);
+    assert(transport.sequence_running==1u && transport.arp_running==1u);
+    orch_ui_set_arp_running(&ui,0u);
+    assert(transport.sequence_running==1u && transport.arp_running==0u);
+    assert(orch_ui_read(&ui,&snap) && snap.sequence_running==1u && snap.arp_running==0u);
 
     assert(orch_ui_set_page(&ui,ORCH_UI_SPACE));
     assert(orch_ui_adjust_encoder(&ui,1u,3));
@@ -98,8 +98,7 @@ int main(void)
     assert(orch_reverb_get_parameter(&reverb,ORCH_REVERB_PARAM_SEND_CELLO)==room_cfg.send[1]+2u);
     for(page=0u;page<ORCH_UI_PAGE_COUNT;page++) {
         assert(orch_ui_set_page(&ui,(orch_ui_page_t)page));
-        assert(orch_ui_read(&ui,&snap));
-        orch_ui_render(&snap,&display);
+        assert(orch_ui_read(&ui,&snap)); orch_ui_render(&snap,&display);
     }
     assert(draw_calls>100u);
     assert(!orch_ui_set_page(&ui,(orch_ui_page_t)7));
