@@ -24,14 +24,14 @@ static uint8_t selected_lane(const orch_ui_t *u)
     return (uint8_t)(u->selected_part % ORCH_TONNETZ_LANES);
 }
 void orch_ui_init(orch_ui_t *u, orch_engine_t *e, orch_performance_t *p,
-                  orch_tonnetz_config_t *t, orch_arp_pattern_config_t *a,
+                  orch_tonnetz_config_t *t, orch_tonnetz_state_t *ts, orch_arp_pattern_config_t *a,
                   orch_arp_config_t *o, orch_space_control_t *s,
                   uint8_t *seq, uint8_t *arp)
 {
     uint8_t i;
     if(!u) return;
     memset(u,0,sizeof(*u));
-    u->engine=e; u->performance=p; u->tonnetz=t; u->arp_pattern=a;
+    u->engine=e; u->performance=p; u->tonnetz=t; u->tonnetz_state=ts; u->arp_pattern=a;
     u->ornaments=o; u->space=s; u->sequence_running=seq; u->arp_running=arp;
     for(i=0u;i<ORCH_MAX_PARTS;i++) u->preset[i]=(uint8_t)ORCH_PRESET_VIOLIN;
 }
@@ -55,7 +55,7 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     orch_adsr_t adsr;
     uint8_t part,step,lane;
     if(!u||!s||!u->engine||!u->performance||!u->tonnetz||
-       !u->arp_pattern||!u->ornaments||!u->space||!u->space->reverb||!u->tonnetz->step_count) return 0;
+       !u->tonnetz_state||!u->arp_pattern||!u->ornaments||!u->space||!u->space->reverb||!u->tonnetz->step_count) return 0;
     memset(s,0,sizeof(*s));
     part=u->selected_part; lane=selected_lane(u);
     step=(uint8_t)(u->selected_step%u->tonnetz->step_count);
@@ -71,7 +71,7 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     s->excitation=orch_engine_get_part_control(u->engine,part,2u);
     s->sequence_running=u->sequence_running?*u->sequence_running:0u;
     s->arp_running=u->arp_running?*u->arp_running:0u;
-    s->root_pc=u->tonnetz->root_pc; s->minor=u->tonnetz->minor;
+    s->root_pc=u->tonnetz_state->root_pc; s->minor=u->tonnetz_state->minor;
     s->step_count=u->tonnetz->step_count;
     s->step_transform=u->tonnetz->steps[step].transform;
     s->step_velocity=u->tonnetz->steps[step].velocity;
@@ -114,7 +114,7 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
     uint8_t part,lane,section;
     int16_t v;
     if(!u||enc>=ORCH_UI_ENCODERS||!d||!u->engine||!u->performance||
-       !u->tonnetz||!u->arp_pattern||!u->ornaments||!u->space) return 0;
+       !u->tonnetz||!u->tonnetz_state||!u->arp_pattern||!u->ornaments||!u->space) return 0;
     part=u->selected_part; lane=selected_lane(u); section=selected_section(u);
     switch(u->page) {
     case ORCH_UI_HOME:
@@ -160,7 +160,7 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
         if(enc==3u) { u->performance->conductor.base_dynamics=clamp7((int32_t)u->performance->conductor.base_dynamics+d); return 1; }
         break;
     case ORCH_UI_SEQUENCE:
-        if(enc==0u) { u->tonnetz->root_pc=wrap(u->tonnetz->root_pc,12u,d); return 1; }
+        if(enc==0u) { uint8_t root=wrap(u->tonnetz_state->root_pc,12u,d); u->tonnetz_state->root_pc=root; u->tonnetz->root_pc=root; return 1; }
         if(enc==1u) { u->tonnetz->steps[u->selected_step%u->tonnetz->step_count].transform=wrap(u->tonnetz->steps[u->selected_step%u->tonnetz->step_count].transform,4u,d); return 1; }
         if(enc==2u) { orch_tonnetz_step_t *st=&u->tonnetz->steps[u->selected_step%u->tonnetz->step_count]; st->velocity=clamp7((int32_t)st->velocity+d); return 1; }
         if(enc==3u) { orch_tonnetz_step_t *st=&u->tonnetz->steps[u->selected_step%u->tonnetz->step_count]; v=(int16_t)st->gate+d; if(v<0)v=0;if(v>100)v=100;st->gate=(uint8_t)v;return 1; }
