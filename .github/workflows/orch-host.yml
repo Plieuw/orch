@@ -1,7 +1,7 @@
 name: ORCH host tests
 on:
   push:
-    branches: [main, "feature/**", "fm1-integration"]
+    branches: [main, "feature/**", "fm1-integration", "integration/**"]
   pull_request:
 permissions:
   contents: read
