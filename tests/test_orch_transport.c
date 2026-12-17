@@ -17,7 +17,7 @@ int main(void) {
  orch_arp_pattern_config_t ac; orch_arp_pattern_state_t as;
  orch_percussion_config_t pc; orch_percussion_state_t ps,ps_before;
  orch_scheduler_t scheduler; orch_transport_t transport;
- orch_event_t input[3]; uint8_t i,drum_events;
+ orch_event_t input[3]; uint8_t i,drum_events,melodic_events;
  orch_tonnetz_config_init(&tc); orch_tonnetz_init(&ts,&tc);
  orch_arp_pattern_config_init(&ac); orch_arp_pattern_init(&as);
  orch_percussion_config_init(&pc,ORCH_PERCUSSION_ORCHESTRAL,7u);
@@ -45,8 +45,13 @@ int main(void) {
  assert(orch_transport_sequence_step(&transport,2000u,192u,1000u,96u));
  assert(transport.percussion_steps==1u);
  assert(orch_scheduler_pending(&scheduler)==12u);
- drum_events=0u;
+ drum_events=0u; melodic_events=0u;
  for(i=0u;i<scheduler.count;i++) {
+  if(scheduler.events[i].source==ORCH_EVENT_SOURCE_ARP &&
+     scheduler.events[i].type==ORCH_EVENT_NOTE_ON) {
+   assert(scheduler.events[i].velocity==50u);
+   ++melodic_events;
+  }
   if(scheduler.events[i].source==ORCH_EVENT_SOURCE_PERCUSSION) {
    assert(scheduler.events[i].midi_channel==10u);
    assert(scheduler.events[i].pitch==42u);
@@ -56,6 +61,7 @@ int main(void) {
   }
  }
  assert(drum_events==4u);
+ assert(melodic_events==4u);
 
  orch_transport_set_sequence_running(&transport,0u);
  make_chord(input);

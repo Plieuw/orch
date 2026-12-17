@@ -5,6 +5,17 @@
 #define ORCH_TRANSPORT_ARP_EVENTS (ORCH_ARP_PATTERN_MAX_STEPS * 2u)
 #define ORCH_TRANSPORT_BATCH_EVENTS (ORCH_TRANSPORT_ARP_EVENTS + ORCH_PERCUSSION_MAX_EVENTS)
 
+/* The conductor shapes melodic NOTE_ON velocity after table selection. It
+ * never edits pitches, timing, note IDs or the stored Tonnetz/ARP tables. */
+static void apply_melodic_dynamics(orch_event_t *events,uint8_t count,
+                                   const orch_conductor_cue_t *cue)
+{
+ uint8_t i;
+ if(!events||!cue) return;
+ for(i=0u;i<count;i++) if(events[i].type==ORCH_EVENT_NOTE_ON)
+  events[i].velocity=(uint8_t)(((uint16_t)events[i].velocity*cue->dynamics)/127u);
+}
+
 void orch_transport_init(orch_transport_t *t,orch_tonnetz_config_t *tc,
  orch_tonnetz_state_t *ts,orch_arp_pattern_config_t *ac,
  orch_arp_pattern_state_t *as,orch_scheduler_t *scheduler)
@@ -109,6 +120,8 @@ int orch_transport_sequence_step(orch_transport_t *t,uint32_t frame,
   uint8_t i;
   for(i=0u;i<chord_count;i++) batch[total++]=chord[i];
  }
+
+ if(t->conductor_cue_valid) apply_melodic_dynamics(batch,total,&t->conductor_cue);
 
  if(percussion_bound) {
   percussion_count=orch_percussion_generate_step_cued(t->percussion_state,
