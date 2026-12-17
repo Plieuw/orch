@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#include "orch_ui.h"
+#include <assert.h>
+#include <stdio.h>
+
+int main(void)
+{
+    orch_engine_t engine;
+    orch_performance_t performance;
+    orch_tonnetz_config_t tonnetz;
+    orch_arp_pattern_config_t arp_pattern;
+    orch_arp_config_t ornaments;
+    orch_reverb_t reverb;
+    orch_reverb_config_t room_cfg;
+    orch_space_control_t space;
+    orch_ui_t ui;
+    orch_ui_snapshot_t snap;
+    uint8_t seq_running=1u, arp_running=0u;
+    orch_adsr_t before;
+
+    orch_engine_init(&engine);
+    orch_performance_init(&performance);
+    orch_tonnetz_config_init(&tonnetz);
+    orch_arp_pattern_config_init(&arp_pattern);
+    orch_arp_config_init(&ornaments);
+    orch_reverb_config_init(&room_cfg);
+    orch_reverb_init(&reverb,&room_cfg);
+    orch_space_control_init(&space,&reverb);
+    orch_ui_init(&ui,&engine,&performance,&tonnetz,&arp_pattern,
+                 &ornaments,&space,&seq_running,&arp_running);
+
+    assert(orch_ui_read(&ui,&snap));
+    assert(snap.page==ORCH_UI_HOME && snap.sequence_running==1u);
+    assert(snap.arp_running==0u && snap.active_voices==0u);
+    assert(orch_ui_adjust_encoder(&ui,0u,1));
+    assert(ui.selected_part==1u);
+    assert(orch_ui_adjust_encoder(&ui,1u,1));
+    assert(ui.preset[1]==ORCH_PRESET_VIOLA);
+    assert(orch_engine_get_part_family(&engine,1u)==ORCH_FAMILY_STRINGS);
+
+    assert(orch_ui_set_page(&ui,ORCH_UI_PART));
+    assert(orch_ui_adjust_encoder(&ui,1u,1));
+    assert(performance.part_section[1]==2u);
+    assert(orch_ui_adjust_encoder(&ui,2u,-2));
+    assert(tonnetz.lane_low[1]<tonnetz.lane_high[1]);
+
+    assert(orch_ui_set_page(&ui,ORCH_UI_ENVELOPE));
+    assert(orch_engine_get_part_adsr(&engine,1u,&before));
+    assert(orch_ui_adjust_encoder(&ui,0u,5));
+    assert(orch_engine_get_part_adsr(&engine,1u,&snap.adsr));
+    assert(snap.adsr.attack_ms==before.attack_ms+5u);
+
+    assert(orch_ui_set_page(&ui,ORCH_UI_PERFORMANCE));
+    assert(orch_ui_adjust_encoder(&ui,0u,-7));
+    assert(orch_engine_get_part_control(&engine,1u,11u)==120u);
+    assert(orch_ui_adjust_encoder(&ui,1u,4));
+    assert(orch_engine_get_part_control(&engine,1u,2u)==100u);
+
+    assert(orch_ui_set_page(&ui,ORCH_UI_SEQUENCE));
+    assert(orch_ui_adjust_encoder(&ui,0u,2));
+    assert(tonnetz.root_pc==2u);
+    assert(orch_ui_adjust_encoder(&ui,1u,1));
+    assert(tonnetz.steps[0].transform==ORCH_TONNETZ_P);
+    assert(orch_ui_adjust_encoder(&ui,2u,-5));
+    assert(tonnetz.steps[0].velocity==95u);
+    assert(orch_ui_adjust_encoder(&ui,3u,5));
+    assert(tonnetz.steps[0].gate==85u);
+    assert(seq_running==1u && arp_running==0u);
+
+    assert(orch_ui_set_page(&ui,ORCH_UI_ARP));
+    assert(orch_ui_adjust_encoder(&ui,0u,1));
+    assert(arp_pattern.mode==ORCH_ARP_PATTERN_UP_DOWN);
+    assert(orch_ui_adjust_encoder(&ui,1u,1));
+    assert(arp_pattern.step_ticks==24u && arp_pattern.step_frames==11025u);
+    assert(orch_ui_adjust_encoder(&ui,2u,2));
+    assert(arp_pattern.octave_span==2u);
+    assert(orch_ui_adjust_encoder(&ui,3u,-10));
+    assert(arp_pattern.gate==80u);
+    assert(seq_running==1u && arp_running==0u);
+
+    assert(orch_ui_set_page(&ui,ORCH_UI_SPACE));
+    assert(orch_ui_adjust_encoder(&ui,1u,3));
+    assert(orch_reverb_get_parameter(&reverb,ORCH_REVERB_PARAM_DECAY)==room_cfg.decay+3u);
+    assert(!orch_ui_set_page(&ui,(orch_ui_page_t)7));
+    assert(orch_ui_read(&ui,&snap) && snap.page==ORCH_UI_SPACE);
+    puts("ORCH UI model tests passed");
+    return 0;
+}
