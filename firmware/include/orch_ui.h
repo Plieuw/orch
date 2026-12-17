@@ -9,6 +9,7 @@
 #include "orch_arp_pattern.h"
 #include "orch_arp.h"
 #include "orch_space_control.h"
+#include "orch_transport.h"
 
 #define ORCH_UI_PAGE_COUNT 7u
 #define ORCH_UI_ENCODERS 4u
@@ -29,6 +30,7 @@ typedef struct {
     orch_arp_pattern_config_t *arp_pattern;
     orch_arp_config_t *ornaments;
     orch_space_control_t *space;
+    orch_transport_t *transport;
     uint8_t *sequence_running;
     uint8_t *arp_running;
 } orch_ui_t;
@@ -57,6 +59,12 @@ void orch_ui_init(orch_ui_t *ui, orch_engine_t *engine,
                   orch_arp_config_t *ornaments,
                   orch_space_control_t *space,
                   uint8_t *sequence_running, uint8_t *arp_running);
+/* Bind the UI transport indicators/actions to the canonical scheduler bridge. */
+void orch_ui_bind_transport(orch_ui_t *ui, orch_transport_t *transport);
+void orch_ui_set_sequence_running(orch_ui_t *ui, uint8_t running);
+void orch_ui_set_arp_running(orch_ui_t *ui, uint8_t running);
+void orch_ui_toggle_sequence(orch_ui_t *ui);
+void orch_ui_toggle_arp(orch_ui_t *ui);
 int orch_ui_set_page(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_page_button(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_select_step(orch_ui_t *ui, uint8_t step);
