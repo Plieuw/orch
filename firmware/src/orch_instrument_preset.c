@@ -23,6 +23,61 @@ static const orch_instrument_preset_t s_presets[ORCH_PRESET_COUNT] = {
     {"Orchestral Triangle", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TRIANGLE, {1u,900u,0u,90u}, 56u, 96u, 72u,108u,84u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u}
 };
 
+
+/* Four-cell performance tables are deliberately compact and immutable.
+ * They alter phrasing/energy, never the Tonnetz pitches or step positions.
+ * Order/lift are exposed to the ARP adapter; velocity/gate are applied by
+ * orch_preset_shape_phrase_event(). */
+static const orch_instrument_phrase_profile_t s_phrase_profiles[ORCH_PRESET_COUNT] = {
+ /* seq vel, arp vel, seq gate, arp gate, accents[4], order[4], lift[4] */
+ {104,100,96,88,{0,8,3,6},{0,1,2,1},{0,0,1,0}}, /* violin */
+ {100,96,94,86,{0,5,2,4},{0,2,1,2},{0,0,0,0}}, /* viola */
+ {98,94,92,84,{0,7,2,5},{0,1,2,1},{0,0,1,0}}, /* cello */
+ {96,92,90,82,{0,6,2,4},{0,2,1,2},{0,0,0,0}}, /* contrabass */
+ {112,108,52,48,{12,0,8,0},{0,2,1,2},{0,0,0,0}}, /* pizzicato */
+ {98,102,94,90,{0,4,2,6},{0,2,1,2},{0,0,0,1}}, /* flute */
+ {102,106,92,88,{0,5,2,8},{0,1,2,1},{0,0,0,1}}, /* piccolo */
+ {106,100,96,90,{0,7,3,5},{0,2,1,2},{0,0,0,0}}, /* oboe */
+ {96,98,94,88,{0,3,2,5},{0,1,2,1},{0,0,0,1}}, /* clarinet */
+ {98,94,92,86,{0,6,2,4},{0,2,1,2},{0,0,0,0}}, /* bassoon */
+ {106,100,96,90,{0,8,3,6},{0,0,2,1},{0,1,0,0}}, /* horn */
+ {116,108,82,76,{16,4,10,2},{0,0,2,1},{0,1,0,0}}, /* trumpet */
+ {108,100,90,84,{0,10,4,7},{0,2,0,1},{0,0,0,0}}, /* trombone */
+ {104,96,92,86,{0,8,3,5},{0,0,2,1},{0,0,0,0}}, /* tuba */
+ {112,104,45,42,{18,2,10,2},{0,2,1,2},{0,0,0,0}}, /* timpani */
+ {118,108,35,32,{20,0,12,0},{0,0,2,1},{0,0,0,0}}, /* concert snare */
+ {120,112,30,28,{24,0,8,0},{0,0,0,0},{0,0,0,0}}, /* bass drum */
+ {104,100,100,96,{0,4,8,12},{0,1,2,3},{0,0,0,0}}, /* suspended cymbal */
+ {108,104,100,96,{0,2,5,9},{0,1,2,3},{0,0,0,0}} /* triangle */
+};
+
+const orch_instrument_phrase_profile_t *orch_preset_phrase_profile(orch_preset_id_t id)
+{
+    if ((unsigned)id >= (unsigned)ORCH_PRESET_COUNT) return 0;
+    return &s_phrase_profiles[id];
+}
+
+int orch_preset_shape_phrase_event(orch_event_t *event, orch_preset_id_t id,
+                                   uint8_t phrase_step)
+{
+    const orch_instrument_phrase_profile_t *p = orch_preset_phrase_profile(id);
+    uint32_t gate;
+    uint16_t velocity;
+    uint8_t base, accent;
+    if (!event || !p || event->part >= ORCH_MAX_PARTS) return 0;
+    if (event->type != ORCH_EVENT_NOTE_ON) return 1;
+    base = event->source == ORCH_EVENT_SOURCE_ARP ? p->arp_velocity : p->sequence_velocity;
+    gate = event->source == ORCH_EVENT_SOURCE_ARP ? p->arp_gate : p->sequence_gate;
+    accent = p->phrase_accent[phrase_step & 3u];
+    velocity = ((uint16_t)event->velocity * base) / 100u;
+    velocity = (uint16_t)(velocity + ((uint16_t)velocity * accent) / 127u);
+    event->velocity = (uint8_t)(velocity > 127u ? 127u : velocity);
+    if (gate > 100u) gate = 100u;
+    event->duration_frames = scale_duration_percent(event->duration_frames, gate);
+    event->duration_ticks = scale_duration_percent(event->duration_ticks, gate);
+    return 1;
+}
+
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id)
 {
     if ((unsigned)id >= (unsigned)ORCH_PRESET_COUNT) return 0;
