@@ -67,6 +67,10 @@ int main(void)
     assert(engine.part_expression[2] == cue.expression[1]);
     assert(engine.voices[0].expression == cue.expression[0]);
     assert(engine.voices[1].expression == cue.expression[1]);
+    assert(performance.last_cue.musical_tick == cue.musical_tick);
+    assert(performance.last_cue.phrase_phase == cue.phrase_phase);
+    assert(performance.last_cue.downbeat == cue.downbeat);
+    assert(performance.last_cue.beat_pulse == cue.beat_pulse);
 
     event.type = ORCH_EVENT_NOTE_ON;
     event.part = 2u;
