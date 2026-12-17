@@ -25,6 +25,7 @@ typedef struct {
     orch_engine_t *engine;
     orch_performance_t *performance;
     orch_tonnetz_config_t *tonnetz;
+    orch_tonnetz_state_t *tonnetz_state;
     orch_arp_pattern_config_t *arp_pattern;
     orch_arp_config_t *ornaments;
     orch_space_control_t *space;
@@ -49,6 +50,7 @@ typedef struct {
 void orch_ui_init(orch_ui_t *ui, orch_engine_t *engine,
                   orch_performance_t *performance,
                   orch_tonnetz_config_t *tonnetz,
+                  orch_tonnetz_state_t *tonnetz_state,
                   orch_arp_pattern_config_t *arp_pattern,
                   orch_arp_config_t *ornaments,
                   orch_space_control_t *space,
