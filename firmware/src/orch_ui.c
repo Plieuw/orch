@@ -175,6 +175,7 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     memcpy(s->room_send,room.send,sizeof(s->room_send));
     s->range_low=u->tonnetz->lane_low[lane]; s->range_high=u->tonnetz->lane_high[lane];
     s->phrase_depth=u->performance->conductor.phrase_depth;
+    s->section_expression=u->performance->conductor.section_expression[selected_section(u)];
     s->base_dynamics=u->performance->conductor.base_dynamics;
     s->room_focus=(uint8_t)orch_space_control_get_focus(u->space);
     switch(u->page) {
@@ -213,8 +214,19 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
         if(enc==0u) { u->selected_part=wrap(part,ORCH_MAX_PARTS,d); return 1; }
         if(enc==1u) {
             uint8_t id=wrap(u->preset[part],ORCH_PRESET_COUNT,d);
+            uint8_t mapped_lane;
+            /* Keep the part allocator and every Tonnetz lane routed to this
+             * part on the same instrument register/role. Do not silently
+             * change lane routing when a preset is selected on HOME. */
             if(!orch_preset_apply(u->engine,part,(orch_preset_id_t)id)) return 0;
-            (void)orch_preset_apply_tonnetz_range(u->tonnetz,lane,(orch_preset_id_t)id);
+            if(!orch_performance_apply_preset(u->performance,part,
+                                               (orch_preset_id_t)id)) return 0;
+            for(mapped_lane=0u;mapped_lane<ORCH_TONNETZ_LANES;mapped_lane++) {
+                if(u->tonnetz->lane_part[mapped_lane]==part &&
+                   !orch_preset_apply_tonnetz_range(u->tonnetz,mapped_lane,
+                                                     (orch_preset_id_t)id))
+                    return 0;
+            }
             u->preset[part]=id; return 1;
         }
         if(enc==2u) { orch_engine_set_part_pan(u->engine,part,clamp7((int32_t)orch_engine_get_part_pan(u->engine,part)+d)); return 1; }
@@ -246,7 +258,15 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
         break;
     case ORCH_UI_ENVELOPE: return adjust_adsr(u,enc,d);
     case ORCH_UI_PERFORMANCE:
-        if(enc==0u) { orch_engine_control_change(u->engine,part,11u,clamp7((int32_t)orch_engine_get_part_control(u->engine,part,11u)+d)); return 1; }
+        /* CC11 is the conductor's section output. Edit its target here;
+         * direct part writes are overwritten by the next conductor update. */
+        if(enc==0u) {
+            uint8_t current=u->performance->conductor.section_expression[section];
+            u->performance->conductor.section_expression[section]=
+                clamp7((int32_t)current+d);
+            u->performance->expression_initialized=0u;
+            return 1;
+        }
         if(enc==1u) { orch_engine_control_change(u->engine,part,2u,clamp7((int32_t)orch_engine_get_part_control(u->engine,part,2u)+d)); return 1; }
         if(enc==2u) { u->performance->conductor.phrase_depth=clamp7((int32_t)u->performance->conductor.phrase_depth+d); return 1; }
         if(enc==3u) { u->performance->conductor.base_dynamics=clamp7((int32_t)u->performance->conductor.base_dynamics+d); return 1; }
@@ -422,9 +442,9 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
     }
     case ORCH_UI_PERFORMANCE:
         ui_header(s,d,"PERFORMANCE","04");
-        ui_text(d,9u,26u,"EXPRESSION / CC11",UI_IVORY);
-        ui_number(d,204u,26u,s->expression,UI_GOLD);
-        ui_bar(d,9u,40u,220u,s->expression,UI_GOLD);
+        ui_text(d,9u,26u,"SECTION EXPRESSION / CC11",UI_IVORY);
+        ui_number(d,204u,26u,s->section_expression,UI_GOLD);
+        ui_bar(d,9u,40u,220u,s->section_expression,UI_GOLD);
         ui_text(d,9u,55u,"EXCITATION / CC2",UI_IVORY);
         ui_number(d,204u,55u,s->excitation,UI_GOLD);
         ui_bar(d,9u,69u,220u,s->excitation,UI_TEAL);
