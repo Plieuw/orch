@@ -37,6 +37,14 @@ int main(void)
  n=orch_percussion_generate_step(&s,&c,0u,0u,0u,960u,96u,
                                  events,ORCH_PERCUSSION_MAX_EVENTS);
  assert(n==2u && events[0].pitch==47u);
+ assert(orch_percussion_set_hit(&c,15u,2u,49u,77u,8u));
+ assert(c.hits[15][2].pitch==49u && c.hits[15][2].velocity==77u);
+ assert(c.hits[15][2].offset==8u);
+ assert(!orch_percussion_set_hit(&c,16u,0u,49u,77u,0u));
+ assert(!orch_percussion_set_hit(&c,0u,3u,49u,77u,0u));
+ assert(!orch_percussion_set_hit(&c,0u,0u,128u,77u,0u));
+ orch_percussion_clear_hit(&c,15u,2u);
+ assert(c.hits[15][2].pitch==0u);
  puts("ORCH percussion tests passed");
  return 0;
 }
