@@ -18,7 +18,7 @@ int main(void)
     orch_space_control_t space; orch_scheduler_t scheduler; orch_transport_t transport;
     orch_percussion_config_t percussion; orch_percussion_state_t percussion_state;
     orch_ui_t ui; orch_ui_snapshot_t snap;
-    orch_ui_display_t display={0,test_fill,test_line,test_text};\n    orch_ui_output_t output={{{0,test_fill,test_line,test_text}},0,test_leds};
+    orch_ui_display_t display={0,test_fill,test_line,test_text};\n    orch_ui_output_t output={{0,test_fill,test_line,test_text},0,test_leds};
     uint8_t page,seq_running=1u,arp_running=0u; orch_adsr_t before;
 
     orch_engine_init(&engine); orch_performance_init(&performance);
