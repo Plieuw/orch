@@ -16,6 +16,14 @@ void orch_transport_init(orch_transport_t *t,orch_tonnetz_config_t *tc,
  t->arp_steps_per_chord=4u;
 }
 
+void orch_transport_set_conductor_cue(orch_transport_t *t,
+ const orch_conductor_cue_t *cue)
+{
+ if(!t) return;
+ if(cue) { t->conductor_cue=*cue; t->conductor_cue_valid=1u; }
+ else { memset(&t->conductor_cue,0,sizeof(t->conductor_cue)); t->conductor_cue_valid=0u; }
+}
+
 void orch_transport_bind_percussion(orch_transport_t *t,
  orch_percussion_config_t *config,orch_percussion_state_t *state)
 {
@@ -103,9 +111,10 @@ int orch_transport_sequence_step(orch_transport_t *t,uint32_t frame,
  }
 
  if(percussion_bound) {
-  percussion_count=orch_percussion_generate_step(t->percussion_state,
+  percussion_count=orch_percussion_generate_step_cued(t->percussion_state,
    t->percussion_config,(uint8_t)saved_tonnetz.step_index,frame,tick,
-   step_frames,step_ticks,batch+total,
+   step_frames,step_ticks,t->conductor_cue_valid?&t->conductor_cue:0,
+   batch+total,
    (uint8_t)(ORCH_TRANSPORT_BATCH_EVENTS-total));
   /* A zero count is a valid rest step; invalid configuration was checked above. */
   total=(uint8_t)(total+percussion_count);
