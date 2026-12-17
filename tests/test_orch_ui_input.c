@@ -29,6 +29,12 @@ int main(void)
     assert(send(&ui, ORCH_UI_CONTROL_PAGE_NEXT));
     assert(ui.page == ORCH_UI_HOME);
 
+    ui.selected_part = 0u;
+    assert(send(&ui, ORCH_UI_CONTROL_PART_PREVIOUS));
+    assert(ui.selected_part == ORCH_MAX_PARTS - 1u);
+    assert(send(&ui, ORCH_UI_CONTROL_PART_NEXT));
+    assert(ui.selected_part == 0u);
+
     assert(send(&ui, ORCH_UI_CONTROL_SEQUENCE_TOGGLE));
     assert(sequence_running == 1u && arp_running == 0u);
     assert(send(&ui, ORCH_UI_CONTROL_ARP_TOGGLE));
