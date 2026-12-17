@@ -117,8 +117,8 @@ int main(void)
         assert(orch_ui_read(&ui,&snap)); orch_ui_render(&snap,&display);
     }
     assert(draw_calls>100u);
-    assert(!orch_ui_set_page(&ui,(orch_ui_page_t)7));
-    assert(orch_ui_read(&ui,&snap) && snap.page==ORCH_UI_SPACE);
+    assert(!orch_ui_set_page(&ui,(orch_ui_page_t)8));
+    assert(orch_ui_read(&ui,&snap) && snap.page==ORCH_UI_PERCUSSION);
     puts("ORCH UI model tests passed");
     return 0;
 }
