@@ -1,7 +1,7 @@
 # ORCH sequence and ARP transport
 
 The portable transport is the main/control-loop boundary between the Tonnetz
-sequence, the chord-arpeggiator and the bounded scheduler. It owns no audio
+sequence, melodic chord-arpeggiator, parallel percussion generator and the bounded scheduler. It owns no audio
 callback, sample processing, dynamic allocation or duplicate musical logic.
 
 ## Ownership
@@ -10,6 +10,7 @@ callback, sample processing, dynamic allocation or duplicate musical logic.
   velocity and gate.
 - ARP owns traversal of the active chord: order, subdivision, octave span
   and gate. It never rewrites the Tonnetz root or P/L/R/HOLD path.
+- Percussion owns fixed pattern tables and drum subdivisions; it never enters melodic ARP or Tonnetz pitch transformation.
 - Scheduler owns timestamp ordering and note lifecycle delivery.
 - Articulation / ornaments remain a separate downstream layer. This
   transport does not silently enable ornament probability or conflate
@@ -31,14 +32,25 @@ When ARP is enabled, the configured number of ARP substeps is emitted from
 that chord. When SEQ is stopped, the MIDI adapter may submit a current
 1–4-note NOTE_ON chord.
 
+## Parallel percussion
+
+Bind an `orch_percussion_config_t` and `orch_percussion_state_t` with
+`orch_transport_bind_percussion`. The same SEQ clock step then generates
+Tonnetz/ARP events and percussion events into one fixed 56-event staging
+buffer. The scheduler accepts or rejects the complete batch atomically.
+Percussion uses its own 16-step pattern cursor, MIDI channel 10 metadata,
+subdivision/gate/swing controls and explicit NOTE_OFF IDs. Empty percussion
+steps are valid rests. Drum pitches are literal table values and are never
+transposed or consumed by the melodic ARP.
+
 ## Bounded behavior and note safety
 
 - Tonnetz chords are all-or-nothing (up to four lanes).
-- ARP output is bounded to 16 steps / 32 events.
+- ARP output is bounded to 16 steps / 32 events; percussion adds at most 24 events.
 - All events enter the existing fixed 64-event scheduler as atomic batches.
-- The transport snapshots Tonnetz / ARP cursors before generation and restores
-  them if the scheduler rejects the batch. A failed enqueue therefore does
-  not skip a harmonic step or silently advance ARP traversal.
+- The transport snapshots Tonnetz, melodic ARP and percussion state before
+  generation and restores all of them if the scheduler rejects the combined
+  batch. A failed enqueue therefore cannot skip a harmonic or drum-pattern step.
 - ARP emits explicit NOTE_OFF events with the same generated note IDs.
   Non-ARP chord NOTE_ON events use the scheduler's duration-generated release.
 - MIDI and BLE input/output remain platform-owned and are not replaced here.
@@ -53,7 +65,9 @@ that chord. When SEQ is stopped, the MIDI adapter may submit a current
    substep count for each Tonnetz chord.
 4. Feed a current held MIDI chord to the chord-submit function when SEQ is
    stopped and ARP is running.
-5. Dispatch due events through the performance scheduler so section/player
+5. Optionally bind percussion config/state; select the percussion engine part
+   and map it to the percussion family/model profile in the FM1 adapter.
+6. Dispatch due events through the performance scheduler so section/player
    allocation and matching NOTE_OFF ownership remain authoritative.
 
 This is a portable host-tested boundary, not a claim that the FM1 hardware
