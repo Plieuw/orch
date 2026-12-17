@@ -254,12 +254,14 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
         }
         if(enc==2u) {
             v=(int16_t)u->percussion->gate+d;
-            if(v<1)v=1; if(v>100)v=100;
+            if(v<1) v=1;
+            if(v>100) v=100;
             u->percussion->gate=(uint8_t)v; return 1;
         }
         if(enc==3u) {
             v=(int16_t)u->percussion->swing+d;
-            if(v<0)v=0; if(v>50)v=50;
+            if(v<0) v=0;
+            if(v>50) v=50;
             u->percussion->swing=(uint8_t)v; return 1;
         }
         break;
