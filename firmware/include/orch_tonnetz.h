@@ -6,7 +6,7 @@ typedef enum { ORCH_ROLE_UPPER_MELODY=0, ORCH_ROLE_INNER_HARMONY, ORCH_ROLE_COUN
 #define ORCH_TONNETZ_LANES 4u
 #define ORCH_TONNETZ_MAX_STEPS 32u
 typedef enum { ORCH_TONNETZ_HOLD=0, ORCH_TONNETZ_P, ORCH_TONNETZ_L, ORCH_TONNETZ_R } orch_tonnetz_transform_t;
-typedef struct { uint8_t transform, velocity, gate; } orch_tonnetz_step_t;
+typedef struct { uint8_t transform, velocity, gate, lane_mask; } orch_tonnetz_step_t;
 typedef struct {
  uint8_t root_pc, minor, step_count, lane_mask;
  uint8_t lane_low[ORCH_TONNETZ_LANES];

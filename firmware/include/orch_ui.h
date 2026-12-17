@@ -40,7 +40,7 @@ typedef struct {
  uint8_t active_voices, voice_steals, rejected_notes;
  uint8_t preset, family, pan, section, expression, excitation;
  uint8_t sequence_running, arp_running;
- uint8_t root_pc, minor, step_count, step_transform, step_velocity, step_gate;
+ uint8_t root_pc, minor, step_count, step_transform, step_velocity, step_gate, step_lane_mask;
  uint8_t arp_mode, arp_gate, arp_octaves, ornament_mask, ornament_probability;
  uint16_t arp_step_ticks;
  uint8_t percussion_preset, percussion_subdivisions, percussion_gate;
@@ -70,6 +70,8 @@ void orch_ui_toggle_arp(orch_ui_t *ui);
 int orch_ui_set_page(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_page_button(orch_ui_t *ui, orch_ui_page_t page);
 void orch_ui_select_step(orch_ui_t *ui, uint8_t step);
+int orch_ui_toggle_step_lane(orch_ui_t *ui);
+int orch_ui_toggle_step_lane(orch_ui_t *ui);
 void orch_ui_select_percussion_step(orch_ui_t *ui,uint8_t step);
 int orch_ui_set_percussion_hit(orch_ui_t *ui,uint8_t slot,uint8_t pitch,
  uint8_t velocity,uint8_t offset);
