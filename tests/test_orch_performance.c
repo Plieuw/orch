@@ -26,6 +26,11 @@ int main(void)
     assert(performance.part_range_center[0] == 43u);
     assert(performance.part_role[0] == ORCH_ROLE_LOW_FOUNDATION);
     assert(orch_performance_apply_preset(&performance, 1u, ORCH_PRESET_VIOLIN));
+    assert(performance.part_family[1] == ORCH_FAMILY_STRINGS);
+    assert(orch_performance_apply_preset(&performance, 2u, ORCH_PRESET_FLUTE));
+    assert(performance.part_family[2] == ORCH_FAMILY_WOODWINDS);
+    assert(orch_performance_apply_preset(&performance, 4u, ORCH_PRESET_TRUMPET));
+    assert(performance.part_family[4] == ORCH_FAMILY_BRASS);
     assert(performance.part_range_low[1] == 55u);
     assert(performance.part_range_high[1] == 96u);
     assert(performance.part_range_center[1] == 74u);
@@ -78,12 +83,38 @@ int main(void)
     event.velocity = 100u;
     event.target_frame = 1234u;
     event.note_id = 88u;
+    event.duration_frames = 1000u;
+    event.duration_ticks = 100u;
     assert(orch_performance_prepare_event(&performance, &cue, &event));
     assert(event.section == 1u);
     assert(event.velocity <= 100u);
     assert(event.pitch == 67u && event.target_frame == 1234u);
     assert(event.note_id == 88u);
 
+    /* Woodwinds receive a phrase-edge release; NOTE_OFF remains untouched. */
+    cue.phrase_phase = 127u;
+    event.duration_frames = 1000u;
+    event.duration_ticks = 100u;
+    assert(orch_performance_prepare_event(&performance, &cue, &event));
+    assert(event.duration_frames == 920u && event.duration_ticks == 92u);
+
+    /* Brass receives a restrained downbeat articulation accent. */
+    event.part = 4u;
+    event.velocity = 100u;
+    event.duration_frames = 1000u;
+    cue.phrase_phase = 0u;
+    cue.downbeat = 1u;
+    assert(orch_performance_prepare_event(&performance, &cue, &event));
+    assert(event.velocity == 106u);
+
+    /* Percussion and note-off are not changed by melodic family shaping. */
+    event.source = ORCH_EVENT_SOURCE_PERCUSSION;
+    event.velocity = 100u;
+    event.duration_frames = 1000u;
+    cue.phrase_phase = 127u;
+    assert(orch_performance_prepare_event(&performance, &cue, &event));
+    assert(event.velocity == 100u && event.duration_frames == 1000u);
+    event.source = ORCH_EVENT_SOURCE_MIDI;
     event.type = ORCH_EVENT_NOTE_OFF;
     event.velocity = 47u;
     assert(orch_performance_prepare_event(&performance, &cue, &event));
