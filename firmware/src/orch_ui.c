@@ -127,6 +127,7 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     step=(uint8_t)(u->selected_step%u->tonnetz->step_count);
     s->page=u->page; s->selected_part=part; s->selected_lane=lane;
     s->selected_lane_part=u->tonnetz->lane_part[lane];
+    memcpy(s->lane_part,u->tonnetz->lane_part,sizeof(s->lane_part));
     s->selected_step=step; s->preset=u->preset[part];
     s->active_voices=orch_engine_active_voices(u->engine);
     s->voice_steals=(uint8_t)(orch_engine_get_voice_steals(u->engine)>255u?255u:orch_engine_get_voice_steals(u->engine));
