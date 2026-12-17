@@ -115,9 +115,8 @@ rejected before scheduling. This helper is a preparation-stage contract and
 must be called by the platform/event adapter for events that use preset
 articulation. NOTE_OFF events bypass pitch-range checks and remain paired by
 their original note ID; a later preset change cannot invalidate a release.
-No automatic cross-part fallback is claimed yet. That next orchestration layer
-must explicitly choose an available compatible part/player and retain the
-original note identity through its release.
+The performance allocator now provides bounded cross-part fallback when each
+part has been configured with its instrument register descriptor.
 
 
 ## Compatible-part fallback and note ownership
@@ -143,3 +142,11 @@ Part register metadata defaults to the full MIDI range until the platform
 adapter configures it from the selected instrument presets. This keeps the
 portable allocator backwards-compatible, but strict per-instrument fallback
 is only active after those register descriptors are populated.
+
+
+`orch_performance_apply_preset(performance, part, preset_id)` copies the
+selected preset's playable low/high/centre and musical role directly into the
+part allocator. The platform adapter should call this alongside
+`orch_preset_apply(engine, part, preset_id)` when a part's instrument changes.
+This keeps synthesis profile setup and orchestral routing metadata in sync,
+without coupling the audio sample loop to preset lookup.
