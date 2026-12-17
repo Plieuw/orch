@@ -1,6 +1,6 @@
 # ORCH UI implementation plan
 
-Status: canonical UI contract. The user's current requirement is seven ORCH screens: HOME, PART, ENVELOPE, PERFORMANCE, TONNETZ/SEQ, ARP and SPACE. See [Canonical ORCH UI port](ORCH_UI_CANONICAL_PORT.md) for the authoritative page map. The HAWK CHUA renderer remains a platform prototype only; its APIs are not copied into this repository.
+Status: canonical UI contract. The user's current requirement is eight ORCH screens: HOME, PART, ENVELOPE, PERFORMANCE, TONNETZ/SEQ, ARP, SPACE and PERCUSSION. See [Canonical ORCH UI port](ORCH_UI_CANONICAL_PORT.md) for the authoritative page map. The HAWK CHUA renderer remains a platform prototype only; its APIs are not copied into this repository.
 
 ## 0. Repository ownership
 
@@ -12,9 +12,9 @@ The current HAWK CHUA `orch/first-engine` renderer is a platform prototype. Its 
 
 The visual reference is documented in [ORCH UI visual specification](ORCH_UI_VISUAL_SPEC.md), with the original six 240 × 124 SVG screen previews plus a dedicated ARP concept. These are design assets, not firmware screenshots.
 
-This plan follows the existing simple FM1 interaction contract in `Plieuw/hawk-chua`, branch `orch/first-engine`, file `docs/ORCH_UI_SIMPLE.md`. That document informs the compact control surface and physical-button mapping; the canonical seven-page model below is authoritative.
+This plan follows the existing simple FM1 interaction contract in `Plieuw/hawk-chua`, branch `orch/first-engine`, file `docs/ORCH_UI_SIMPLE.md`. That document informs the compact control surface and physical-button mapping; the canonical eight-page model below is authoritative.
 
-ORCH needs **seven musical pages**, not a separate page for every instrument, section, articulation or effect. The existing global MIDI/GLO page remains a platform page and is not counted as an ORCH musical page.
+ORCH needs **eight musical pages**, not a separate page for every instrument, section, articulation or effect. The existing global MIDI/GLO page remains a platform page and is not counted as an ORCH musical page.
 
 Keep the existing physical page buttons, four encoders, SELECT, PRESETS, PLAY and SAVE. Do not introduce a new menu system, touch-only interaction, nested modal navigation or a large parameter matrix. Keep the legacy HAWK CHUA UI and preset behavior unchanged when `FELUCCA_ORCH=0`.
 
@@ -22,7 +22,7 @@ The ORCH interface should look and feel like a compact orchestral instrument: a 
 
 ## 2. Page count and information architecture
 
-Seven ORCH pages cover the current engine architecture. SEQ and ARP have independent pages and independent control surfaces, while sharing Tonnetz note material and the musical clock.
+Eight ORCH pages cover the current engine architecture. SEQ and ARP have independent pages and independent control surfaces, while sharing Tonnetz note material and the musical clock.
 
 | Page | Architectural owner | Main purpose |
 |---|---|---|
@@ -32,7 +32,7 @@ Seven ORCH pages cover the current engine architecture. SEQ and ARP have indepen
 | PERFORMANCE | Conductor / player / articulation | Expression, excitation, articulation and realism |
 | TONNETZ / SEQ | Composition / event source | Harmonic path, four lanes, sequence step, velocity and gate |
 | ARP | Tonnetz ARP-pattern engine | Independent pattern traversal, direction, rate, octave span and gate |
-| SPACE | Section mixer / shared reverb | Shared room and section sends |
+| SPACE | Section mixer / shared reverb | Shared room and section sends |\n| PERCUSSION | Channel-10 rhythm layer | 16-step pattern, hit slots and drum-ARP subdivisions |
 
 The existing GLO/MIDI page remains available for transport, channels and clock. It is a platform page, not an ORCH musical page. Diagnostics are summarized on HOME.
 
