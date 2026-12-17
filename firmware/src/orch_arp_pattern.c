@@ -19,6 +19,20 @@ void orch_arp_pattern_init(orch_arp_pattern_state_t *s)
  s->next_event_id=0x30000000u;
  s->direction=1u;
 }
+/* Four-step phrase tables are read only at event-generation time. They
+ * describe chord-tone order, never new harmony. Octave lifts are optional
+ * and remain subject to the configured span and MIDI/register validation. */
+static const uint8_t s_family_order[3][4] = {
+ {0u,1u,2u,1u}, /* strings: connected bowing arc */
+ {0u,2u,1u,2u}, /* woodwinds: breath-shaped leap and return */
+ {0u,0u,2u,1u}  /* brass: anchored opening, then response */
+};
+static const uint8_t s_family_octave[3][4] = {
+ {0u,0u,1u,0u},
+ {0u,0u,0u,1u},
+ {0u,1u,0u,0u}
+};
+
 static uint8_t select_index(orch_arp_pattern_state_t *s,
  const orch_arp_pattern_config_t *c,uint8_t count,uint8_t *octave)
 {
@@ -27,6 +41,16 @@ static uint8_t select_index(orch_arp_pattern_state_t *s,
  uint16_t period;
  *octave=0u;
  switch((orch_arp_pattern_mode_t)c->mode) {
+ case ORCH_ARP_PATTERN_STRINGS:
+ case ORCH_ARP_PATTERN_WOODWINDS:
+ case ORCH_ARP_PATTERN_BRASS: {
+  uint8_t family=(uint8_t)(c->mode-ORCH_ARP_PATTERN_STRINGS);
+  uint8_t step=(uint8_t)(s->cursor&3u);
+  idx=(uint8_t)(s_family_order[family][step]%count);
+  *octave=s_family_octave[family][step];
+  if(*octave>span) *octave=0u;
+  break;
+ }
  case ORCH_ARP_PATTERN_DOWN:
   idx=(uint8_t)(count-1u-(s->cursor%count));
   *octave=(uint8_t)((s->cursor/count)%(span+1u));
