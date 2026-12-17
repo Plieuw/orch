@@ -35,6 +35,38 @@ void orch_ui_init(orch_ui_t *u, orch_engine_t *e, orch_performance_t *p,
     u->ornaments=o; u->space=s; u->sequence_running=seq; u->arp_running=arp;
     for(i=0u;i<ORCH_MAX_PARTS;i++) u->preset[i]=(uint8_t)ORCH_PRESET_VIOLIN;
 }
+void orch_ui_bind_transport(orch_ui_t *u, orch_transport_t *t)
+{
+    if(!u) return;
+    u->transport=t;
+    if(!t) return;
+    if(u->sequence_running)
+        orch_transport_set_sequence_running(t,*u->sequence_running);
+    if(u->arp_running)
+        orch_transport_set_arp_running(t,*u->arp_running);
+    u->sequence_running=&t->sequence_running;
+    u->arp_running=&t->arp_running;
+}
+void orch_ui_set_sequence_running(orch_ui_t *u, uint8_t running)
+{
+    if(!u) return;
+    if(u->transport) orch_transport_set_sequence_running(u->transport,running);
+    else if(u->sequence_running) *u->sequence_running=(uint8_t)(running!=0u);
+}
+void orch_ui_set_arp_running(orch_ui_t *u, uint8_t running)
+{
+    if(!u) return;
+    if(u->transport) orch_transport_set_arp_running(u->transport,running);
+    else if(u->arp_running) *u->arp_running=(uint8_t)(running!=0u);
+}
+void orch_ui_toggle_sequence(orch_ui_t *u)
+{
+    if(u) orch_ui_set_sequence_running(u,(uint8_t)!(u->sequence_running?*u->sequence_running:0u));
+}
+void orch_ui_toggle_arp(orch_ui_t *u)
+{
+    if(u) orch_ui_set_arp_running(u,(uint8_t)!(u->arp_running?*u->arp_running:0u));
+}
 int orch_ui_set_page(orch_ui_t *u, orch_ui_page_t page)
 {
     if(!u || (unsigned)page>=ORCH_UI_PAGE_COUNT) return 0;
