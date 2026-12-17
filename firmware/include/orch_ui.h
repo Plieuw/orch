@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef ORCH_UI_H
+#define ORCH_UI_H
+#include <stdint.h>
+#include "orch_engine.h"
+#include "orch_instrument_preset.h"
+#include "orch_performance.h"
+#include "orch_tonnetz.h"
+#include "orch_arp_pattern.h"
+#include "orch_arp.h"
+#include "orch_space_control.h"
+
+#define ORCH_UI_PAGE_COUNT 7u
+#define ORCH_UI_ENCODERS 4u
+
+typedef enum {
+    ORCH_UI_HOME=0, ORCH_UI_PART, ORCH_UI_ENVELOPE, ORCH_UI_PERFORMANCE,
+    ORCH_UI_SEQUENCE, ORCH_UI_ARP, ORCH_UI_SPACE
+} orch_ui_page_t;
+
+typedef struct {
+    orch_ui_page_t page;
+    uint8_t selected_part, selected_lane, selected_step;
+    uint8_t preset[ORCH_MAX_PARTS];
+    orch_engine_t *engine;
+    orch_performance_t *performance;
+    orch_tonnetz_config_t *tonnetz;
+    orch_arp_pattern_config_t *arp_pattern;
+    orch_arp_config_t *ornaments;
+    orch_space_control_t *space;
+    uint8_t *sequence_running;
+    uint8_t *arp_running;
+} orch_ui_t;
+
+typedef struct {
+    orch_ui_page_t page;
+    uint8_t selected_part, selected_lane, selected_step;
+    uint8_t active_voices, voice_steals, rejected_notes;
+    uint8_t preset, family, pan, section, expression, excitation;
+    uint8_t sequence_running, arp_running;
+    uint8_t root_pc, minor, step_count, step_transform, step_velocity, step_gate;
+    uint8_t arp_mode, arp_gate, arp_octaves, ornament_mask, ornament_probability;
+    uint16_t arp_step_ticks;
+    orch_adsr_t adsr;
+    uint8_t room, decay, damping, wet, room_focus;
+    uint8_t available_encoders;
+} orch_ui_snapshot_t;
+
+void orch_ui_init(orch_ui_t *ui, orch_engine_t *engine,
+                  orch_performance_t *performance,
+                  orch_tonnetz_config_t *tonnetz,
+                  orch_arp_pattern_config_t *arp_pattern,
+                  orch_arp_config_t *ornaments,
+                  orch_space_control_t *space,
+                  uint8_t *sequence_running, uint8_t *arp_running);
+int orch_ui_set_page(orch_ui_t *ui, orch_ui_page_t page);
+void orch_ui_page_button(orch_ui_t *ui, orch_ui_page_t page);
+void orch_ui_select_step(orch_ui_t *ui, uint8_t step);
+int orch_ui_read(const orch_ui_t *ui, orch_ui_snapshot_t *snapshot);
+/* Encoder values are signed detents. Returns 1 only when a live parameter changed. */
+int orch_ui_adjust_encoder(orch_ui_t *ui, uint8_t encoder, int16_t detents);
+#endif
