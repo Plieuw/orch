@@ -6,7 +6,11 @@ does not enter Tonnetz chord construction or melodic chord-ARP traversal.
 ## Pattern model
 
 Five fixed 16-step tables are provided: Orchestral, March, Timpani, Texture
-and Roll. Each step has three bounded hit slots. A hit contains a literal GM
+and Roll. Each step has three bounded hit slots. `orch_percussion_set_hit` edits a selected
+step/slot with a validated literal GM pitch, velocity and 1/16-step offset;
+`orch_percussion_clear_hit` removes it. The UI keeps its percussion step cursor
+independent from the Tonnetz sequence cursor, so editing drum steps never moves
+the harmonic selection. A hit contains a literal GM
 percussion pitch, velocity and a 1/16-step offset; zero pitch means empty.
 
 The drum-ARP density control repeats each active hit 1, 2 or 4 times inside
