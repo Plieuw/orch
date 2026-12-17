@@ -71,7 +71,7 @@ int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
 int orch_performance_assign_player_event(orch_performance_t *p,
                                          orch_event_t *event)
 {
-    uint8_t i, part, chosen = ORCH_MAX_PARTS, player = ORCH_PERFORMANCE_PLAYERS;
+    uint8_t i, part, count, chosen = ORCH_MAX_PARTS, player = ORCH_PERFORMANCE_PLAYERS;
     uint16_t best_score = 0xffffu;
     if (!p || !event || event->part >= ORCH_MAX_PARTS || !event->note_id)
         return 0;
