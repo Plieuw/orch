@@ -452,3 +452,22 @@ invalidated too; routes for an old part still used by another lane are kept.
 Repeating an assignment to the already-selected part is a no-op, preserving
 voice-leading history. This is a control-event operation only; active notes
 remain owned by their original NOTE_ON destination and release by note ID.
+
+
+## Conductor-coloured Tonnetz voice-leading
+
+The transport passes its latest conductor cue into the Tonnetz event generator.
+The cue applies only a small bounded preference among already-legal chord
+tones: downbeats can favour the root, phrase edges can reinforce the
+foundation, and the phrase centre can open upper/breathing/brass lines toward
+the third or fifth. These are colour preferences, not new harmony or a
+conductor-authored melody.
+
+Each semitone of movement still costs 16 points. Existing role colour is
+bounded to 0..8 and the conductor bonus to 0..4, so conductor phrasing cannot
+pull a lane away from a closer shared chord tone merely for a phrase accent.
+Instrument register, chord membership, lane ordering, atomic rejection,
+note IDs and event timing remain unchanged. The old
+`orch_tonnetz_next_step()` API remains as a compatibility wrapper with no
+conductor cue; the shared transport uses the cued entry point. This adds only
+bounded event-generation arithmetic, no state, heap, DSP or audio-loop work.

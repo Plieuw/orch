@@ -179,6 +179,43 @@ int main(void)
     orch_tonnetz_init(&s,&c);
     n=orch_tonnetz_next_step(&s,&c,5000u,96u,1000u,24u,e,ORCH_TONNETZ_LANES);
     assert(n==2u && e[0].part==5u && e[1].part==5u);
+
+    /* The conductor colours close chord-tone choices without defeating
+       common-tone movement or changing the Tonnetz harmony. */
+    {
+        orch_tonnetz_config_t colour;
+        orch_tonnetz_state_t down_state, phrase_state;
+        orch_conductor_cue_t down = {0}, phrase = {0};
+        orch_event_t down_event[ORCH_TONNETZ_LANES];
+        orch_event_t phrase_event[ORCH_TONNETZ_LANES];
+        orch_tonnetz_config_init(&colour);
+        colour.root_pc=0u; colour.minor=0u; colour.lane_mask=0x01u;
+        assert(orch_tonnetz_set_lane_range(&colour,0u,60u,64u,62u));
+        assert(orch_tonnetz_set_lane_role(&colour,0u,ORCH_ROLE_UPPER_MELODY));
+        orch_tonnetz_init(&down_state,&colour);
+        orch_tonnetz_init(&phrase_state,&colour);
+        down.downbeat=1u; down.phrase_phase=0u;
+        phrase.downbeat=0u; phrase.phrase_phase=64u;
+        assert(orch_tonnetz_next_step_cued(&down_state,&colour,&down,
+            0u,0u,100u,24u,down_event,ORCH_TONNETZ_LANES)==1u);
+        assert(orch_tonnetz_next_step_cued(&phrase_state,&colour,&phrase,
+            0u,0u,100u,24u,phrase_event,ORCH_TONNETZ_LANES)==1u);
+        assert(down_event[0].pitch==60u); /* downbeat: root */
+        assert(phrase_event[0].pitch==64u); /* phrase centre: third */
+        assert(down_state.root_pc==phrase_state.root_pc);
+        assert(down_event[0].note_id==phrase_event[0].note_id);
+        /* A one-semitone movement to a shared tone still beats all cue colour. */
+        colour.step_count=2u;
+        colour.steps[1].transform=ORCH_TONNETZ_R;
+        assert(orch_tonnetz_set_lane_role(&colour,0u,ORCH_ROLE_LOW_FOUNDATION));
+        down.downbeat=0u; down.phrase_phase=64u;
+        orch_tonnetz_init(&down_state,&colour);
+        assert(orch_tonnetz_next_step_cued(&down_state,&colour,&down,
+            0u,0u,100u,24u,down_event,ORCH_TONNETZ_LANES)==1u);
+        assert(orch_tonnetz_next_step_cued(&down_state,&colour,&down,
+            100u,24u,100u,24u,down_event,ORCH_TONNETZ_LANES)==1u);
+        assert(down_event[0].pitch==60u); /* shared C remains anchored */
+    }
     puts("ORCH Tonnetz: P/L/R harmony, deterministic voicing, explicit lane routing, metrics: ok");
     return 0;
 }

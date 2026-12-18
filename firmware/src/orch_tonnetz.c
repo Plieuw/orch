@@ -25,6 +25,34 @@ static uint16_t role_cost(orch_part_role_t role,uint8_t pc,uint8_t root,uint8_t 
  }
  return 8u;
 }
+
+/* The cue only colours chord-tone ties; it cannot overcome one semitone of
+ * voice-leading movement (16 points versus at most 12 points of colour). */
+static uint8_t conductor_tone_bonus(orch_part_role_t role,uint8_t pc,
+                                    uint8_t root,uint8_t third,uint8_t fifth,
+                                    const orch_conductor_cue_t *cue)
+{
+ if(!cue) return 0u;
+ if(cue->downbeat) {
+  if(pc==root && (role==ORCH_ROLE_LOW_FOUNDATION ||
+                  role==ORCH_ROLE_BRASS_SUPPORT ||
+                  role==ORCH_ROLE_UPPER_MELODY)) return 4u;
+  return 0u;
+ }
+ if(cue->phrase_phase<20u || cue->phrase_phase>=108u) {
+  if(pc==root && (role==ORCH_ROLE_LOW_FOUNDATION ||
+                  role==ORCH_ROLE_BRASS_SUPPORT)) return 4u;
+  return 0u;
+ }
+ if(cue->phrase_phase>=40u && cue->phrase_phase<=88u) {
+  if((pc==third || pc==fifth) &&
+     (role==ORCH_ROLE_UPPER_MELODY ||
+      role==ORCH_ROLE_BREATHING_LINE ||
+      role==ORCH_ROLE_BRASS_SUPPORT)) return 4u;
+ }
+ return 0u;
+}
+
 static void transform(uint8_t *root, uint8_t *minor, uint8_t op)
 {
  uint8_t r=*root, m=*minor;
@@ -93,9 +121,9 @@ int orch_tonnetz_reset_lane_history(orch_tonnetz_state_t *s,uint8_t lane)
  s->has_voicing=(uint8_t)(s->voiced_lane_mask!=0u);
  return 1;
 }
-uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c,
- uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
- orch_event_t *out,uint8_t capacity)
+uint8_t orch_tonnetz_next_step_cued(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c,
+ const orch_conductor_cue_t *cue,uint32_t frame,uint32_t tick,
+ uint32_t step_frames,uint32_t step_ticks,orch_event_t *out,uint8_t capacity)
 {
  orch_tonnetz_state_t next;
  uint8_t i,n=0u,required=0u,step,root,minor,vel,gate,lane_mask;
@@ -146,6 +174,11 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
      */
     cost=(uint16_t)(((k>target)?(k-target):(target-k))*16u);
     cost=(uint16_t)(cost+role_cost(c->lane_role[lane],(uint8_t)(k%12u),pc[0],pc[1],pc[2]));
+    {
+     uint8_t bonus=conductor_tone_bonus(c->lane_role[lane],
+       (uint8_t)(k%12u),pc[0],pc[1],pc[2],cue);
+     cost=(cost>bonus)?(uint16_t)(cost-bonus):0u;
+    }
     if(has_previous && (uint16_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
     if(!found || cost<best_cost) { best=(uint8_t)k; best_cost=cost; found=1u; }
    }
@@ -179,6 +212,15 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
  *s=next;
  return n;
 }
+
+uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c,
+ uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
+ orch_event_t *out,uint8_t capacity)
+{
+ return orch_tonnetz_next_step_cued(s,c,0,frame,tick,step_frames,step_ticks,
+                                    out,capacity);
+}
+
 void orch_tonnetz_get_metrics(const orch_tonnetz_state_t *s,uint8_t *degree,uint8_t *transitions,uint8_t *motion)
 {
  if(!s) return;

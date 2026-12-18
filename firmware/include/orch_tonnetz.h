@@ -2,6 +2,7 @@
 #ifndef ORCH_TONNETZ_H
 #define ORCH_TONNETZ_H
 #include "orch_event.h"
+#include "orch_conductor.h"
 typedef enum { ORCH_ROLE_UPPER_MELODY=0, ORCH_ROLE_INNER_HARMONY, ORCH_ROLE_COUNTERLINE, ORCH_ROLE_LOW_FOUNDATION, ORCH_ROLE_BREATHING_LINE, ORCH_ROLE_BRASS_SUPPORT, ORCH_ROLE_PERCUSSIVE_ACCENT } orch_part_role_t;
 #define ORCH_TONNETZ_LANES 4u
 #define ORCH_TONNETZ_MAX_STEPS 32u
@@ -32,6 +33,11 @@ int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *config, uint8_t lane,
 int orch_tonnetz_set_lane_role(orch_tonnetz_config_t *config, uint8_t lane, orch_part_role_t role);
 /* Several lanes may target one part; that part's player pool provides divisi. */
 int orch_tonnetz_set_lane_part(orch_tonnetz_config_t *config, uint8_t lane, uint8_t part);
+uint8_t orch_tonnetz_next_step_cued(orch_tonnetz_state_t *state,
+ const orch_tonnetz_config_t *config,const orch_conductor_cue_t *cue,
+ uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
+ orch_event_t *out,uint8_t capacity);
+/* Compatibility entry point without conductor colour preferences. */
 uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *state,const orch_tonnetz_config_t *config,
  uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
  orch_event_t *out,uint8_t capacity);

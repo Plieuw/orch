@@ -186,8 +186,9 @@ int orch_transport_sequence_step(orch_transport_t *t,uint32_t frame,
   percussion_bound=1u;
  }
 
- chord_count=orch_tonnetz_next_step(t->tonnetz_state,t->tonnetz_config,
-  frame,tick,step_frames,step_ticks,chord,ORCH_TRANSPORT_CHORD_EVENTS);
+ chord_count=orch_tonnetz_next_step_cued(t->tonnetz_state,t->tonnetz_config,
+  t->conductor_cue_valid?&t->conductor_cue:0,frame,tick,step_frames,step_ticks,
+  chord,ORCH_TRANSPORT_CHORD_EVENTS);
  if(!chord_count) return 0;
 
  if(t->arp_running) {
