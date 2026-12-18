@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_transport.h"
+#include "orch_instrument_preset.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -84,6 +85,55 @@ int main(void) {
  assert(ts.step_index==before.step_index);
  assert(memcmp(&ps,&ps_before,sizeof(ps))==0);
  assert(transport.rejected_batches!=0u);
+ /* Per-part preset phrasing is applied by the shared transport, not left
+  * as an optional adapter-side helper. The conductor chooses one of four
+  * phrase cells; sequence and ARP retain their separate articulation gates. */
+ orch_tonnetz_config_init(&tc); orch_tonnetz_init(&ts,&tc);
+ orch_arp_pattern_config_init(&ac); orch_arp_pattern_init(&as);
+ orch_scheduler_init(&scheduler);
+ orch_transport_init(&transport,&tc,&ts,&ac,&as,&scheduler);
+ orch_transport_set_sequence_running(&transport,1u);
+ assert(orch_transport_set_part_preset(&transport,0u,ORCH_PRESET_VIOLIN));
+ assert(!orch_transport_set_part_preset(&transport,8u,ORCH_PRESET_VIOLIN));
+ assert(!orch_transport_set_part_preset(&transport,0u,255u));
+ { orch_conductor_cue_t cue; memset(&cue,0,sizeof(cue));
+   cue.dynamics=127u; cue.phrase_phase=0u;
+   orch_transport_set_conductor_cue(&transport,&cue); }
+ assert(orch_transport_sequence_step(&transport,10000u,960u,1000u,96u));
+ { uint8_t found=0u;
+   for(i=0u;i<scheduler.count;i++) if(scheduler.events[i].type==ORCH_EVENT_NOTE_ON &&
+      scheduler.events[i].part==0u) {
+    assert(scheduler.events[i].velocity==104u);
+    assert(scheduler.events[i].duration_frames==768u);
+    found=1u; break;
+   }
+   assert(found);
+ }
+
+ /* ARP profile gate updates the paired NOTE_OFF deadline by note ID. */
+ orch_tonnetz_init(&ts,&tc); orch_arp_pattern_init(&as);
+ orch_scheduler_init(&scheduler);
+ orch_transport_set_arp_running(&transport,1u);
+ orch_transport_set_arp_steps_per_chord(&transport,4u);
+ assert(orch_transport_sequence_step(&transport,20000u,1056u,1000u,96u));
+ { uint8_t found=0u; uint32_t note_id=0u,off_frame=0u,on_frame=0u,duration=0u;
+   for(i=0u;i<scheduler.count;i++) {
+    orch_event_t *ev=&scheduler.events[i];
+    if(ev->type==ORCH_EVENT_NOTE_ON && ev->source==ORCH_EVENT_SOURCE_ARP &&
+       ev->part==0u) {
+     note_id=ev->note_id; on_frame=ev->target_frame; duration=ev->duration_frames;
+     assert(ev->duration_frames==4364u);
+     assert(ev->velocity==100u); found=1u; break;
+    }
+   }
+   assert(found);
+   found=0u;
+   for(i=0u;i<scheduler.count;i++) if(scheduler.events[i].type==ORCH_EVENT_NOTE_OFF &&
+      scheduler.events[i].note_id==note_id) {
+     off_frame=scheduler.events[i].target_frame; found=1u; break;
+   }
+   assert(found && off_frame==on_frame+duration);
+ }
  puts("ORCH transport tests passed");
  return 0;
 }
