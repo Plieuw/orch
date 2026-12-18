@@ -15,6 +15,7 @@ int main(void)
 
     orch_engine_init(&engine);
     orch_performance_init(&performance);
+    performance.conductor_divisi = 1u; /* (these cases test conductor divisi) */
 
     assert(orch_performance_set_part_section(&performance, 0u, 0u));
     assert(orch_performance_set_part_section(&performance, 1u, 0u));
@@ -150,6 +151,7 @@ int main(void)
         uint8_t k;
         orch_engine_init(&engine);
         orch_performance_init(&performance);
+        performance.conductor_divisi = 1u; /* (these cases test conductor divisi) */
         orch_scheduler_init(&scheduler);
         assert(orch_performance_set_part_players(&performance, 0u, 0u, 4u));
         assert(!orch_performance_set_part_players(&performance, 1u, 0u, 4u));
@@ -220,6 +222,7 @@ int main(void)
         orch_event_t note = {0}, release;
         orch_engine_init(&engine);
         orch_performance_init(&performance);
+        performance.conductor_divisi = 1u; /* (these cases test conductor divisi) */
         orch_scheduler_init(&scheduler);
         assert(orch_performance_set_part_register(&performance, 0u, 40u, 60u,
                                                    54u, ORCH_ROLE_LOW_FOUNDATION));
@@ -257,6 +260,7 @@ int main(void)
         orch_event_t note = {0}, release;
         orch_engine_init(&engine);
         orch_performance_init(&performance);
+        performance.conductor_divisi = 1u; /* (these cases test conductor divisi) */
         assert(orch_performance_set_part_register(&performance, 0u, 48u, 84u,
                                                    64u, ORCH_ROLE_INNER_HARMONY));
         assert(orch_performance_set_part_register(&performance, 1u, 48u, 84u,
@@ -274,6 +278,7 @@ int main(void)
         assert(release.part == 1u && !performance.player_active[release.player]);
 
         orch_performance_init(&performance);
+        performance.conductor_divisi = 1u; /* (these cases test conductor divisi) */
         assert(orch_performance_set_part_register(&performance, 0u, 48u, 84u,
                                                    64u, ORCH_ROLE_INNER_HARMONY));
         assert(orch_performance_set_part_register(&performance, 2u, 48u, 84u,
@@ -293,6 +298,7 @@ int main(void)
         orch_event_t first = {0}, second = {0}, next_phrase = {0}, release;
         orch_engine_init(&engine);
         orch_performance_init(&performance);
+        performance.conductor_divisi = 1u; /* (these cases test conductor divisi) */
         assert(orch_performance_set_part_register(&performance, 0u, 48u, 84u,
                                                    64u, ORCH_ROLE_INNER_HARMONY));
         assert(orch_performance_set_part_register(&performance, 1u, 48u, 84u,
@@ -336,5 +342,26 @@ int main(void)
     }
 
     puts("ORCH performance adapter: conductor, section routing and four-player divisi allocation: ok");
+    /* Default: the musician's orchestration. A note stays on its own part while
+     * that part has a free player in range, whatever the conductor's phrase role;
+     * other parts take only the overflow. */
+    {
+        orch_event_t ev;
+        uint8_t k, moved = 0u;
+        orch_performance_init(&performance);
+        assert(performance.conductor_divisi == 0u);
+        for (k = 0u; k < 4u; ++k) {
+            memset(&ev, 0, sizeof(ev));
+            ev.type = ORCH_EVENT_NOTE_ON; ev.part = 0u; ev.pitch = 62u; ev.velocity = 90u;
+            ev.note_id = 900u + k;
+            assert(orch_performance_assign_player_event(&performance, &ev));
+            if (ev.part != 0u) moved++;
+        }
+        assert(moved < 4u);
+        memset(&ev, 0, sizeof(ev));
+        ev.type = ORCH_EVENT_NOTE_ON; ev.part = 0u; ev.pitch = 62u; ev.velocity = 90u; ev.note_id = 990u;
+        orch_performance_init(&performance);
+        assert(orch_performance_assign_player_event(&performance, &ev) && ev.part == 0u);
+    }
     return 0;
 }
