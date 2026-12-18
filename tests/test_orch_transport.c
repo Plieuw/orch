@@ -184,7 +184,7 @@ int main(void) {
   memset(&cue,0,sizeof(cue)); cue.dynamics=127u; cue.downbeat=1u;
   orch_transport_set_conductor_cue(&transport,&cue);
   assert(orch_transport_sequence_step(&transport,0u,0u,100u,24u));
-  assert(orch_scheduler_pending(&scheduler)==1u);
+  assert(orch_scheduler_pending(&scheduler)==2u); /* NOTE_ON + generated NOTE_OFF */
   first=&scheduler.events[0];
   assert(first->type==ORCH_EVENT_NOTE_ON && first->pitch==60u);
   orch_tonnetz_init(&ts,&tc);
