@@ -47,6 +47,10 @@ Tonnetz path → four lane events with explicit lane-to-part destinations → op
 
 A user may bypass the arp pattern and play the four lanes directly. Ornament processing is independently optional. The conductor may shape phrasing and dynamics, but cannot silently reharmonize, transpose or delete source notes.
 
+## Preset-specific ARP voicing
+
+The shared transport now consumes each bound preset's four-cell `arp_order` and `octave_lift` profile. For every orchestra part independently, each generated ARP note selects an existing tone from the current Tonnetz chord, sorted by pitch; the selected tone becomes the ARP note's parent. This changes neither the chord itself nor the Tonnetz progression. An optional octave lift is applied only when the lifted pitch remains within both MIDI range and the selected preset's playable register. If no eligible chord tone or legal lift exists, the original generated pitch is retained rather than clamped or transposed to an unrelated note. The paired NOTE_OFF receives the same final pitch and parent identity, and its release deadline continues to follow the shaped gate. The four-cell profile is phase-rotated by the conductor phrase cell, while each part keeps its own bounded ARP phrase cursor. No new audio tables, heap allocation, per-voice storage or sample-loop work is introduced.
+
 ## Per-part preset phrasing in the shared transport
 
 The transport can bind an instrument preset to each destination orchestra part with
