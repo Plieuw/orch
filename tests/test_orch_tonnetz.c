@@ -207,6 +207,7 @@ int main(void)
         /* A one-semitone movement to a shared tone still beats all cue colour. */
         colour.step_count=2u;
         colour.steps[1].transform=ORCH_TONNETZ_R;
+        assert(orch_tonnetz_set_lane_role(&colour,0u,ORCH_ROLE_LOW_FOUNDATION));
         down.downbeat=0u; down.phrase_phase=64u;
         orch_tonnetz_init(&down_state,&colour);
         assert(orch_tonnetz_next_step_cued(&down_state,&colour,&down,
