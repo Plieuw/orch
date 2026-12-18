@@ -147,13 +147,29 @@ static uint16_t conductor_role_cost(const orch_performance_t *p,
     }
 }
 
+#define ORCH_DIVISI_ROUTE_BONUS 256u
+
+static uint32_t current_phrase_index(const orch_performance_t *p)
+{
+    uint32_t phrase_ticks;
+    if (!p->expression_initialized) return 0u;
+    phrase_ticks = (uint32_t)p->conductor.ticks_per_quarter *
+                   (uint32_t)p->conductor.phrase_beats;
+    if (!phrase_ticks) return 0u;
+    return p->last_cue.musical_tick / phrase_ticks;
+}
+
 int orch_performance_assign_player_event(orch_performance_t *p,
                                          orch_event_t *event)
 {
     uint8_t i, part, count, chosen = ORCH_MAX_PARTS, player = ORCH_PERFORMANCE_PLAYERS;
+    uint8_t source_part, source_candidate_available = 0u;
+    uint32_t phrase_index;
     uint16_t best_score = 0xffffu;
     if (!p || !event || event->part >= ORCH_MAX_PARTS || !event->note_id)
         return 0;
+    source_part = event->part;
+    phrase_index = current_phrase_index(p);
     if (event->type == ORCH_EVENT_NOTE_ON) {
         for (i = 0u; i < ORCH_PERFORMANCE_PLAYERS; ++i) {
             if (p->player_active[i] && p->player_note_id[i] == event->note_id) {
@@ -177,12 +193,23 @@ int orch_performance_assign_player_event(orch_performance_t *p,
                 if (!p->player_active[slot]) { free_player = slot; break; }
             }
             if (free_player == ORCH_PERFORMANCE_PLAYERS) continue;
+            if (part == source_part) source_candidate_available = 1u;
             distance = (uint16_t)((event->pitch > p->part_range_center[part]) ?
                 (event->pitch - p->part_range_center[part]) :
                 (p->part_range_center[part] - event->pitch));
-            score = (uint16_t)(distance + ((part == event->part) ? 0u : 128u) +
-                ((p->part_role[part] == p->part_role[event->part]) ? 0u : 16u) +
+            score = (uint16_t)(distance + ((part == source_part) ? 0u : 128u) +
+                ((p->part_role[part] == p->part_role[source_part]) ? 0u : 16u) +
                 conductor_role_cost(p, p->part_role[part]));
+            /* Keep a melodic source's destination stable within one phrase.
+             * The preference is soft: range and free-player checks above remain
+             * hard constraints, and a new phrase is scored afresh. */
+            if (event->source != ORCH_EVENT_SOURCE_PERCUSSION &&
+                (p->divisi_route_valid_mask & (uint8_t)(1u << source_part)) &&
+                p->divisi_route_phrase[source_part] == phrase_index &&
+                p->divisi_route_part[source_part] == part) {
+                score = (score > ORCH_DIVISI_ROUTE_BONUS) ?
+                    (uint16_t)(score - ORCH_DIVISI_ROUTE_BONUS) : 0u;
+            }
             if (chosen == ORCH_MAX_PARTS || score < best_score) {
                 chosen = part; player = free_player; best_score = score;
             }
@@ -190,6 +217,12 @@ int orch_performance_assign_player_event(orch_performance_t *p,
         if (chosen == ORCH_MAX_PARTS) {
             ++p->rejected_player_events;
             return 0;
+        }
+        if (event->source != ORCH_EVENT_SOURCE_PERCUSSION &&
+            source_candidate_available) {
+            p->divisi_route_part[source_part] = chosen;
+            p->divisi_route_phrase[source_part] = phrase_index;
+            p->divisi_route_valid_mask |= (uint8_t)(1u << source_part);
         }
         p->player_active[player] = 1u;
         p->player_part[player] = chosen;

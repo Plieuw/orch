@@ -269,6 +269,54 @@ int main(void)
         assert(note.part == 2u);
     }
 
+    /* Divisi keeps its destination through a phrase, then reevaluates at
+       the next phrase. A cue change cannot steal a held note's NOTE_OFF. */
+    {
+        orch_event_t first = {0}, second = {0}, next_phrase = {0}, release;
+        orch_engine_init(&engine);
+        orch_performance_init(&performance);
+        assert(orch_performance_set_part_register(&performance, 0u, 48u, 84u,
+                                                   64u, ORCH_ROLE_INNER_HARMONY));
+        assert(orch_performance_set_part_register(&performance, 1u, 48u, 84u,
+                                                   64u, ORCH_ROLE_UPPER_MELODY));
+        assert(orch_performance_set_part_register(&performance, 2u, 48u, 84u,
+                                                   64u, ORCH_ROLE_LOW_FOUNDATION));
+        orch_performance_update(&performance, &engine, 864u, &cue);
+        first.type = ORCH_EVENT_NOTE_ON; first.part = 0u; first.pitch = 64u;
+        first.velocity = 90u; first.note_id = 810u;
+        assert(orch_performance_assign_player_event(&performance, &first));
+        assert(first.part == 1u);
+
+        orch_performance_update(&performance, &engine, 1400u, &cue);
+        second = first; second.part = 0u; second.note_id = 811u;
+        second.pitch = 65u; second.player = 0u;
+        assert(orch_performance_assign_player_event(&performance, &second));
+        assert(second.part == 1u);
+
+        release = first; release.type = ORCH_EVENT_NOTE_OFF; release.part = 0u;
+        assert(orch_performance_assign_player_event(&performance, &release));
+        assert(release.part == 1u);
+
+        orch_performance_update(&performance, &engine, 1536u, &cue);
+        next_phrase.type = ORCH_EVENT_NOTE_ON; next_phrase.part = 0u;
+        next_phrase.pitch = 64u; next_phrase.velocity = 90u;
+        next_phrase.note_id = 812u;
+        assert(orch_performance_assign_player_event(&performance, &next_phrase));
+        assert(next_phrase.part == 2u);
+
+        /* Percussion is always pinned to its requested part, even when the
+           melodic route cache would otherwise prefer another destination. */
+        {
+            orch_event_t drum = {0};
+            drum.type = ORCH_EVENT_NOTE_ON;
+            drum.source = ORCH_EVENT_SOURCE_PERCUSSION;
+            drum.part = 0u; drum.pitch = 64u; drum.velocity = 100u;
+            drum.note_id = 813u;
+            assert(orch_performance_assign_player_event(&performance, &drum));
+            assert(drum.part == 0u);
+        }
+    }
+
     puts("ORCH performance adapter: conductor, section routing and four-player divisi allocation: ok");
     return 0;
 }

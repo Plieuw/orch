@@ -373,3 +373,27 @@ for a small scoring advantage. Role remains a deterministic colour choice
 when candidates are close in movement cost. Existing register, chord-membership,
 non-crossing and atomic-rejection rules remain hard constraints. The bounded
 search and state size are unchanged; this is event-generation arithmetic only.
+
+
+### Phrase-stable conductor divisi routing
+
+Melodic divisi now remembers the selected destination part per requested source
+part and conductor phrase. Within the same phrase, a bounded continuity bonus
+discourages note-to-note switching between instrument groups as phrase phase
+and role preferences evolve. At a phrase boundary the previous preference
+expires and the conductor can select a new compatible destination. The phrase
+identity is derived from the latest musical tick divided by the configured
+phrase length (ticks per quarter multiplied by phrase beats).
+
+The route cache is fixed-size (one destination and phrase index per source
+part). It is updated only after a NOTE_ON has found a compatible part and free
+player. Pitch range and player availability remain hard constraints: if the
+remembered destination cannot play the note or has no free player, the
+allocator searches other compatible parts. NOTE_OFF still resolves solely by
+immutable note ID to the actual NOTE_ON owner. Percussion remains pinned to
+its requested part and neither reads nor updates melodic route memory.
+
+This adds bounded event-dispatch arithmetic and a small fixed control-state
+array; it does not change note pitch, timing, harmony, SEQ/ARP transport,
+audio-loop work, heap use, or DSP. Host tests cover within-phrase stability,
+phrase-boundary reevaluation, note-off ownership and percussion pinning.
