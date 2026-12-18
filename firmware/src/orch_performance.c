@@ -117,33 +117,33 @@ static uint16_t conductor_role_cost(const orch_performance_t *p,
     if (p->last_cue.downbeat) {
         switch (role) {
         case ORCH_ROLE_LOW_FOUNDATION: return 0u;
-        case ORCH_ROLE_BRASS_SUPPORT: return 8u;
-        case ORCH_ROLE_INNER_HARMONY: return 16u;
-        case ORCH_ROLE_COUNTERLINE: return 24u;
-        case ORCH_ROLE_BREATHING_LINE: return 32u;
-        case ORCH_ROLE_UPPER_MELODY: return 40u;
-        default: return 48u;
+        case ORCH_ROLE_BRASS_SUPPORT: return 72u;
+        case ORCH_ROLE_INNER_HARMONY: return 176u;
+        case ORCH_ROLE_COUNTERLINE: return 88u;
+        case ORCH_ROLE_BREATHING_LINE: return 112u;
+        case ORCH_ROLE_UPPER_MELODY: return 144u;
+        default: return 184u;
         }
     }
     if (phase < 20u || phase >= 108u) {
         switch (role) {
         case ORCH_ROLE_LOW_FOUNDATION: return 0u;
-        case ORCH_ROLE_INNER_HARMONY: return 12u;
-        case ORCH_ROLE_COUNTERLINE: return 20u;
-        case ORCH_ROLE_BRASS_SUPPORT: return 24u;
-        case ORCH_ROLE_BREATHING_LINE: return 32u;
+        case ORCH_ROLE_INNER_HARMONY: return 152u;
+        case ORCH_ROLE_COUNTERLINE: return 64u;
+        case ORCH_ROLE_BRASS_SUPPORT: return 96u;
+        case ORCH_ROLE_BREATHING_LINE: return 120u;
         case ORCH_ROLE_UPPER_MELODY: return 40u;
-        default: return 48u;
+        default: return 176u;
         }
     }
     switch (role) {
     case ORCH_ROLE_UPPER_MELODY: return 0u;
-    case ORCH_ROLE_BREATHING_LINE: return 8u;
-    case ORCH_ROLE_BRASS_SUPPORT: return 16u;
+    case ORCH_ROLE_BREATHING_LINE: return 128u;
+    case ORCH_ROLE_BRASS_SUPPORT: return 64u;
     case ORCH_ROLE_COUNTERLINE: return 24u;
     case ORCH_ROLE_INNER_HARMONY: return 32u;
     case ORCH_ROLE_LOW_FOUNDATION: return 48u;
-    default: return 56u;
+    default: return 192u;
     }
 }
 
