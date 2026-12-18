@@ -117,10 +117,38 @@ const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id)
     return &s_presets[id];
 }
 
+static int preset_adsr_matches(const orch_adsr_t *a,
+                                 const orch_adsr_t *b)
+{
+    return a->attack_ms == b->attack_ms &&
+           a->decay_ms == b->decay_ms &&
+           a->sustain == b->sustain &&
+           a->release_ms == b->release_ms;
+}
+
+static int part_has_active_voice(const orch_engine_t *engine, uint8_t part)
+{
+    uint8_t i;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        if (engine->voices[i].active && engine->voices[i].part == part)
+            return 1;
+    return 0;
+}
+
 int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id)
 {
     const orch_instrument_preset_t *p = orch_preset_get(id);
     if (!engine || !p || part >= ORCH_MAX_PARTS) return 0;
+    /* Active voices cache their instrument model and articulation. Do not
+     * let a preset switch make one score part contain two instruments. An
+     * idempotent re-apply is harmless and remains accepted. */
+    if (part_has_active_voice(engine, part)) {
+        return engine->part_family[part] == (uint8_t)p->family &&
+               engine->part_model_profile[part] == p->model_profile &&
+               engine->part_breath[part] == p->default_breath &&
+               engine->part_pan[part] == p->default_pan &&
+               preset_adsr_matches(&engine->part_adsr[part], &p->envelope);
+    }
     engine->part_adsr[part] = p->envelope;
     engine->part_family[part] = (uint8_t)p->family;
     engine->part_model_profile[part] = p->model_profile;
