@@ -209,3 +209,11 @@ Until these pass, describe ORCH as a host-tested orchestral control prototype, n
 A separate test candidate now exists at [`Plieuw/hawk-chua:orch/beta-0.2.0`](https://github.com/Plieuw/hawk-chua/tree/orch/beta-0.2.0), with draft [PR #9](https://github.com/Plieuw/hawk-chua/pull/9). It extends the HAWK-side renderer with primary controls for all six ORCH pages, per-part pan/range, CC11/CC2 readback, Tonnetz lane-mask/register focus, and SELECT-switched shared-room section sends. One static stereo Schroeder room is connected to the four part buses; no other FX were added. Its feedback and damping coefficients are now cached on control updates, removing coefficient divisions from the per-sample room loop.
 
 The platform beta still uses the HAWK branch's earlier ORCH engine/sequence implementation. It is not yet a full source/API reconciliation with this repository's canonical portable engine, and it does not yet include versioned scene persistence or the independent chord-ARP-pattern module. The latest strict C99 host tests and ASan/UBSan workflow passed; the JieLi target firmware build and hardware CPU/RAM/DMA/listening validation remain pending. Do not treat the beta as release-ready until those checks pass.
+
+## 5. Dry-render CPU follow-up
+
+The portable renderer has two entry points: a dry render and a render that feeds the shared stereo room. Section-bus accumulation is only needed by the latter. The dry-only path now skips both per-frame clearing of the eight section accumulators and per-voice section lookup/accumulation.
+
+This is a source-level reduction in work only when the caller uses `orch_engine_render()`. The integrated `orch_engine_render_reverb()` path still clears and accumulates all four section buses and passes them to the same shared reverb exactly as before. Voice samples, envelopes, pitch, pan, expression, note ownership and output saturation are unchanged.
+
+The engine host test continues to exercise dry rendering and now also exercises the integrated shared-room entry point. This does not quantify cycle savings: benchmark the target build and worst-case active-voice arrangements on the FM1 before assigning a CPU percentage or changing the voice limit.
