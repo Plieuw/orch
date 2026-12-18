@@ -104,6 +104,7 @@ int main(void)
         uint32_t phase_before;
         orch_engine_init(&engine);
         orch_performance_init(&performance);
+        assert(orch_performance_apply_preset(&performance, 2u, ORCH_PRESET_FLUTE));
         assert(orch_engine_note_on(&engine, 700u, 47u, 100u, 0u,
                                    ORCH_FAMILY_STRINGS));
         assert(engine.voices[0].wave_table_secondary != 0);
