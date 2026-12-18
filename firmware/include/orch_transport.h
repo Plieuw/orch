@@ -20,6 +20,8 @@ typedef struct {
  orch_scheduler_t *scheduler;
  orch_conductor_cue_t conductor_cue;
  uint8_t conductor_cue_valid;
+ uint8_t part_preset[8];
+ uint8_t part_preset_mask;
  uint8_t sequence_running, arp_running, arp_steps_per_chord;
  uint32_t sequence_steps, arp_chords, percussion_steps, rejected_batches;
 } orch_transport_t;
@@ -30,6 +32,9 @@ void orch_transport_init(orch_transport_t *transport,
  orch_scheduler_t *scheduler);
 void orch_transport_set_conductor_cue(orch_transport_t *transport,
  const orch_conductor_cue_t *cue);
+/* Bind immutable phrase/articulation metadata to one destination part. */
+int orch_transport_set_part_preset(orch_transport_t *transport,
+ uint8_t part,uint8_t preset_id);
 void orch_transport_bind_percussion(orch_transport_t *transport,
  orch_percussion_config_t *config, orch_percussion_state_t *state);
 void orch_transport_set_sequence_running(orch_transport_t *transport,uint8_t running);
