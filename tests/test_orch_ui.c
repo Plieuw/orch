@@ -69,6 +69,26 @@ int main(void)
     assert((tonnetz_state.voiced_lane_mask&0x01u)!=0u);
     assert(tonnetz_state.previous_pitch[0]==42u && tonnetz_state.has_voicing);
     assert(orch_engine_get_part_family(&engine,1u)==ORCH_FAMILY_STRINGS);
+    /* A preset request during a sounding note is visible and applied only
+       after the release tail has fully ended. */
+    {
+        int16_t audio[512u*2u];
+        uint16_t block;
+        assert(orch_preset_note_on(&engine,9001u,60u,100u,1u,ORCH_PRESET_VIOLA));
+        assert(orch_ui_adjust_encoder(&ui,1u,1));
+        assert(ui.preset[1]==ORCH_PRESET_VIOLA);
+        assert((ui.pending_preset_mask&(uint8_t)(1u<<1u))!=0u);
+        assert(orch_ui_read(&ui,&snap));
+        assert(snap.preset_pending && snap.pending_preset==ORCH_PRESET_CELLO);
+        assert(orch_ui_service_pending_presets(&ui)==0u);
+        orch_engine_note_off(&engine,9001u);
+        for(block=0u;block<100u;block++) orch_engine_render(&engine,audio,512u);
+        assert(orch_ui_service_pending_presets(&ui)==1u);
+        assert(ui.preset[1]==ORCH_PRESET_CELLO);
+        assert((ui.pending_preset_mask&(uint8_t)(1u<<1u))==0u);
+        assert(orch_ui_read(&ui,&snap) && !snap.preset_pending);
+        assert(tonnetz.lane_low[1]==orch_preset_get(ORCH_PRESET_CELLO)->range_low);
+    }
 
     assert(orch_ui_set_page(&ui,ORCH_UI_PART));
     assert(orch_ui_adjust_encoder(&ui,1u,1)); assert(performance.part_section[1]==1u);
