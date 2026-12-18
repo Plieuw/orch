@@ -103,5 +103,5 @@ typedef struct {
  void (*write_leds)(void *context,const uint8_t *values,uint8_t count);
 } orch_ui_output_t;
 /* Read once, then present the same snapshot to LCD and LEDs. Main loop only. */
-int orch_ui_present(const orch_ui_t *ui,const orch_ui_output_t *output);
+int orch_ui_present(orch_ui_t *ui,const orch_ui_output_t *output);
 #endif
