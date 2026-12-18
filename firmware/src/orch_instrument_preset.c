@@ -80,6 +80,25 @@ int orch_preset_shape_phrase_event(orch_event_t *event, orch_preset_id_t id,
     return 1;
 }
 
+int orch_preset_apply_downbeat_accent(orch_event_t *event, orch_preset_id_t id)
+{
+    uint8_t accent = 0u;
+    uint16_t velocity;
+    if (!event || !orch_preset_get(id)) return 0;
+    if (event->type != ORCH_EVENT_NOTE_ON) return 1;
+    switch (id) {
+    case ORCH_PRESET_FRENCH_HORN: accent = 4u; break;
+    case ORCH_PRESET_TRUMPET: accent = 10u; break;
+    case ORCH_PRESET_TROMBONE: accent = 7u; break;
+    case ORCH_PRESET_TUBA: accent = 3u; break;
+    default: break;
+    }
+    velocity = (uint16_t)event->velocity +
+               ((uint16_t)event->velocity * accent + 50u) / 100u;
+    event->velocity = (uint8_t)(velocity > 127u ? 127u : velocity);
+    return 1;
+}
+
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id)
 {
     if ((unsigned)id >= (unsigned)ORCH_PRESET_COUNT) return 0;
