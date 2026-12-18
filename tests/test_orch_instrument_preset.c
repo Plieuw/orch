@@ -34,6 +34,13 @@ int main(void)
     assert(engine.part_model_profile[3] == ORCH_STRING_PROFILE_CELLO);
     assert(orch_engine_note_on(&engine, 88u, 48u, 100u, 3u, ORCH_FAMILY_STRINGS));
     assert(engine.voices[0].wave_table != 0);
+    /* Reapplying the same instrument is harmless, but switching a sounding
+     * score part to another instrument must wait for its release tail. */
+    assert(orch_preset_apply(&engine, 3u, ORCH_PRESET_CELLO));
+    assert(!orch_preset_apply(&engine, 3u, ORCH_PRESET_TRUMPET));
+    assert(engine.part_family[3] == ORCH_FAMILY_STRINGS);
+    assert(engine.part_model_profile[3] == ORCH_STRING_PROFILE_CELLO);
+    assert(engine.voices[0].note_id == 88u);
     assert(orch_preset_apply_tonnetz_range(&config, 1u, ORCH_PRESET_CELLO));
     assert(config.lane_low[1] == 36u && config.lane_high[1] == 72u);
     assert(config.lane_role[1] == ORCH_ROLE_COUNTERLINE);

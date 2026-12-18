@@ -230,3 +230,9 @@ A score part must not change family underneath a sounding note. The direct/legac
 When the part is silent, a legacy caller can still select a different family. In that case the engine changes the part family, resets its model profile to a valid family default (violin, flute, horn or timpani), and loads that family's default envelope before creating the new voice. Normal preset-based assignment continues to select the exact instrument profile. This is a bounded NOTE_ON-time scan of at most 16 voice slots; no per-sample work, memory, tables or FX are added.
 
 This is an interim compatibility guard, not a replacement for an explicit score-part/instrument assignment transaction. The platform should use `orch_preset_apply()` when assigning a concrete instrument, and should not rely on changing families by sending a different family with an arbitrary note event.
+
+## 7. Preset changes respect live part ownership
+
+The preset application boundary now checks whether the target part still owns any active voice. A different preset is rejected until the last voice and release tail for that part have ended. Reapplying the exact same preset remains a harmless success. This keeps one score part from sounding as two different instrument profiles during a transition and prevents active voices from retaining stale timbre while the part's control state changes underneath them.
+
+The check scans the fixed 16-voice pool only when a preset is applied. It adds no per-sample work, per-voice state, tables, buffers, heap use or FX. The portable UI/platform layer must handle a rejected change as pending/deferred or ask the user to release the part; it must not report a preset change as successful.
