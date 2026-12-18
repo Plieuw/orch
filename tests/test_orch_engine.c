@@ -652,6 +652,29 @@ int main(void)
         }
     }
 
+    /* A part cannot change instrument family while it owns a live
+     * voice, even when other voice slots are free. After its release tail
+     * ends, a legacy caller may select another family and gets that
+     * family's safe default model profile. */
+    {
+        orch_engine_init(&e);
+        assert(orch_engine_note_on(&e, 990u, 60u, 100u, 0u,
+                                   ORCH_FAMILY_STRINGS));
+        assert(!orch_engine_note_on(&e, 991u, 48u, 100u, 0u,
+                                    ORCH_FAMILY_BRASS));
+        assert(e.part_family[0] == ORCH_FAMILY_STRINGS);
+        assert(e.part_model_profile[0] == ORCH_STRING_PROFILE_VIOLIN);
+        assert(e.voices[0].note_id == 990u);
+        orch_engine_note_off(&e, 990u);
+        orch_engine_render(&e, audio, 6000u);
+        assert(orch_engine_active_voices(&e) == 0u);
+        assert(orch_engine_note_on(&e, 992u, 48u, 100u, 0u,
+                                   ORCH_FAMILY_BRASS));
+        assert(e.part_family[0] == ORCH_FAMILY_BRASS);
+        assert(e.part_model_profile[0] == ORCH_BRASS_PROFILE_HORN);
+        assert(e.voices[0].model_profile == ORCH_BRASS_PROFILE_HORN);
+    }
+
     /* The integrated room path still renders the dry orchestra while
      * feeding the four section buses into one shared reverb instance. */
     {
