@@ -652,6 +652,24 @@ int main(void)
         }
     }
 
+    /* The integrated room path still renders the dry orchestra while
+     * feeding the four section buses into one shared reverb instance. */
+    {
+        static orch_reverb_t room;
+        orch_reverb_config_t config;
+        orch_reverb_config_init(&config);
+        config.wet = 64u;
+        for (i = 0u; i < ORCH_REVERB_SECTIONS; ++i)
+            config.send[i] = 127u;
+        orch_reverb_init(&room, &config);
+        orch_engine_init(&e);
+        assert(orch_engine_note_on(&e, 1001u, 60u, 110u, 0u,
+                                   ORCH_FAMILY_STRINGS));
+        memset(audio, 0, sizeof(audio));
+        orch_engine_render_reverb(&e, &room, audio, 128u);
+        assert(energy(audio, 256u) > 0);
+    }
+
     puts("ORCH engine: four instrument families, ADSR, CC11/CC2, note ownership, 16-voice allocation: ok");
     return 0;
 }
