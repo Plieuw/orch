@@ -295,3 +295,19 @@ fields to wind and brass voices; no extra per-sample state, heap, FX or
 oscillator. Host tests check representative wind/brass seam activation and
 that a non-overlap brass note remains single-scan. Coefficients and seams
 still require listening and FM1 target profiling.
+
+
+## Phrase-driven timbral movement
+
+The conductor now emits a restrained CC74 brightness target from the same
+symmetric phrase arc used for expression: the phrase edges are warmer (about
+48), the centre opens toward 96, and the next phrase returns to the edge value.
+The performance adapter sends this target to every part in its assigned
+section. The engine updates active voices at control rate by offsetting their
+cached register-overlap wavetable blend; new notes inherit the current part
+target. This only changes the balance between already-selected shared-phase
+tables where a secondary table exists. It does not add tables, oscillators,
+filters, modulation FX or per-sample calculations, and it cannot alter pitch,
+harmony, note timing, gate, or note ownership. Percussion has no dual-table
+morph and therefore ignores the timbral blend. The first-pass contour is a
+musical starting point for listening tests, not a hardware-tuned final value.
