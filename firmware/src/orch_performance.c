@@ -163,7 +163,7 @@ int orch_performance_assign_player_event(orch_performance_t *p,
                                          orch_event_t *event)
 {
     uint8_t i, part, count, chosen = ORCH_MAX_PARTS, player = ORCH_PERFORMANCE_PLAYERS;
-    uint8_t source_part;
+    uint8_t source_part, source_candidate_available = 0u;
     uint32_t phrase_index;
     uint16_t best_score = 0xffffu;
     if (!p || !event || event->part >= ORCH_MAX_PARTS || !event->note_id)
@@ -193,6 +193,7 @@ int orch_performance_assign_player_event(orch_performance_t *p,
                 if (!p->player_active[slot]) { free_player = slot; break; }
             }
             if (free_player == ORCH_PERFORMANCE_PLAYERS) continue;
+            if (part == source_part) source_candidate_available = 1u;
             distance = (uint16_t)((event->pitch > p->part_range_center[part]) ?
                 (event->pitch - p->part_range_center[part]) :
                 (p->part_range_center[part] - event->pitch));
@@ -217,7 +218,8 @@ int orch_performance_assign_player_event(orch_performance_t *p,
             ++p->rejected_player_events;
             return 0;
         }
-        if (event->source != ORCH_EVENT_SOURCE_PERCUSSION) {
+        if (event->source != ORCH_EVENT_SOURCE_PERCUSSION &&
+            source_candidate_available) {
             p->divisi_route_part[source_part] = chosen;
             p->divisi_route_phrase[source_part] = phrase_index;
             p->divisi_route_valid_mask |= (uint8_t)(1u << source_part);
