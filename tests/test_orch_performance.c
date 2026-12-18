@@ -20,7 +20,17 @@ int main(void)
     assert(orch_performance_set_part_section(&performance, 1u, 0u));
     assert(orch_performance_set_part_section(&performance, 2u, 1u));
     assert(!orch_performance_set_part_section(&performance, 2u, 4u));
+    performance.divisi_route_valid_mask = 0x01u;
+    performance.divisi_route_part[0] = 1u;
+    performance.divisi_route_phrase[0] = 7u;
     assert(orch_performance_apply_preset(&performance, 0u, ORCH_PRESET_CONTRABASS));
+    assert((performance.divisi_route_valid_mask & 0x01u) == 0u);
+    assert(performance.divisi_route_part[0] == 0u);
+    assert(!orch_performance_reset_divisi_route(&performance, 8u));
+    performance.divisi_route_valid_mask = 0x02u;
+    performance.divisi_route_part[1] = 3u;
+    assert(!orch_performance_apply_preset(&performance, 1u, ORCH_PRESET_COUNT));
+    assert((performance.divisi_route_valid_mask & 0x02u) != 0u);
     assert(performance.part_range_low[0] == 28u);
     assert(performance.part_range_high[0] == 60u);
     assert(performance.part_range_center[0] == 43u);
