@@ -397,3 +397,16 @@ This adds bounded event-dispatch arithmetic and a small fixed control-state
 array; it does not change note pitch, timing, harmony, SEQ/ARP transport,
 audio-loop work, heap use, or DSP. Host tests cover within-phrase stability,
 phrase-boundary reevaluation, note-off ownership and percussion pinning.
+
+
+## Divisi and Tonnetz coherence on orchestration changes
+
+Phrase-scoped divisi memory is invalidated when a part's playable register or
+musical role changes, including preset application. This prevents a previous
+phrase's destination choice from surviving a change in the instrument's
+register/role while Tonnetz lane history is being reset to the new instrument.
+The explicit `orch_performance_reset_divisi_route()` API is also available to
+the adapter when it changes lane-to-part routing independently of a preset.
+Invalid inputs are rejected without changing route state. Held-note ownership
+is not touched: active NOTE_OFF events still resolve through their immutable
+note IDs. The reset is control/event state only and adds no audio-loop work.
