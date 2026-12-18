@@ -109,6 +109,27 @@ int main(void)
             }
         }
     }
+    /* Shared chord tones win over a small role-preference advantage. */
+    {
+        orch_tonnetz_config_t common;
+        orch_tonnetz_state_t common_state;
+        orch_event_t common_events[ORCH_TONNETZ_LANES];
+        orch_tonnetz_config_init(&common);
+        common.root_pc=0u;
+        common.minor=0u;
+        common.step_count=2u;
+        common.lane_mask=0x01u;
+        common.steps[1].transform=ORCH_TONNETZ_R; /* C major -> A minor */
+        assert(orch_tonnetz_set_lane_range(&common,0u,48u,76u,60u));
+        assert(orch_tonnetz_set_lane_role(&common,0u,ORCH_ROLE_LOW_FOUNDATION));
+        orch_tonnetz_init(&common_state,&common);
+        assert(orch_tonnetz_next_step(&common_state,&common,0u,0u,100u,24u,
+                                      common_events,ORCH_TONNETZ_LANES)==1u);
+        assert(common_events[0].pitch==60u); /* C */
+        assert(orch_tonnetz_next_step(&common_state,&common,100u,24u,100u,24u,
+                                      common_events,ORCH_TONNETZ_LANES)==1u);
+        assert(common_events[0].pitch==60u); /* C is shared by both chords */
+    }
     /* A lane returning after silence starts from its own register centre. */
     {
         orch_tonnetz_config_t sparse;

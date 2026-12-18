@@ -138,7 +138,13 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
     if(!chord_tone) continue;
     target=(next.voiced_lane_mask&(uint8_t)(1u<<lane))?
         next.previous_pitch[lane]:c->lane_center[lane];
-    cost=(uint16_t)((k>target)?(k-target):(target-k));
+    /*
+     * Smooth voice-leading is the primary objective: one semitone of
+     * movement costs more than the complete 0..8 role-colour preference.
+     * Role remains a deterministic tie-breaker, not a reason to leap away
+     * from a shared chord tone.
+     */
+    cost=(uint16_t)(((k>target)?(k-target):(target-k))*16u);
     cost=(uint16_t)(cost+role_cost(c->lane_role[lane],(uint8_t)(k%12u),pc[0],pc[1],pc[2]));
     if(has_previous && (uint16_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
     if(!found || cost<best_cost) { best=(uint8_t)k; best_cost=cost; found=1u; }

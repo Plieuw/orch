@@ -360,3 +360,16 @@ Its next note is therefore selected around the new instrument's register
 centre, while unrelated lanes retain their own continuity. The reset changes
 only control-rate voicing history; it does not stop held notes, change their
 note IDs, alter the Tonnetz path, or affect the audio sample loop.
+
+
+## Common-tone-first voice-leading
+
+Tonnetz candidate scoring now prioritizes movement before role colour. Each
+semitone of movement from that lane's own previous pitch (or configured
+register centre on its first appearance) costs 16 points; the complete
+role/chord-tone preference is bounded to 0..8 points. This means a preferred
+root/third/fifth cannot pull a lane away from an available shared chord tone
+for a small scoring advantage. Role remains a deterministic colour choice
+when candidates are close in movement cost. Existing register, chord-membership,
+non-crossing and atomic-rejection rules remain hard constraints. The bounded
+search and state size are unchanged; this is event-generation arithmetic only.
