@@ -262,7 +262,7 @@ int main(void)
         uint8_t p, r;
         for (p = 0u; p < 4u; ++p) {
             for (r = 0u; r < 3u; ++r) {
-                const uint8_t pitch[3] = { 40u, 60u, 80u };
+                const uint8_t pitch[3] = { 40u, 66u, 90u };
                 orch_engine_init(&e);
                 e.part_model_profile[0] = string_profiles[p];
                 assert(orch_engine_note_on(&e, 700u + p * 3u + r,
@@ -306,7 +306,7 @@ int main(void)
             ORCH_BRASS_PROFILE_HORN, ORCH_BRASS_PROFILE_TRUMPET,
             ORCH_BRASS_PROFILE_TROMBONE, ORCH_BRASS_PROFILE_TUBA
         };
-        const uint8_t pitch[3] = { 40u, 60u, 80u };
+        const uint8_t pitch[3] = { 40u, 66u, 90u };
         const int16_t *tables[4][3];
         uint8_t p, r;
         for (p = 0u; p < 4u; ++p) {
