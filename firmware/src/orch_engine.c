@@ -777,6 +777,18 @@ static uint8_t wind_noise_mix_for(uint8_t profile)
     }
 }
 
+static uint8_t wind_breath_curve_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_WIND_PROFILE_FLUTE: return 1u;
+    case ORCH_WIND_PROFILE_PICCOLO: return 2u;
+    case ORCH_WIND_PROFILE_OBOE: return 5u;
+    case ORCH_WIND_PROFILE_CLARINET: return 4u;
+    case ORCH_WIND_PROFILE_BASSOON: return 3u;
+    default: return 0u;
+    }
+}
+
 static uint8_t string_bow_curve_for(uint8_t profile)
 {
     switch ((orch_model_profile_t)profile) {
@@ -826,6 +838,14 @@ static int16_t voice_sample(orch_voice_t *v)
         }
         if (v->family == ORCH_FAMILY_WOODWINDS) {
             int32_t breath = (int32_t)v->breath;
+            /* CC2 drives both level and air/reed excitation. Reed profiles
+             * respond more strongly through the middle of the breath range;
+             * flute profiles stay closer to a linear air-column response. */
+            if (breath && v->wind_breath_curve) {
+                breath += (breath * (127 - breath) *
+                           (int32_t)v->wind_breath_curve) >> 10;
+                if (breath > 127) breath = 127;
+            }
             y = mul_q15(y, breath * 258);
             /* Noise colour is instrument-specific and is skipped entirely
              * when breath is closed. No noise work for silent wind voices. */
@@ -1074,6 +1094,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     v->model_profile = e->part_model_profile[part];
     v->wind_noise_mix = (family == ORCH_FAMILY_WOODWINDS) ?
         wind_noise_mix_for(v->model_profile) : 0u;
+    v->wind_breath_curve = (family == ORCH_FAMILY_WOODWINDS) ?
+        wind_breath_curve_for(v->model_profile) : 0u;
     v->brass_pressure_curve = (family == ORCH_FAMILY_BRASS) ?
         brass_pressure_curve_for(v->model_profile) : 0u;
     v->string_bow_curve = (family == ORCH_FAMILY_STRINGS) ?

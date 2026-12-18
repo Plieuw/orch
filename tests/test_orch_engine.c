@@ -557,6 +557,7 @@ int main(void)
             ORCH_WIND_PROFILE_BASSOON
         };
         static const uint8_t wind_mix[5] = { 7u, 9u, 2u, 3u, 2u };
+        static const uint8_t wind_curve[5] = { 1u, 2u, 5u, 4u, 3u };
         static const uint8_t brass_profiles[4] = {
             ORCH_BRASS_PROFILE_HORN, ORCH_BRASS_PROFILE_TRUMPET,
             ORCH_BRASS_PROFILE_TROMBONE, ORCH_BRASS_PROFILE_TUBA
@@ -569,6 +570,7 @@ int main(void)
             assert(orch_engine_note_on(&e, 800u + p, 60u, 100u, 0u,
                                        ORCH_FAMILY_WOODWINDS));
             assert(e.voices[0].wind_noise_mix == wind_mix[p]);
+            assert(e.voices[0].wind_breath_curve == wind_curve[p]);
             assert(e.voices[0].brass_pressure_curve == 0u);
             orch_engine_control_change(&e, 0u, 2u, 0u);
             {
@@ -584,6 +586,7 @@ int main(void)
                                        ORCH_FAMILY_BRASS));
             assert(e.voices[0].brass_pressure_curve == brass_curve[p]);
             assert(e.voices[0].wind_noise_mix == 0u);
+            assert(e.voices[0].wind_breath_curve == 0u);
         }
     }
 
