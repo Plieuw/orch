@@ -217,3 +217,8 @@ The portable renderer has two entry points: a dry render and a render that feeds
 This is a source-level reduction in work only when the caller uses `orch_engine_render()`. The integrated `orch_engine_render_reverb()` path still clears and accumulates all four section buses and passes them to the same shared reverb exactly as before. Voice samples, envelopes, pitch, pan, expression, note ownership and output saturation are unchanged.
 
 The engine host test continues to exercise dry rendering and now also exercises the integrated shared-room entry point. This does not quantify cycle savings: benchmark the target build and worst-case active-voice arrangements on the FM1 before assigning a CPU percentage or changing the voice limit.
+
+
+## Brass downbeat articulation refinement
+
+The existing conductor downbeat accent now also tags French horn, trumpet, trombone and tuba NOTE_ON events as MARCATO. The engine resolves that articulation at NOTE_ON through its existing profile-aware attack-duration calculation: horn/trombone use their established divisor and trumpet/tuba their own. This adds no voice state, sample-loop branch, oscillator, table, buffer, heap use or FX. Non-brass presets and NOTE_OFF events remain unchanged. The articulation is only applied in the conductor-downbeat event path; ordinary legato notes keep their preset articulation.
