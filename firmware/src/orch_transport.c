@@ -50,7 +50,7 @@ int orch_transport_set_part_preset(orch_transport_t *t,
 static void apply_preset_phrasing(orch_transport_t *t,orch_event_t *events,
  uint8_t count,const orch_event_t *chord,uint8_t chord_count)
 {
- uint8_t i,phrase_step=0u,arp_step=0u;
+ uint8_t i,phrase_step=0u,arp_step[8]={0u,0u,0u,0u,0u,0u,0u,0u};
  if(!t||!events) return;
  if(t->conductor_cue_valid)
   phrase_step=(uint8_t)(((uint16_t)t->conductor_cue.phrase_phase*4u)/128u);
@@ -66,19 +66,10 @@ static void apply_preset_phrasing(orch_transport_t *t,orch_event_t *events,
   if(!profile||!preset) continue;
   if(on->source==ORCH_EVENT_SOURCE_ARP&&chord&&chord_count) {
    const orch_event_t *candidate=0;
-   uint8_t order=profile->arp_order[(uint8_t)((arp_step+phrase_step)&3u)];
-   uint8_t k,seen=0u;
+   uint8_t order=profile->arp_order[(uint8_t)((arp_step[on->part]+phrase_step)&3u)];
+   uint8_t k;
    /* Select an existing Tonnetz chord tone in this preset's playable range.
     * The source chord is tiny (at most four notes); insertion sort is bounded. */
-   for(k=0u;k<chord_count;k++) {
-    uint8_t q;
-    const orch_event_t *item=&chord[k];
-    if(item->type!=ORCH_EVENT_NOTE_ON||item->pitch<preset->range_low||
-       item->pitch>preset->range_high) continue;
-    q=0u;
-    while(q<k&&chord[q].pitch<=item->pitch) q++;
-    (void)q;
-   }
    {
     const orch_event_t *sorted[4];
     uint8_t n=0u;
@@ -96,13 +87,13 @@ static void apply_preset_phrasing(orch_transport_t *t,orch_event_t *events,
      candidate=sorted[(uint8_t)(order%n)];
      on->pitch=candidate->pitch;
      on->parent_event_id=candidate->source_event_id;
-     if(profile->octave_lift[(uint8_t)((arp_step+phrase_step)&3u)]) {
+     if(profile->octave_lift[(uint8_t)((arp_step[on->part]+phrase_step)&3u)]) {
       uint16_t lifted=(uint16_t)on->pitch+12u;
       if(lifted<=preset->range_high&&lifted<=127u) on->pitch=(uint8_t)lifted;
      }
     }
    }
-   arp_step++;
+   arp_step[on->part]++;
   }
   if(!orch_preset_shape_phrase_event(on,
        (orch_preset_id_t)t->part_preset[on->part],phrase_step)) continue;
