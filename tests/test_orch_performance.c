@@ -97,6 +97,28 @@ int main(void)
     assert(performance.last_cue.downbeat == cue.downbeat);
     assert(performance.last_cue.beat_pulse == cue.beat_pulse);
 
+    /* The conductor phrase arc reaches the active dual-table seam through
+       CC74. It changes spectral balance without resetting oscillator phase. */
+    {
+        uint8_t edge_mix, centre_mix;
+        uint32_t phase_before;
+        orch_engine_init(&engine);
+        orch_performance_init(&performance);
+        assert(orch_performance_apply_preset(&performance, 2u, ORCH_PRESET_FLUTE));
+        assert(orch_engine_note_on(&engine, 700u, 47u, 100u, 0u,
+                                   ORCH_FAMILY_STRINGS));
+        assert(engine.voices[0].wave_table_secondary != 0);
+        phase_before = engine.voices[0].phase;
+        orch_performance_update(&performance, &engine, 0u, &cue);
+        edge_mix = engine.voices[0].wave_table_mix;
+        assert(engine.voices[0].phase == phase_before);
+        orch_performance_update(&performance, &engine, 768u, &cue);
+        centre_mix = engine.voices[0].wave_table_mix;
+        assert(centre_mix != edge_mix);
+        assert(engine.voices[0].phase == phase_before);
+        assert(engine.part_timbre[0] == cue.timbre);
+    }
+
     event.type = ORCH_EVENT_NOTE_ON;
     event.part = 2u;
     event.pitch = 67u;

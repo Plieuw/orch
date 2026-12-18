@@ -245,3 +245,10 @@ The HOME preset encoder now queues a requested preset per part when the engine r
 `orch_ui_present()` automatically calls `orch_ui_service_pending_presets()` before taking the LCD/LED snapshot. This is the intended main-loop presentation path, deliberately outside the audio callback. Platforms that use a custom presentation path must call the service explicitly from their control loop. It retries each pending part, and only after the engine accepts the preset does it update the performance profile, all Tonnetz lanes routed to that part, and their voice-leading history. The pending flag is then cleared. A failed retry leaves the request pending. No heap allocation, new audio state, or sample-loop work is introduced.
 
 Host UI tests cover request visibility, preservation of the active preset while a note/release tail is present, and successful application after the release tail ends. FM1 adapter integration must call the service from its control loop; physical UI timing and target memory/CPU remain to be validated.
+
+
+## Conductor-to-dual-table timbre path
+
+The conductor's phrase arc produces a bounded brightness/timbre cue (CC74). The performance layer distributes that cue by the configured section map to each part; the engine recalculates the active voice's secondary-table weight from its cached register-seam base weight and profile-specific CC74 sensitivity. Both table reads share one phase accumulator. This changes spectral colour without pitch modulation, a second oscillator, or a new effect.
+
+The added host integration test holds a string note across phrase-edge and phrase-centre updates and verifies that the secondary-table mix changes while oscillator phase remains unchanged. This validates the control path at host level; it does not claim subjective acoustic realism or measured FM1 cycle cost. Percussion remains outside this melodic table-morph path.
