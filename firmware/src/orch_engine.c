@@ -218,6 +218,30 @@ static int16_t triangle(uint32_t phase)
     return (int16_t)x;
 }
 
+/* CC74 response is profile-specific and evaluated only at NOTE_ON/control rate.
+ * Percussion deliberately ignores wavetable morph; winds respond more than
+ * strings, while brass profiles have a stronger register-dependent opening. */
+static uint8_t timbre_sensitivity_for(uint8_t profile)
+{
+    static const uint8_t sensitivity[ORCH_MODEL_PROFILE_COUNT] = {
+        58u, 50u, 46u, 40u, /* violin, viola, cello, contrabass */
+        82u, 88u, 72u, 62u, 54u, /* flute, piccolo, oboe, clarinet, bassoon */
+        68u, 96u, 82u, 58u, /* horn, trumpet, trombone, tuba */
+        0u, 0u, 0u, 0u, 0u /* timpani, snare, bass drum, cymbal, triangle */
+    };
+    return profile < ORCH_MODEL_PROFILE_COUNT ? sensitivity[profile] : 64u;
+}
+
+static uint8_t timbre_mix_for(uint8_t base, uint8_t profile, uint8_t value)
+{
+    int16_t offset = (int16_t)(((int16_t)value - 64) *
+                               (int16_t)timbre_sensitivity_for(profile)) / 127;
+    int16_t mix = (int16_t)base + offset;
+    if (mix < 0) mix = 0;
+    if (mix > 255) mix = 255;
+    return (uint8_t)mix;
+}
+
 /* Shared read-only noise spectrum. Each voice advances a cheap phase word;
  * no per-sample xorshift chain or per-voice noise table is required. */
 static const int16_t s_noise_table[64] = {
@@ -1054,13 +1078,9 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     else if (family == ORCH_FAMILY_PERCUSSION)
         v->wave_table = percussion_table_for(v->model_profile, pitch);
     v->wave_table_base_mix = v->wave_table_mix;
-    {
-        int16_t mix = (int16_t)v->wave_table_base_mix +
-            ((int16_t)e->part_timbre[part] - 64) / 2;
-        if (mix < 0) mix = 0;
-        if (mix > 255) mix = 255;
-        v->wave_table_mix = (uint8_t)mix;
-    }
+    v->wave_table_mix = timbre_mix_for(v->wave_table_base_mix,
+                                        v->model_profile,
+                                        e->part_timbre[part]);
     v->excitation = 32767u;
     v->excitation_decay = (family == ORCH_FAMILY_PERCUSSION) ?
         percussion_decay_for(v->model_profile) : 32766u;
@@ -1130,11 +1150,8 @@ void orch_engine_control_change(orch_engine_t *e, uint8_t part,
             if (controller == 11u) v->expression = value;
             else if (controller == 2u) v->breath = value;
             else {
-                int16_t mix = (int16_t)v->wave_table_base_mix +
-                    ((int16_t)value - 64) / 2;
-                if (mix < 0) mix = 0;
-                if (mix > 255) mix = 255;
-                v->wave_table_mix = (uint8_t)mix;
+                v->wave_table_mix = timbre_mix_for(v->wave_table_base_mix,
+                                                    v->model_profile, value);
             }
         }
     }
