@@ -35,6 +35,17 @@ int orch_performance_set_part_section(orch_performance_t *p,
     return 1;
 }
 
+int orch_performance_reset_divisi_route(orch_performance_t *p,
+                                        uint8_t source_part)
+{
+    if (!p || source_part >= ORCH_MAX_PARTS) return 0;
+    p->divisi_route_valid_mask = (uint8_t)(p->divisi_route_valid_mask &
+        (uint8_t)~(uint8_t)(1u << source_part));
+    p->divisi_route_part[source_part] = source_part;
+    p->divisi_route_phrase[source_part] = 0u;
+    return 1;
+}
+
 int orch_performance_set_part_register(orch_performance_t *p,
                                        uint8_t part, uint8_t low,
                                        uint8_t high, uint8_t center,
@@ -44,6 +55,11 @@ int orch_performance_set_part_register(orch_performance_t *p,
         center < low || center > high || high > 127u ||
         (unsigned)role > (unsigned)ORCH_ROLE_PERCUSSIVE_ACCENT)
         return 0;
+    if (p->part_range_low[part] != low ||
+        p->part_range_high[part] != high ||
+        p->part_range_center[part] != center ||
+        p->part_role[part] != role)
+        (void)orch_performance_reset_divisi_route(p, part);
     p->part_range_low[part] = low;
     p->part_range_high[part] = high;
     p->part_range_center[part] = center;
@@ -81,7 +97,9 @@ int orch_performance_bind_lane_preset(orch_performance_t *p,
         return 0;
     if (!orch_tonnetz_set_lane_part(tonnetz, lane, part))
         return 0;
-    return orch_performance_apply_preset(p, part, id);
+    if (!orch_performance_apply_preset(p, part, id)) return 0;
+    (void)orch_performance_reset_divisi_route(p, part);
+    return 1;
 }
 
 int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
