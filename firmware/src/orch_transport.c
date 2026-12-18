@@ -48,23 +48,70 @@ int orch_transport_set_part_preset(orch_transport_t *t,
 /* Preset phrase shaping is event-rate only. For ARP batches, keep the
  * explicit NOTE_OFF paired to its NOTE_ON after the profile changes gate. */
 static void apply_preset_phrasing(orch_transport_t *t,orch_event_t *events,
- uint8_t count)
+ uint8_t count,const orch_event_t *chord,uint8_t chord_count)
 {
- uint8_t i,phrase_step=0u;
+ uint8_t i,phrase_step=0u,arp_step=0u;
  if(!t||!events) return;
  if(t->conductor_cue_valid)
   phrase_step=(uint8_t)(((uint16_t)t->conductor_cue.phrase_phase*4u)/128u);
  for(i=0u;i<count;i++) {
   orch_event_t *on=&events[i];
   uint8_t j;
+  const orch_instrument_phrase_profile_t *profile;
+  const orch_instrument_preset_t *preset;
   if(on->type!=ORCH_EVENT_NOTE_ON||on->part>=8u||
      !(t->part_preset_mask&(uint8_t)(1u<<on->part))) continue;
+  profile=orch_preset_phrase_profile((orch_preset_id_t)t->part_preset[on->part]);
+  preset=orch_preset_get((orch_preset_id_t)t->part_preset[on->part]);
+  if(!profile||!preset) continue;
+  if(on->source==ORCH_EVENT_SOURCE_ARP&&chord&&chord_count) {
+   const orch_event_t *candidate=0;
+   uint8_t order=profile->arp_order[(uint8_t)((arp_step+phrase_step)&3u)];
+   uint8_t k,seen=0u;
+   /* Select an existing Tonnetz chord tone in this preset's playable range.
+    * The source chord is tiny (at most four notes); insertion sort is bounded. */
+   for(k=0u;k<chord_count;k++) {
+    uint8_t q;
+    const orch_event_t *item=&chord[k];
+    if(item->type!=ORCH_EVENT_NOTE_ON||item->pitch<preset->range_low||
+       item->pitch>preset->range_high) continue;
+    q=0u;
+    while(q<k&&chord[q].pitch<=item->pitch) q++;
+    (void)q;
+   }
+   {
+    const orch_event_t *sorted[4];
+    uint8_t n=0u;
+    for(k=0u;k<chord_count&&k<4u;k++) {
+     uint8_t q;
+     if(chord[k].type!=ORCH_EVENT_NOTE_ON||chord[k].pitch<preset->range_low||
+        chord[k].pitch>preset->range_high) continue;
+     q=n;
+     while(q>0u&&sorted[q-1u]->pitch>chord[k].pitch) {
+      sorted[q]=sorted[q-1u]; q--;
+     }
+     sorted[q]=&chord[k]; n++;
+    }
+    if(n) {
+     candidate=sorted[(uint8_t)(order%n)];
+     on->pitch=candidate->pitch;
+     on->parent_event_id=candidate->source_event_id;
+     if(profile->octave_lift[(uint8_t)((arp_step+phrase_step)&3u)]) {
+      uint16_t lifted=(uint16_t)on->pitch+12u;
+      if(lifted<=preset->range_high&&lifted<=127u) on->pitch=(uint8_t)lifted;
+     }
+    }
+   }
+   arp_step++;
+  }
   if(!orch_preset_shape_phrase_event(on,
        (orch_preset_id_t)t->part_preset[on->part],phrase_step)) continue;
   if(on->source!=ORCH_EVENT_SOURCE_ARP) continue;
   for(j=0u;j<count;j++) {
    orch_event_t *off=&events[j];
    if(off->type==ORCH_EVENT_NOTE_OFF&&off->note_id==on->note_id) {
+    off->pitch=on->pitch;
+    off->parent_event_id=on->parent_event_id;
     off->target_frame=on->target_frame+on->duration_frames;
     off->musical_tick=on->musical_tick+on->duration_ticks;
     break;
@@ -114,7 +161,7 @@ int orch_transport_submit_chord(orch_transport_t *t,const orch_event_t *chord,
   t->arp_steps_per_chord,generated,ORCH_TRANSPORT_ARP_EVENTS);
  if(n) {
   if(t->conductor_cue_valid) apply_melodic_dynamics(generated,n,&t->conductor_cue);
-  apply_preset_phrasing(t,generated,n);
+  apply_preset_phrasing(t,generated,n,chord,count);
  }
  if(!n||!orch_scheduler_enqueue(t->scheduler,generated,n)) {
   *t->arp_state=saved; ++t->rejected_batches; return 0;
@@ -164,7 +211,7 @@ int orch_transport_sequence_step(orch_transport_t *t,uint32_t frame,
  }
 
  if(t->conductor_cue_valid) apply_melodic_dynamics(batch,total,&t->conductor_cue);
- apply_preset_phrasing(t,batch,total);
+ apply_preset_phrasing(t,batch,total,chord,chord_count);
 
  if(percussion_bound) {
   percussion_count=orch_percussion_generate_step_cued(t->percussion_state,
