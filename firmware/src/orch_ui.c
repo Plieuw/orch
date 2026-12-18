@@ -477,8 +477,9 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
         ui_text(d,9u,87u,"PHRASE DEPTH",UI_DIM); ui_number(d,93u,87u,s->phrase_depth,UI_IVORY);
         ui_text(d,130u,87u,"DYNAMICS",UI_DIM); ui_number(d,198u,87u,s->base_dynamics,UI_IVORY);
         ui_text(d,9u,103u,"PHRASE ARC",UI_DIM);
-        ui_text(d,130u,103u,s->conductor_downbeat?"DOWNBEAT":"IN PHRASE",
-                s->conductor_downbeat?UI_GOLD:UI_DIM);
+        ui_text(d,130u,103u,"CC74",UI_DIM);
+        ui_number(d,164u,103u,s->conductor_timbre,UI_GOLD);
+        ui_text(d,194u,103u,s->conductor_downbeat?"DOWN":"",UI_GOLD);
         ui_bar(d,9u,116u,220u,s->conductor_phrase_phase,UI_TEAL);
         break;
     case ORCH_UI_SEQUENCE:
