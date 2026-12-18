@@ -555,8 +555,9 @@ int main(void)
             ORCH_PERCUSSION_PROFILE_TRIANGLE
         };
         static const uint8_t noise_mix[5] = { 5u, 112u, 12u, 82u, 2u };
+        /* measured T60s; cymbal and triangle ring on (their ADSR decay shapes them) */
         static const uint16_t decay[5] = {
-            32720u, 32620u, 32680u, 32744u, 32732u
+            32720u, 32750u, 32763u, ORCH_EXCITATION_SUSTAIN, ORCH_EXCITATION_SUSTAIN
         };
         uint8_t p;
         for (p = 0u; p < 5u; ++p) {
@@ -570,7 +571,8 @@ int main(void)
             {
                 uint16_t before = e.voices[0].excitation;
                 orch_engine_render(&e, audio, 64u);
-                assert(e.voices[0].excitation < before);
+                if (decay[p] != ORCH_EXCITATION_SUSTAIN) assert(e.voices[0].excitation < before);
+                else assert(e.voices[0].excitation == before && e.voices[0].active);
             }
             assert(e.voices[0].wind_noise_mix == 0u);
             assert(e.voices[0].brass_pressure_curve == 0u);
@@ -585,7 +587,7 @@ int main(void)
             ORCH_WIND_PROFILE_OBOE, ORCH_WIND_PROFILE_CLARINET,
             ORCH_WIND_PROFILE_BASSOON
         };
-        static const uint8_t wind_mix[5] = { 7u, 9u, 2u, 3u, 2u };
+        static const uint8_t wind_mix[5] = { 4u, 5u, 2u, 1u, 2u };   /* measured breath noise */
         static const uint8_t wind_curve[5] = { 1u, 2u, 5u, 4u, 3u };
         static const uint8_t brass_profiles[4] = {
             ORCH_BRASS_PROFILE_HORN, ORCH_BRASS_PROFILE_TRUMPET,
