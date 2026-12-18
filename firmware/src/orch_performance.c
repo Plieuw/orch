@@ -182,6 +182,7 @@ static uint16_t conductor_role_cost(const orch_performance_t *p,
 }
 
 #define ORCH_DIVISI_ROUTE_BONUS 256u
+#define ORCH_DIVISI_TRANSITION_BONUS 32u
 
 static uint32_t current_phrase_index(const orch_performance_t *p)
 {
@@ -239,10 +240,19 @@ int orch_performance_assign_player_event(orch_performance_t *p,
              * hard constraints, and a new phrase is scored afresh. */
             if (event->source != ORCH_EVENT_SOURCE_PERCUSSION &&
                 (p->divisi_route_valid_mask & (uint8_t)(1u << source_part)) &&
-                p->divisi_route_phrase[source_part] == phrase_index &&
                 p->divisi_route_part[source_part] == part) {
-                score = (score > ORCH_DIVISI_ROUTE_BONUS) ?
-                    (uint16_t)(score - ORCH_DIVISI_ROUTE_BONUS) : 0u;
+                uint32_t previous_phrase = p->divisi_route_phrase[source_part];
+                if (previous_phrase == phrase_index) {
+                    score = (score > ORCH_DIVISI_ROUTE_BONUS) ?
+                        (uint16_t)(score - ORCH_DIVISI_ROUTE_BONUS) : 0u;
+                } else if (previous_phrase != UINT32_MAX &&
+                           previous_phrase + 1u == phrase_index) {
+                    /* A much smaller one-phrase carry-over avoids an
+                     * arbitrary route flip at the boundary, while allowing
+                     * a meaningful new conductor role to take precedence. */
+                    score = (score > ORCH_DIVISI_TRANSITION_BONUS) ?
+                        (uint16_t)(score - ORCH_DIVISI_TRANSITION_BONUS) : 0u;
+                }
             }
             if (chosen == ORCH_MAX_PARTS || score < best_score) {
                 chosen = part; player = free_player; best_score = score;
