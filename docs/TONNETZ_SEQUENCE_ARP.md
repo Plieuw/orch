@@ -410,3 +410,16 @@ the adapter when it changes lane-to-part routing independently of a preset.
 Invalid inputs are rejected without changing route state. Held-note ownership
 is not touched: active NOTE_OFF events still resolve through their immutable
 note IDs. The reset is control/event state only and adds no audio-loop work.
+
+
+### Destination-aware divisi invalidation
+
+A part's preset/register/role or player-pool change now invalidates not only
+the route cache keyed by that part as a source, but also every cached route
+whose destination is that part. This closes the reverse dependency: another
+source may have been routed into the instrument whose register or capacity
+just changed. The next NOTE_ON reevaluates that route against the new
+instrument descriptor and available player pool. Active note ownership is
+untouched, so held notes still release to their original NOTE_ON destination.
+The scan is bounded to the eight fixed orchestra parts and runs only during
+configuration changes; it adds no audio-loop work or dynamic memory.

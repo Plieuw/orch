@@ -26,6 +26,14 @@ int main(void)
     assert(orch_performance_apply_preset(&performance, 0u, ORCH_PRESET_CONTRABASS));
     assert((performance.divisi_route_valid_mask & 0x01u) == 0u);
     assert(performance.divisi_route_part[0] == 0u);
+    /* A destination instrument change must invalidate routes from other
+       source parts that previously selected this destination. */
+    performance.divisi_route_valid_mask = 0x04u;
+    performance.divisi_route_part[2] = 0u;
+    performance.divisi_route_phrase[2] = 9u;
+    assert(orch_performance_set_part_players(&performance, 0u, 0u, 3u));
+    assert((performance.divisi_route_valid_mask & 0x04u) == 0u);
+    assert(performance.divisi_route_part[2] == 2u);
     assert(!orch_performance_reset_divisi_route(&performance, 8u));
     performance.divisi_route_valid_mask = 0x02u;
     performance.divisi_route_part[1] = 3u;
