@@ -39,6 +39,9 @@ typedef struct {
 void orch_performance_init(orch_performance_t *performance);
 int orch_performance_set_part_section(orch_performance_t *performance,
                                       uint8_t part, uint8_t section);
+/* Invalidate phrase divisi memory after a lane/part orchestration remap. */
+int orch_performance_reset_divisi_route(orch_performance_t *performance,
+                                        uint8_t source_part);
 int orch_performance_apply_preset(orch_performance_t *performance,
                                   uint8_t part, orch_preset_id_t preset);
 int orch_performance_bind_lane_preset(orch_performance_t *performance,
