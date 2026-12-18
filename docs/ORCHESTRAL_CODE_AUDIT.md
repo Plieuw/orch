@@ -222,3 +222,11 @@ The engine host test continues to exercise dry rendering and now also exercises 
 ## Brass downbeat articulation refinement
 
 The existing conductor downbeat accent now also tags French horn, trumpet, trombone and tuba NOTE_ON events as MARCATO. The engine resolves that articulation at NOTE_ON through its existing profile-aware attack-duration calculation: horn/trombone use their established divisor and trumpet/tuba their own. This adds no voice state, sample-loop branch, oscillator, table, buffer, heap use or FX. Non-brass presets and NOTE_OFF events remain unchanged. The articulation is only applied in the conductor-downbeat event path; ordinary legato notes keep their preset articulation.
+
+## 6. Stable instrument-family ownership follow-up
+
+A score part must not change family underneath a sounding note. The direct/legacy NOTE_ON API now checks for an active voice on the requested part before accepting a family change. If the part is still sounding (including its release tail), the new event is rejected and counted; existing notes, cached spectra, envelope settings and note ownership remain untouched.
+
+When the part is silent, a legacy caller can still select a different family. In that case the engine changes the part family, resets its model profile to a valid family default (violin, flute, horn or timpani), and loads that family's default envelope before creating the new voice. Normal preset-based assignment continues to select the exact instrument profile. This is a bounded NOTE_ON-time scan of at most 16 voice slots; no per-sample work, memory, tables or FX are added.
+
+This is an interim compatibility guard, not a replacement for an explicit score-part/instrument assignment transaction. The platform should use `orch_preset_apply()` when assigning a concrete instrument, and should not rely on changing families by sending a different family with an arbitrary note event.
