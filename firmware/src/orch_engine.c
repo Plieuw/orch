@@ -1218,11 +1218,19 @@ static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
     if (!e || !out) return;
     for (f = 0u; f < frames; ++f) {
         int32_t left = 0, right = 0;
-        int32_t section_l[ORCH_REVERB_SECTIONS] = {0, 0, 0, 0};
-        int32_t section_r[ORCH_REVERB_SECTIONS] = {0, 0, 0, 0};
+        int32_t section_l[ORCH_REVERB_SECTIONS];
+        int32_t section_r[ORCH_REVERB_SECTIONS];
         int16_t send_l[ORCH_REVERB_SECTIONS];
         int16_t send_r[ORCH_REVERB_SECTIONS];
         int16_t wet_l = 0, wet_r = 0;
+        /* The dry-only renderer has no section sends. Avoid clearing and
+         * accumulating eight section-bus values for every output frame. */
+        if (reverb) {
+            for (i = 0u; i < ORCH_REVERB_SECTIONS; ++i) {
+                section_l[i] = 0;
+                section_r[i] = 0;
+            }
+        }
         for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
             orch_voice_t *v = &e->voices[i];
             int32_t sample, gain, lpan, rpan, l, r;
@@ -1241,10 +1249,12 @@ static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
             r = mul_q15(sample, rpan);
             left += l;
             right += r;
-            section = e->part_section[v->part];
-            if (section < ORCH_REVERB_SECTIONS) {
-                section_l[section] += l;
-                section_r[section] += r;
+            if (reverb) {
+                section = e->part_section[v->part];
+                if (section < ORCH_REVERB_SECTIONS) {
+                    section_l[section] += l;
+                    section_r[section] += r;
+                }
             }
         }
         if (reverb) {
