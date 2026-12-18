@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_transport.h"
+#include "orch_instrument_preset.h"
 #include <string.h>
 #define ORCH_TRANSPORT_CHORD_EVENTS 4u
 #define ORCH_TRANSPORT_ARP_EVENTS (ORCH_ARP_PATTERN_MAX_STEPS * 2u)
@@ -33,6 +34,43 @@ void orch_transport_set_conductor_cue(orch_transport_t *t,
  if(!t) return;
  if(cue) { t->conductor_cue=*cue; t->conductor_cue_valid=1u; }
  else { memset(&t->conductor_cue,0,sizeof(t->conductor_cue)); t->conductor_cue_valid=0u; }
+}
+
+int orch_transport_set_part_preset(orch_transport_t *t,
+ uint8_t part,uint8_t preset_id)
+{
+ if(!t||part>=8u||!orch_preset_phrase_profile((orch_preset_id_t)preset_id)) return 0;
+ t->part_preset[part]=preset_id;
+ t->part_preset_mask=(uint8_t)(t->part_preset_mask|(uint8_t)(1u<<part));
+ return 1;
+}
+
+/* Preset phrase shaping is event-rate only. For ARP batches, keep the
+ * explicit NOTE_OFF paired to its NOTE_ON after the profile changes gate. */
+static void apply_preset_phrasing(orch_transport_t *t,orch_event_t *events,
+ uint8_t count)
+{
+ uint8_t i,phrase_step=0u;
+ if(!t||!events) return;
+ if(t->conductor_cue_valid)
+  phrase_step=(uint8_t)(((uint16_t)t->conductor_cue.phrase_phase*4u)/128u);
+ for(i=0u;i<count;i++) {
+  orch_event_t *on=&events[i];
+  uint8_t j;
+  if(on->type!=ORCH_EVENT_NOTE_ON||on->part>=8u||
+     !(t->part_preset_mask&(uint8_t)(1u<<on->part))) continue;
+  if(!orch_preset_shape_phrase_event(on,
+       (orch_preset_id_t)t->part_preset[on->part],phrase_step)) continue;
+  if(on->source!=ORCH_EVENT_SOURCE_ARP) continue;
+  for(j=0u;j<count;j++) {
+   orch_event_t *off=&events[j];
+   if(off->type==ORCH_EVENT_NOTE_OFF&&off->note_id==on->note_id) {
+    off->target_frame=on->target_frame+on->duration_frames;
+    off->musical_tick=on->musical_tick+on->duration_ticks;
+    break;
+   }
+  }
+ }
 }
 
 void orch_transport_bind_percussion(orch_transport_t *t,
@@ -74,6 +112,10 @@ int orch_transport_submit_chord(orch_transport_t *t,const orch_event_t *chord,
  saved=*t->arp_state;
  n=orch_arp_pattern_generate(t->arp_state,t->arp_config,chord,count,frame,tick,
   t->arp_steps_per_chord,generated,ORCH_TRANSPORT_ARP_EVENTS);
+ if(n) {
+  if(t->conductor_cue_valid) apply_melodic_dynamics(generated,n,&t->conductor_cue);
+  apply_preset_phrasing(t,generated,n);
+ }
  if(!n||!orch_scheduler_enqueue(t->scheduler,generated,n)) {
   *t->arp_state=saved; ++t->rejected_batches; return 0;
  }
@@ -122,6 +164,7 @@ int orch_transport_sequence_step(orch_transport_t *t,uint32_t frame,
  }
 
  if(t->conductor_cue_valid) apply_melodic_dynamics(batch,total,&t->conductor_cue);
+ apply_preset_phrasing(t,batch,total);
 
  if(percussion_bound) {
   percussion_count=orch_percussion_generate_step_cued(t->percussion_state,
