@@ -167,6 +167,35 @@ int main(void) {
    }
    assert(step==4u);
  }
+
+ /* The shared transport must pass the live cue into Tonnetz voice-leading,
+  * not merely apply dynamics after the chord has already been selected. */
+ {
+  orch_conductor_cue_t cue;
+  orch_event_t *first;
+  orch_tonnetz_config_init(&tc);
+  tc.root_pc=0u; tc.minor=0u; tc.lane_mask=0x01u;
+  assert(orch_tonnetz_set_lane_range(&tc,0u,60u,64u,62u));
+  assert(orch_tonnetz_set_lane_role(&tc,0u,ORCH_ROLE_UPPER_MELODY));
+  orch_tonnetz_init(&ts,&tc);
+  orch_scheduler_init(&scheduler);
+  orch_transport_init(&transport,&tc,&ts,&ac,&as,&scheduler);
+  orch_transport_set_sequence_running(&transport,1u);
+  memset(&cue,0,sizeof(cue)); cue.dynamics=127u; cue.downbeat=1u;
+  orch_transport_set_conductor_cue(&transport,&cue);
+  assert(orch_transport_sequence_step(&transport,0u,0u,100u,24u));
+  assert(orch_scheduler_pending(&scheduler)==1u);
+  first=&scheduler.events[0];
+  assert(first->type==ORCH_EVENT_NOTE_ON && first->pitch==60u);
+  orch_tonnetz_init(&ts,&tc);
+  orch_scheduler_init(&scheduler);
+  cue.downbeat=0u; cue.phrase_phase=64u;
+  orch_transport_set_conductor_cue(&transport,&cue);
+  assert(orch_transport_sequence_step(&transport,100u,24u,100u,24u));
+  assert(orch_scheduler_pending(&scheduler)==1u);
+  first=&scheduler.events[0];
+  assert(first->type==ORCH_EVENT_NOTE_ON && first->pitch==64u);
+ }
  puts("ORCH transport tests passed");
  return 0;
 }
