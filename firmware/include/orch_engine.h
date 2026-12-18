@@ -14,6 +14,8 @@ extern "C" {
 #define ORCH_MAX_PARTS 8u
 #define ORCH_SAMPLE_RATE 44100u
 #define ORCH_Q15_ONE 32767
+/* Percussion excitation_decay value meaning: no per-sample excitation decay. */
+#define ORCH_EXCITATION_SUSTAIN 0xffffu
 
 typedef enum {
     ORCH_FAMILY_STRINGS = 0,
@@ -42,6 +44,18 @@ typedef enum {
     ORCH_PERCUSSION_PROFILE_BASS_DRUM,
     ORCH_PERCUSSION_PROFILE_CYMBAL,
     ORCH_PERCUSSION_PROFILE_TRIANGLE,
+    ORCH_PERCUSSION_PROFILE_TAMTAM,
+    ORCH_PERCUSSION_PROFILE_TAMBOURINE,
+    ORCH_PERCUSSION_PROFILE_WOODBLOCK,
+    ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL,
+    ORCH_PERCUSSION_PROFILE_XYLOPHONE,
+    ORCH_PERCUSSION_PROFILE_MARIMBA,
+    ORCH_PERCUSSION_PROFILE_VIBRAPHONE,
+    ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS,
+    /* Plucked continuo: struck/plucked one-shot bodies on the shared
+     * percussion renderer; melodic routing is decided by event source. */
+    ORCH_PERCUSSION_PROFILE_HARP,
+    ORCH_PERCUSSION_PROFILE_HARPSICHORD,
     ORCH_MODEL_PROFILE_COUNT
 } orch_model_profile_t;
 

@@ -170,6 +170,11 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     s->selected_lane_part=u->tonnetz->lane_part[lane];
     memcpy(s->lane_part,u->tonnetz->lane_part,sizeof(s->lane_part));
     s->selected_step=step; s->preset=u->preset[part];
+    memcpy(s->part_preset,u->preset,sizeof(s->part_preset));
+    { uint8_t v; for(v=0u;v<ORCH_MAX_VOICES;v++)
+        if(u->engine->voices[v].active && u->engine->voices[v].part<ORCH_MAX_PARTS &&
+           s->part_voices[u->engine->voices[v].part]<255u)
+            s->part_voices[u->engine->voices[v].part]++; }
     s->active_voices=orch_engine_active_voices(u->engine);
     s->voice_steals=(uint8_t)(orch_engine_get_voice_steals(u->engine)>255u?255u:orch_engine_get_voice_steals(u->engine));
     s->rejected_notes=(uint8_t)(orch_engine_get_rejected_notes(u->engine)>255u?255u:orch_engine_get_rejected_notes(u->engine));
@@ -450,22 +455,25 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
             uint16_t x=(uint16_t)((i<4u)?8u:126u);
             uint16_t y=(uint16_t)(39u+(i%4u)*16u);
             uint16_t col=(i%4u)==0u?UI_RED:((i%4u)==1u?UI_AMBER:((i%4u)==2u?UI_TEAL:UI_GOLD));
+            uint8_t sel=(uint8_t)(i==s->selected_part);
+            if(sel) ui_fill(d,(uint16_t)(x-2u),(uint16_t)(y-2u),108u,13u,UI_PANEL);
             ui_fill(d,x,y,3u,10u,col);
-            ui_text(d,(uint16_t)(x+8u),y,"PART",UI_DIM);
-            ui_number(d,(uint16_t)(x+40u),y,(uint16_t)(i+1u),UI_IVORY);
-            if(i==s->selected_part) {
-                ui_fill(d,(uint16_t)(x+59u),(uint16_t)(y+1u),5u,8u,UI_GOLD);
-                ui_text(d,(uint16_t)(x+69u),y,"EDIT",UI_GOLD);
-            }
+            ui_number(d,(uint16_t)(x+7u),y,(uint16_t)(i+1u),sel?UI_GOLD:UI_DIM);
+            ui_text(d,(uint16_t)(x+20u),y,orch_preset_short_name((orch_preset_id_t)s->part_preset[i]),
+                    sel?UI_GOLD:UI_IVORY);
+            if(s->part_voices[i]) ui_fill(d,(uint16_t)(x+98u),(uint16_t)(y+9u-(s->part_voices[i]>8u?8u:s->part_voices[i])),
+                                         4u,(uint16_t)(s->part_voices[i]>8u?8u:s->part_voices[i]),col);
         }
-        ui_text(d,8u,106u,"PART",UI_DIM); ui_number(d,39u,106u,s->selected_part+1u,UI_GOLD);
-        ui_text(d,73u,106u,"PRESET",UI_DIM); ui_number(d,120u,106u,s->preset,UI_IVORY);
-        if(s->preset_pending) { ui_text(d,151u,106u,"WAIT",UI_AMBER); ui_number(d,181u,106u,s->pending_preset,UI_AMBER); }
+        ui_text(d,8u,106u,s->sequence_running?"SEQ":"seq",s->sequence_running?UI_TEAL:UI_DIM);
+        ui_text(d,34u,106u,s->arp_running?"ARP":"arp",s->arp_running?UI_TEAL:UI_DIM);
+        if(s->preset_pending) { ui_text(d,66u,106u,"NEXT",UI_AMBER);
+            ui_text(d,96u,106u,orch_preset_short_name((orch_preset_id_t)s->pending_preset),UI_AMBER); }
         ui_text(d,158u,106u,"STEALS",UI_DIM); ui_number(d,205u,106u,s->voice_steals,UI_IVORY);
         break;
     case ORCH_UI_PART:
         ui_header(s,d,"PART / SEATING","02");
-        ui_text(d,8u,24u,"SELECTED PLAYER",UI_DIM);
+        ui_text(d,8u,24u,"PART",UI_DIM); ui_number(d,40u,24u,(uint16_t)(s->selected_part+1u),UI_GOLD);
+        ui_text(d,60u,24u,orch_preset_get((orch_preset_id_t)s->preset)?orch_preset_get((orch_preset_id_t)s->preset)->name:"?",UI_IVORY);
         ui_text(d,8u,38u,ui_family(s->family),UI_GOLD);
         ui_text(d,145u,38u,"PAN",UI_DIM); ui_number(d,184u,38u,s->pan,UI_IVORY);
         ui_text(d,8u,57u,"PLAYABLE REGISTER",UI_GOLD);
@@ -521,7 +529,8 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
                     i==0u?UI_RED:(i==1u?UI_AMBER:(i==2u?UI_TEAL:UI_GOLD)));
             if(i==s->selected_lane) ui_fill(d,222u,(uint16_t)(y-1u),5u,10u,UI_GOLD);
         }
-        ui_text(d,8u,101u,"ROOT",UI_DIM); ui_number(d,43u,101u,s->root_pc,UI_IVORY);
+        { static const char *pc[12]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+          ui_text(d,8u,101u,"ROOT",UI_DIM); ui_text(d,43u,101u,pc[s->root_pc%12u],UI_IVORY); }
         ui_text(d,83u,101u,"STEP",UI_DIM); ui_number(d,119u,101u,s->selected_step+1u,UI_IVORY);
         ui_text(d,154u,101u,ui_transform(s->step_transform),UI_GOLD);
         ui_text(d,8u,114u,"LANE -> PART",UI_DIM);

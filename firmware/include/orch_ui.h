@@ -58,6 +58,8 @@ typedef struct {
  uint8_t conductor_timbre;
  uint8_t conductor_downbeat, conductor_beat_pulse;
  uint8_t room_send[ORCH_REVERB_SECTIONS];
+ uint8_t part_preset[ORCH_MAX_PARTS];
+ uint8_t part_voices[ORCH_MAX_PARTS];
 } orch_ui_snapshot_t;
 void orch_ui_init(orch_ui_t *ui, orch_engine_t *engine,
  orch_performance_t *performance, orch_tonnetz_config_t *tonnetz,

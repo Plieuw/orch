@@ -20,8 +20,57 @@ static const orch_instrument_preset_t s_presets[ORCH_PRESET_COUNT] = {
     {"Concert Snare", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_SNARE, {1u,190u,0u,30u}, 58u, 96u, 38u,76u,57u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,35u},
     {"Bass Drum", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_BASS_DRUM, {1u,320u,0u,60u}, 64u, 96u, 24u,52u,36u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,30u},
     {"Suspended Cymbal", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_CYMBAL, {1u,1450u,0u,120u}, 70u, 96u, 48u,96u,72u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u},
-    {"Orchestral Triangle", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TRIANGLE, {1u,900u,0u,90u}, 56u, 96u, 72u,108u,84u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u}
+    {"Orchestral Triangle", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TRIANGLE, {1u,900u,0u,90u}, 56u, 96u, 72u,108u,84u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u},
+    {"English Horn", ORCH_FAMILY_WOODWINDS, ORCH_WIND_PROFILE_OBOE, {30u,150u,110u,220u}, 54u, 104u, 52u,81u,66u,ORCH_ROLE_BREATHING_LINE,ORCH_ARTICULATION_LEGATO,100u},
+    {"Bass Clarinet", ORCH_FAMILY_WOODWINDS, ORCH_WIND_PROFILE_CLARINET, {28u,150u,112u,220u}, 70u, 100u, 34u,77u,52u,ORCH_ROLE_COUNTERLINE,ORCH_ARTICULATION_LEGATO,100u},
+    {"Contrabassoon", ORCH_FAMILY_WOODWINDS, ORCH_WIND_PROFILE_BASSOON, {48u,180u,114u,260u}, 76u, 110u, 22u,53u,38u,ORCH_ROLE_LOW_FOUNDATION,ORCH_ARTICULATION_LEGATO,100u},
+    {"Bass Trombone", ORCH_FAMILY_BRASS, ORCH_BRASS_PROFILE_TROMBONE, {36u,150u,116u,230u}, 72u, 114u, 34u,67u,48u,ORCH_ROLE_LOW_FOUNDATION,ORCH_ARTICULATION_LEGATO,100u},
+    {"Harp", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_HARP, {2u,2400u,0u,300u}, 40u, 96u, 24u,103u,60u,ORCH_ROLE_INNER_HARMONY,ORCH_ARTICULATION_LEGATO,100u},
+    {"Harpsichord", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_HARPSICHORD, {1u,1500u,0u,120u}, 60u, 96u, 29u,89u,60u,ORCH_ROLE_INNER_HARMONY,ORCH_ARTICULATION_LEGATO,100u},
+    {"Tam-tam", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TAMTAM, {6u,4000u,0u,400u}, 72u, 96u, 24u,72u,40u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u},
+    {"Tambourine", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TAMBOURINE, {1u,420u,0u,60u}, 52u, 96u, 48u,96u,72u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,40u},
+    {"Woodblock", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_WOODBLOCK, {1u,140u,0u,20u}, 60u, 96u, 60u,96u,76u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_STACCATO,30u},
+    {"Glockenspiel", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL, {1u,2200u,0u,300u}, 50u, 96u, 79u,108u,91u,ORCH_ROLE_UPPER_MELODY,ORCH_ARTICULATION_LEGATO,100u},
+    {"Xylophone", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_XYLOPHONE, {1u,600u,0u,80u}, 66u, 96u, 65u,108u,84u,ORCH_ROLE_UPPER_MELODY,ORCH_ARTICULATION_STACCATO,60u},
+    {"Marimba", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_MARIMBA, {2u,1300u,0u,200u}, 58u, 96u, 45u,96u,66u,ORCH_ROLE_INNER_HARMONY,ORCH_ARTICULATION_LEGATO,100u},
+    {"Vibraphone", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_VIBRAPHONE, {2u,3600u,0u,500u}, 46u, 96u, 53u,89u,70u,ORCH_ROLE_INNER_HARMONY,ORCH_ARTICULATION_LEGATO,100u},
+    {"Tubular Bells", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS, {2u,5000u,0u,800u}, 68u, 96u, 60u,77u,67u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u}
 };
+
+static const char *const s_short_names[ORCH_PRESET_COUNT] = {
+    "VIOLIN","VIOLA","CELLO","C.BASS","PIZZ","FLUTE","PICCOLO","OBOE",
+    "CLARINET","BASSOON","HORN","TRUMPET","TROMBONE","TUBA","TIMPANI",
+    "SNARE","BASSDRUM","CYMBAL","TRIANGLE","E.HORN","B.CLAR","C.BSN",
+    "B.TROMB","HARP","HARPSCHD","TAMTAM","TAMBRN","WOODBLK","GLOCK",
+    "XYLO","MARIMBA","VIBES","BELLS"
+};
+
+const char *orch_preset_short_name(orch_preset_id_t id)
+{
+    if ((unsigned)id >= (unsigned)ORCH_PRESET_COUNT) return "?";
+    return s_short_names[id];
+}
+
+orch_preset_id_t orch_drum_map_find(uint8_t note)
+{
+    switch (note) {
+    case 35u: case 36u: return ORCH_PRESET_BASS_DRUM;
+    case 37u: case 38u: case 40u: return ORCH_PRESET_CONCERT_SNARE;
+    case 41u: case 43u: case 45u: case 47u: case 48u: case 50u:
+        return ORCH_PRESET_TIMPANI;
+    case 49u: case 51u: case 57u: case 59u: return ORCH_PRESET_SUSPENDED_CYMBAL;
+    case 52u: case 55u: return ORCH_PRESET_TAMTAM;
+    case 54u: return ORCH_PRESET_TAMBOURINE;
+    case 76u: case 77u: return ORCH_PRESET_WOODBLOCK;
+    case 80u: case 81u: return ORCH_PRESET_ORCHESTRAL_TRIANGLE;
+    case 82u: return ORCH_PRESET_GLOCKENSPIEL;
+    case 83u: return ORCH_PRESET_XYLOPHONE;
+    case 84u: return ORCH_PRESET_MARIMBA;
+    case 85u: return ORCH_PRESET_VIBRAPHONE;
+    case 86u: return ORCH_PRESET_TUBULAR_BELLS;
+    default: return ORCH_PRESET_COUNT;
+    }
+}
 
 
 static uint32_t scale_duration_percent(uint32_t duration, uint32_t percent);
@@ -50,7 +99,21 @@ static const orch_instrument_phrase_profile_t s_phrase_profiles[ORCH_PRESET_COUN
  {118,108,35,32,{20,0,12,0},{0,0,2,1},{0,0,0,0}}, /* concert snare */
  {120,112,30,28,{24,0,8,0},{0,0,0,0},{0,0,0,0}}, /* bass drum */
  {104,100,100,96,{0,4,8,12},{0,1,2,3},{0,0,0,0}}, /* suspended cymbal */
- {108,104,100,96,{0,2,5,9},{0,1,2,3},{0,0,0,0}} /* triangle */
+ {108,104,100,96,{0,2,5,9},{0,1,2,3},{0,0,0,0}}, /* triangle */
+ {102,98,96,88,{0,6,2,5},{0,2,1,2},{0,0,0,0}}, /* english horn */
+ {98,94,94,86,{0,5,2,4},{0,1,2,1},{0,0,0,0}}, /* bass clarinet */
+ {96,92,92,84,{0,6,2,4},{0,2,1,2},{0,0,0,0}}, /* contrabassoon */
+ {108,100,90,84,{0,10,4,7},{0,2,0,1},{0,0,0,0}}, /* bass trombone */
+ {100,104,100,96,{0,4,2,6},{0,1,2,3},{0,0,1,1}}, /* harp */
+ {104,108,100,96,{6,0,4,0},{0,1,2,3},{0,0,0,1}}, /* harpsichord */
+ {110,100,100,96,{16,0,4,0},{0,0,0,0},{0,0,0,0}}, /* tam-tam */
+ {108,104,40,36,{12,0,8,4},{0,1,2,3},{0,0,0,0}}, /* tambourine */
+ {112,108,30,28,{14,0,8,0},{0,2,1,2},{0,0,0,0}}, /* woodblock */
+ {100,104,100,96,{0,4,2,8},{0,1,2,3},{0,0,0,1}}, /* glockenspiel */
+ {108,110,60,56,{8,0,6,2},{0,2,1,3},{0,0,0,1}}, /* xylophone */
+ {100,102,100,96,{0,5,2,6},{0,1,2,3},{0,0,1,0}}, /* marimba */
+ {98,100,100,96,{0,4,2,5},{0,2,1,3},{0,0,0,0}}, /* vibraphone */
+ {106,100,100,96,{12,0,6,0},{0,0,2,1},{0,0,0,0}} /* tubular bells */
 };
 
 const orch_instrument_phrase_profile_t *orch_preset_phrase_profile(orch_preset_id_t id)
