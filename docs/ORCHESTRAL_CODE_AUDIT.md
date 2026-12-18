@@ -236,3 +236,12 @@ This is an interim compatibility guard, not a replacement for an explicit score-
 The preset application boundary now checks whether the target part still owns any active voice. A different preset is rejected until the last voice and release tail for that part have ended. Reapplying the exact same preset remains a harmless success. This keeps one score part from sounding as two different instrument profiles during a transition and prevents active voices from retaining stale timbre while the part's control state changes underneath them.
 
 The check scans the fixed 16-voice pool only when a preset is applied. It adds no per-sample work, per-voice state, tables, buffers, heap use or FX. The portable UI/platform layer must handle a rejected change as pending/deferred or ask the user to release the part; it must not report a preset change as successful.
+
+
+## UI preset changes during live notes
+
+The HOME preset encoder now queues a requested preset per part when the engine rejects the change because that part still owns a sounding voice or release tail. The displayed active preset remains unchanged and the HOME view shows `WAIT` with the requested preset value. The bounded pending mask supports independent requests on multiple parts; a newer request for the same part replaces its pending request.
+
+The platform/control main loop must call `orch_ui_service_pending_presets()` regularly. This service is deliberately outside the audio callback: it retries each pending part, and only after the engine accepts the preset does it update the performance profile, all Tonnetz lanes routed to that part, and their voice-leading history. The pending flag is then cleared. A failed retry leaves the request pending. No heap allocation, new audio state, or sample-loop work is introduced.
+
+Host UI tests cover request visibility, preservation of the active preset while a note/release tail is present, and successful application after the release tail ends. FM1 adapter integration must call the service from its control loop; physical UI timing and target memory/CPU remain to be validated.

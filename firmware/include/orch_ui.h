@@ -21,6 +21,8 @@ typedef struct {
  orch_ui_page_t page;
  uint8_t selected_part, selected_lane, selected_step, selected_percussion_step;
  uint8_t preset[ORCH_MAX_PARTS];
+ uint8_t pending_preset[ORCH_MAX_PARTS];
+ uint8_t pending_preset_mask;
  orch_engine_t *engine;
  orch_performance_t *performance;
  orch_tonnetz_config_t *tonnetz;
@@ -39,6 +41,7 @@ typedef struct {
  uint8_t lane_part[ORCH_TONNETZ_LANES];
  uint8_t active_voices, voice_steals, rejected_notes;
  uint8_t preset, family, pan, section, expression, excitation;
+ uint8_t preset_pending, pending_preset;
  uint8_t sequence_running, arp_running;
  uint8_t root_pc, minor, step_count, step_transform, step_velocity, step_gate, step_lane_mask;
  uint8_t arp_mode, arp_gate, arp_octaves, ornament_mask, ornament_probability;
@@ -79,6 +82,7 @@ int orch_ui_set_percussion_hit(orch_ui_t *ui,uint8_t slot,uint8_t pitch,
 void orch_ui_clear_percussion_hit(orch_ui_t *ui,uint8_t slot);
 int orch_ui_toggle_percussion_hit(orch_ui_t *ui,uint8_t slot);
 void orch_ui_toggle_space_focus(orch_ui_t *ui);
+uint8_t orch_ui_service_pending_presets(orch_ui_t *ui);
 int orch_ui_read(const orch_ui_t *ui, orch_ui_snapshot_t *snapshot);
 int orch_ui_adjust_encoder(orch_ui_t *ui, uint8_t encoder, int16_t detents);
 typedef struct {
