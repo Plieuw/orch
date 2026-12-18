@@ -48,6 +48,8 @@ const orch_instrument_phrase_profile_t *orch_preset_phrase_profile(orch_preset_i
  * Pitch, timing position, note IDs and NOTE_OFF are never altered. */
 int orch_preset_shape_phrase_event(orch_event_t *event, orch_preset_id_t id,
                                    uint8_t phrase_step);
+/* Apply a small profile-specific brass accent to NOTE_ON on a conductor downbeat. */
+int orch_preset_apply_downbeat_accent(orch_event_t *event, orch_preset_id_t id);
 const orch_instrument_preset_t *orch_preset_get(orch_preset_id_t id);
 int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id);
 /* Apply preset articulation once to a newly-created NOTE_ON before scheduling.
