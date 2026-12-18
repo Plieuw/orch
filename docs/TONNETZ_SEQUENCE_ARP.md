@@ -47,6 +47,25 @@ Tonnetz path → four lane events with explicit lane-to-part destinations → op
 
 A user may bypass the arp pattern and play the four lanes directly. Ornament processing is independently optional. The conductor may shape phrasing and dynamics, but cannot silently reharmonize, transpose or delete source notes.
 
+## Per-part preset phrasing in the shared transport
+
+The transport can bind an instrument preset to each destination orchestra part with
+`orch_transport_set_part_preset()`. During a generated SEQ/ARP batch, it applies
+the preset's immutable phrase profile after conductor dynamics: SEQ and ARP use
+their own velocity, gate and accent values, selected from the current conductor
+phrase cell (four cells across the phrase). Parts without a bound preset retain
+their original event values. Percussion is generated on its independent path and
+is not passed through melodic preset phrasing.
+
+ARP patterns contain explicit NOTE_ON/NOTE_OFF pairs. When a preset changes an
+ARP NOTE_ON gate, the transport finds its NOTE_OFF by immutable note ID and moves
+its release deadline to the new NOTE_ON duration. Pitch, event identity, parent
+identity and note ownership remain unchanged. This pairing adjustment is required
+to avoid stale releases after articulation shaping. The shaping runs only while
+building event batches; it adds no audio-loop work, heap allocation or DSP state.
+The platform adapter should bind the active preset whenever a part's instrument
+selection changes.
+
 ## 6. CPU and correctness rules
 
 - Generate path and pattern events at control/event rate, never inside the audio sample loop.
