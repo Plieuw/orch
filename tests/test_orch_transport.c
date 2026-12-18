@@ -134,6 +134,39 @@ int main(void) {
    }
    assert(found && off_frame==on_frame+duration);
  }
+ /* The preset's four-cell ARP order and octave lift now shape real
+  * chord-tone selection. The third violin ARP cell lifts the selected tone
+  * only while it remains inside the preset register; NOTE_OFF mirrors pitch. */
+ orch_scheduler_init(&scheduler);
+ orch_arp_pattern_init(&as);
+ orch_arp_pattern_config_init(&ac);
+ ac.octave_span=0u;
+ make_chord(input);
+ input[0].part=0u; input[1].part=0u; input[2].part=0u;
+ input[0].pitch=60u; input[1].pitch=64u; input[2].pitch=67u;
+ input[0].source_event_id=301u; input[1].source_event_id=302u;
+ input[2].source_event_id=303u;
+ orch_transport_set_arp_running(&transport,0u);
+ orch_transport_set_arp_running(&transport,1u);
+ assert(orch_transport_submit_chord(&transport,input,3u,30000u,2000u));
+ { static const uint8_t expected[4]={60u,64u,79u,64u};
+   uint8_t step=0u;
+   for(i=0u;i<scheduler.count;i++) {
+    orch_event_t *ev=&scheduler.events[i];
+    if(ev->type==ORCH_EVENT_NOTE_ON&&ev->source==ORCH_EVENT_SOURCE_ARP) {
+     uint8_t j,paired=0u;
+     assert(step<4u && ev->pitch==expected[step]);
+     for(j=0u;j<scheduler.count;j++)
+      if(scheduler.events[j].type==ORCH_EVENT_NOTE_OFF&&
+         scheduler.events[j].note_id==ev->note_id) {
+       assert(scheduler.events[j].pitch==ev->pitch);
+       paired=1u; break;
+      }
+     assert(paired); step++;
+    }
+   }
+   assert(step==4u);
+ }
  puts("ORCH transport tests passed");
  return 0;
 }
