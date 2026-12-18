@@ -126,7 +126,8 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
     if(has_previous && k<=(uint16_t)previous+2u) continue;
     for(j=0u;j<3u;j++) if((k%12u)==pc[j]) chord_tone=1u;
     if(!chord_tone) continue;
-    target=next.has_voicing?next.previous_pitch[lane]:c->lane_center[lane];
+    target=(next.voiced_lane_mask&(uint8_t)(1u<<lane))?
+        next.previous_pitch[lane]:c->lane_center[lane];
     cost=(uint16_t)((k>target)?(k-target):(target-k));
     cost=(uint16_t)(cost+role_cost(c->lane_role[lane],(uint8_t)(k%12u),pc[0],pc[1],pc[2]));
     if(has_previous && (uint16_t)(k-previous)>19u) cost=(uint16_t)(cost+4u);
@@ -137,6 +138,7 @@ uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config
    previous=best;
    has_previous=1u;
    next.previous_pitch[lane]=best;
+   next.voiced_lane_mask=(uint8_t)(next.voiced_lane_mask|(uint8_t)(1u<<lane));
   }
   next.has_voicing=1u;
  }
