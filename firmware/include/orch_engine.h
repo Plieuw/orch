@@ -81,7 +81,8 @@ typedef struct {
     uint8_t model_profile;
     const int16_t *wave_table; /* selected at NOTE_ON; shared read-only table */
     const int16_t *wave_table_secondary; /* optional string register morph table */
-    uint8_t wave_table_mix; /* 0..255 secondary weight; cached at NOTE_ON */
+    uint8_t wave_table_mix; /* live 0..255 secondary weight; control-rate only */
+    uint8_t wave_table_base_mix; /* pitch/register seam weight before CC74 */
     uint8_t articulation;
     uint8_t pan;       /* 0 = left, 64 = centre, 127 = right */
     uint8_t expression;/* CC11, 0..127 */
@@ -101,6 +102,7 @@ typedef struct {
     uint8_t part_model_profile[ORCH_MAX_PARTS];
     uint8_t part_expression[ORCH_MAX_PARTS];
     uint8_t part_breath[ORCH_MAX_PARTS];
+    uint8_t part_timbre[ORCH_MAX_PARTS]; /* CC74, neutral at 64 */
     uint8_t part_pan[ORCH_MAX_PARTS];
     uint8_t part_section[ORCH_MAX_PARTS];
     uint32_t age_counter;

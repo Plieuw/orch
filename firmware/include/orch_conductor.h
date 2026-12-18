@@ -22,6 +22,7 @@ typedef struct {
     uint8_t beat_phase;          /* 0..127 */
     uint8_t phrase_phase;        /* 0..127 */
     uint8_t dynamics;            /* phrase-shaped velocity scale, 0..127 */
+    uint8_t timbre;              /* phrase brightness target, CC74 0..127 */
     uint8_t expression[ORCH_CONDUCTOR_SECTIONS];
     uint8_t downbeat;
     uint8_t beat_pulse;

@@ -10,7 +10,7 @@ int main(void)
     orch_conductor_state_t state;
     orch_conductor_cue_t cue;
     orch_event_t event = {0};
-    uint8_t start, middle, end;
+    uint8_t start, middle, end, timbre_start, timbre_middle;
 
     orch_conductor_config_init(&config);
     orch_conductor_init(&state);
@@ -18,16 +18,21 @@ int main(void)
     assert(cue.downbeat == 1u && cue.beat_pulse == 1u);
     assert(cue.bar_index == 0u && cue.phrase_phase == 0u);
     start = cue.dynamics;
+    timbre_start = cue.timbre;
+    assert(timbre_start >= 48u && timbre_start <= 50u);
 
     orch_conductor_update(&state, &config, 8u * 96u, &cue);
     middle = cue.dynamics;
+    timbre_middle = cue.timbre;
     assert(cue.bar_index == 2u);
     assert(cue.phrase_phase >= 63u && cue.phrase_phase <= 64u);
     assert(middle > start);
+    assert(timbre_middle > timbre_start);
 
     orch_conductor_update(&state, &config, 16u * 96u, &cue);
     end = cue.dynamics;
     assert(cue.phrase_phase == 0u && end == start);
+    assert(cue.timbre == timbre_start);
     assert(cue.downbeat == 1u);
 
     config.section_expression[1] = 73u;

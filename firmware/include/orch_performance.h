@@ -28,6 +28,7 @@ typedef struct {
     uint8_t player_cursor[ORCH_MAX_PARTS];
     uint32_t rejected_player_events;
     uint8_t last_expression[ORCH_CONDUCTOR_SECTIONS];
+    uint8_t last_timbre[ORCH_CONDUCTOR_SECTIONS];
     uint8_t expression_initialized;
 } orch_performance_t;
 

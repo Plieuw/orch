@@ -70,6 +70,8 @@ int main(void)
     assert(engine.part_expression[0] == cue.expression[0]);
     assert(engine.part_expression[1] == cue.expression[0]);
     assert(engine.part_expression[2] == cue.expression[1]);
+    assert(engine.part_timbre[0] == cue.timbre);
+    assert(engine.part_timbre[2] == cue.timbre);
     assert(engine.voices[0].expression == cue.expression[0]);
     assert(engine.voices[1].expression == cue.expression[1]);
     assert(performance.last_cue.musical_tick == cue.musical_tick);
