@@ -37,7 +37,7 @@ The sequence should later support phrase-length paths, repeat/variation, step pr
 
 The existing orch_arp_articulate test contract is an **articulation/ornament transformer**. It passes a note through unchanged by default and can add opt-in instrument-appropriate behavior such as trill, legato or tremolo. Generated notes retain parent/source traceability, bounded timing and paired note IDs. Capabilities depend on instrument family; for example, the current contract allows percussion tremolo but not percussion trill.
 
-A separate Tonnetz-aware arp-pattern layer now consumes the four Tonnetz lanes and schedules notes in as-played, up, down, up/down or rotating order. It has a rate, gate and bounded octave span, and carries each generated note's parent lane event ID. It does not change the Tonnetz harmony. Keep this pattern layer separate from ornament generation so a trill is not confused with an arpeggio.
+The FM1 integration now has a separate bounded Tonnetz chord-pattern layer in `firmware/src/orch_sequence.c`. It pitch-sorts the current active chord lanes, then schedules up, down, up/down, down/up or rotating order with 1–8 subdivisions per Tonnetz step, 5–100% gate and one/two-octave span. Each generated note has a paired note-off, a reserved ARP note/event identity and a parent reference to its Tonnetz chord tone. The pattern layer is separate from `orch_arp_articulate()`, which remains the instrument-aware ornament transformer (legato, trill, tremolo and related behaviors). Pattern mode is enabled when the ARP page is active; leaving it disabled preserves the original sustained four-lane chord behavior.
 
 ## 5. ORCH performance pipeline
 
