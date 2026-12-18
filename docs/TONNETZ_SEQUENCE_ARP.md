@@ -349,3 +349,14 @@ first pitch is chosen around that instrument lane's configured register centre.
 The state stores a four-bit voiced-lane mask; it does not allocate per-lane
 objects or add sample-loop work. A rejected chord remains atomic, including
 the lane-history mask, so a failed step cannot leave a partial voicing history.
+
+
+## Preset changes and lane-history reset
+
+When HOME changes an orchestra part's instrument preset, every Tonnetz lane
+routed to that part receives the new playable register and has its previous
+voice-leading anchor invalidated with `orch_tonnetz_reset_lane_history()`.
+Its next note is therefore selected around the new instrument's register
+centre, while unrelated lanes retain their own continuity. The reset changes
+only control-rate voicing history; it does not stop held notes, change their
+note IDs, alter the Tonnetz path, or affect the audio sample loop.
