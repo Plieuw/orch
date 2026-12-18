@@ -34,7 +34,8 @@ static const orch_instrument_preset_t s_presets[ORCH_PRESET_COUNT] = {
     {"Xylophone", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_XYLOPHONE, {1u,600u,0u,80u}, 66u, 96u, 65u,108u,84u,ORCH_ROLE_UPPER_MELODY,ORCH_ARTICULATION_STACCATO,60u},
     {"Marimba", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_MARIMBA, {2u,1300u,0u,200u}, 58u, 96u, 45u,96u,66u,ORCH_ROLE_INNER_HARMONY,ORCH_ARTICULATION_LEGATO,100u},
     {"Vibraphone", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_VIBRAPHONE, {2u,3600u,0u,500u}, 46u, 96u, 53u,89u,70u,ORCH_ROLE_INNER_HARMONY,ORCH_ARTICULATION_LEGATO,100u},
-    {"Tubular Bells", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS, {2u,5000u,0u,800u}, 68u, 96u, 60u,77u,67u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u}
+    {"Tubular Bells", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS, {2u,5000u,0u,800u}, 68u, 96u, 60u,77u,67u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u},
+    {"Orchestral Kit", ORCH_FAMILY_PERCUSSION, ORCH_PERCUSSION_PROFILE_TIMPANI, {1u,1800u,0u,200u}, 64u, 96u, 35u,86u,48u,ORCH_ROLE_PERCUSSIVE_ACCENT,ORCH_ARTICULATION_MARCATO,100u}
 };
 
 static const char *const s_short_names[ORCH_PRESET_COUNT] = {
@@ -42,7 +43,7 @@ static const char *const s_short_names[ORCH_PRESET_COUNT] = {
     "CLARINET","BASSOON","HORN","TRUMPET","TROMBONE","TUBA","TIMPANI",
     "SNARE","BASSDRUM","CYMBAL","TRIANGLE","E.HORN","B.CLAR","C.BSN",
     "B.TROMB","HARP","HARPSCHD","TAMTAM","TAMBRN","WOODBLK","GLOCK",
-    "XYLO","MARIMBA","VIBES","BELLS"
+    "XYLO","MARIMBA","VIBES","BELLS","KIT"
 };
 
 const char *orch_preset_short_name(orch_preset_id_t id)
@@ -113,7 +114,8 @@ static const orch_instrument_phrase_profile_t s_phrase_profiles[ORCH_PRESET_COUN
  {108,110,60,56,{8,0,6,2},{0,2,1,3},{0,0,0,1}}, /* xylophone */
  {100,102,100,96,{0,5,2,6},{0,1,2,3},{0,0,1,0}}, /* marimba */
  {98,100,100,96,{0,4,2,5},{0,2,1,3},{0,0,0,0}}, /* vibraphone */
- {106,100,100,96,{12,0,6,0},{0,0,2,1},{0,0,0,0}} /* tubular bells */
+ {106,100,100,96,{12,0,6,0},{0,0,2,1},{0,0,0,0}}, /* tubular bells */
+ {116,108,100,96,{20,0,10,4},{0,0,0,0},{0,0,0,0}} /* orchestral kit */
 };
 
 const orch_instrument_phrase_profile_t *orch_preset_phrase_profile(orch_preset_id_t id)
@@ -206,13 +208,15 @@ int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id)
      * let a preset switch make one score part contain two instruments. An
      * idempotent re-apply is harmless and remains accepted. */
     if (preset_part_sounding(engine, part)) {
-        return engine->part_family[part] == (uint8_t)p->family &&
+        return engine->part_kit[part] == (uint8_t)(id == ORCH_PRESET_ORCHESTRAL_KIT) &&
+               engine->part_family[part] == (uint8_t)p->family &&
                engine->part_model_profile[part] == p->model_profile &&
                engine->part_breath[part] == p->default_breath &&
                engine->part_pan[part] == p->default_pan &&
                preset_adsr_matches(&engine->part_adsr[part], &p->envelope);
     }
     engine->part_adsr[part] = p->envelope;
+    (void)orch_engine_set_part_kit(engine, part, (uint8_t)(id == ORCH_PRESET_ORCHESTRAL_KIT));
     engine->part_family[part] = (uint8_t)p->family;
     engine->part_model_profile[part] = p->model_profile;
     engine->part_breath[part] = p->default_breath;

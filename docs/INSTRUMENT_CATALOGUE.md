@@ -1,6 +1,6 @@
 # ORCH instrument catalogue
 
-33 presets on the canonical `fm1-integration` engine. IDs 0–18 are unchanged; the
+34 presets on the canonical `fm1-integration` engine. IDs 0–18 are unchanged; the
 full-catalogue additions from `feature/full-instrument-catalogue` (PR #4) are appended
 as IDs 19–32 so existing scenes, tests and lane bindings keep their meaning.
 
@@ -9,7 +9,7 @@ as IDs 19–32 so existing scenes, tests and lane bindings keep their meaning.
 | Strings (5) | Violin, Viola, Cello, Contrabass, Pizzicato Strings |
 | Woodwinds (8) | Flute, Piccolo, Oboe, English Horn, Clarinet, Bass Clarinet, Bassoon, Contrabassoon |
 | Brass (5) | French Horn, Trumpet, Trombone, Bass Trombone, Tuba |
-| Percussion body renderer (15) | Timpani, Concert Snare, Bass Drum, Suspended Cymbal, Triangle, Tam-tam, Tambourine, Woodblock, Glockenspiel, Xylophone, Marimba, Vibraphone, Tubular Bells, Harp, Harpsichord |
+| Percussion body renderer (16) | Timpani, Concert Snare, Bass Drum, Suspended Cymbal, Triangle, Tam-tam, Tambourine, Woodblock, Glockenspiel, Xylophone, Marimba, Vibraphone, Tubular Bells, Harp, Harpsichord, Orchestral Kit |
 
 ## How the additions are built
 
@@ -46,3 +46,11 @@ sound exists; 82–86 are ORCH extensions). Unmapped keys are rejected.
 
 `tests/test_orch_catalogue.c` checks every preset (valid register, model profile,
 phrase table, audible output), the ringing/short tails, register rejection and the kit.
+
+### Orchestral Kit preset
+
+`ORCH_PRESET_ORCHESTRAL_KIT` (ID 33) puts the whole kit on one part: the engine's
+kit mode (`orch_engine_set_part_kit`) picks the body per NOTE_ON from the key
+(`orch_engine_kit_profile`, kept equal to `orch_drum_map_find` by the test). The
+percussion tables' GM hi-hat keys (42/44/46) play the tambourine body and 39 the
+woodblock. Unmapped keys are rejected before a voice slot is touched.

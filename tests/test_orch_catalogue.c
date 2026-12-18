@@ -29,7 +29,7 @@ int main(void)
     uint8_t id, n, family_count[ORCH_FAMILY_COUNT];
     memset(family_count, 0, sizeof(family_count));
 
-    assert(ORCH_PRESET_COUNT == 33);
+    assert(ORCH_PRESET_COUNT == 34);
     for (id = 0u; id < (uint8_t)ORCH_PRESET_COUNT; ++id) {
         const orch_instrument_preset_t *p = orch_preset_get((orch_preset_id_t)id);
         const char *s = orch_preset_short_name((orch_preset_id_t)id);
@@ -44,6 +44,7 @@ int main(void)
 
         /* Every instrument sounds at its preferred register on a fresh part. */
         orch_engine_init(&e);
+        if (id == (uint8_t)ORCH_PRESET_ORCHESTRAL_KIT) continue; /* checked below */
         assert(orch_preset_note_on(&e, 1000u + id, p->range_center, 110u, 0u,
                                    (orch_preset_id_t)id));
         assert(e.part_model_profile[0] == p->model_profile);
@@ -52,7 +53,7 @@ int main(void)
     assert(family_count[ORCH_FAMILY_STRINGS] == 5u);   /* incl. pizzicato */
     assert(family_count[ORCH_FAMILY_WOODWINDS] == 8u);
     assert(family_count[ORCH_FAMILY_BRASS] == 5u);
-    assert(family_count[ORCH_FAMILY_PERCUSSION] == 15u); /* incl. harp/harpsichord */
+    assert(family_count[ORCH_FAMILY_PERCUSSION] == 16u); /* incl. harp/harpsichord, kit */
 
     /* Long-ringing mallets and harp: still audible after half a second,
      * gone after their ADSR decay (no stuck voice). */
@@ -109,6 +110,30 @@ int main(void)
         if (k != ORCH_PRESET_COUNT)
             assert(orch_preset_get(k)->family == ORCH_FAMILY_PERCUSSION);
     }
+    /* Engine kit and preset kit map agree; the kit part picks bodies by key. */
+    for (n = 35u; n <= 86u; ++n) {
+        orch_preset_id_t k = orch_drum_map_find(n);
+        if (k != ORCH_PRESET_COUNT)
+            assert(orch_engine_kit_profile(n) == orch_preset_get(k)->model_profile);
+        else if (n != 39u && n != 42u && n != 44u && n != 46u)
+            assert(orch_engine_kit_profile(n) == ORCH_MODEL_PROFILE_COUNT);
+    }
+    orch_engine_init(&e);
+    assert(orch_preset_apply(&e, 7u, ORCH_PRESET_ORCHESTRAL_KIT));
+    assert(e.part_kit[7]);
+    assert(orch_engine_note_on(&e, 900u, 36u, 120u, 7u, ORCH_FAMILY_PERCUSSION));
+    assert(orch_engine_note_on(&e, 901u, 38u, 120u, 7u, ORCH_FAMILY_PERCUSSION));
+    assert(orch_engine_note_on(&e, 902u, 81u, 120u, 7u, ORCH_FAMILY_PERCUSSION));
+    assert(e.voices[0].model_profile == ORCH_PERCUSSION_PROFILE_BASS_DRUM);
+    assert(e.voices[1].model_profile == ORCH_PERCUSSION_PROFILE_SNARE);
+    assert(e.voices[2].model_profile == ORCH_PERCUSSION_PROFILE_TRIANGLE);
+    assert(!orch_engine_note_on(&e, 903u, 60u, 120u, 7u, ORCH_FAMILY_PERCUSSION));
+    assert(peak_after(&e, 1024u) > 300);
+    /* Switching away from the kit clears kit mode once the part is silent. */
+    orch_engine_init(&e);
+    assert(orch_preset_apply(&e, 7u, ORCH_PRESET_ORCHESTRAL_KIT));
+    assert(orch_preset_apply(&e, 7u, ORCH_PRESET_TIMPANI));
+    assert(!e.part_kit[7]);
     printf("catalogue: %d presets ok\n", (int)ORCH_PRESET_COUNT);
     return 0;
 }

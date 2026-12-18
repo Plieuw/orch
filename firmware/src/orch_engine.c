@@ -1075,6 +1075,37 @@ int orch_engine_set_part_section(orch_engine_t *e, uint8_t part,
     return 1;
 }
 
+uint8_t orch_engine_kit_profile(uint8_t pitch)
+{
+    switch (pitch) {
+    case 35u: case 36u: return ORCH_PERCUSSION_PROFILE_BASS_DRUM;
+    case 37u: case 38u: case 40u: return ORCH_PERCUSSION_PROFILE_SNARE;
+    case 41u: case 43u: case 45u: case 47u: case 48u: case 50u:
+        return ORCH_PERCUSSION_PROFILE_TIMPANI;
+    case 49u: case 51u: case 57u: case 59u: return ORCH_PERCUSSION_PROFILE_CYMBAL;
+    case 52u: case 55u: return ORCH_PERCUSSION_PROFILE_TAMTAM;
+    case 54u: return ORCH_PERCUSSION_PROFILE_TAMBOURINE;
+    case 76u: case 77u: return ORCH_PERCUSSION_PROFILE_WOODBLOCK;
+    case 80u: case 81u: return ORCH_PERCUSSION_PROFILE_TRIANGLE;
+    case 82u: return ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL;
+    case 83u: return ORCH_PERCUSSION_PROFILE_XYLOPHONE;
+    case 84u: return ORCH_PERCUSSION_PROFILE_MARIMBA;
+    case 85u: return ORCH_PERCUSSION_PROFILE_VIBRAPHONE;
+    case 86u: return ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS;
+    /* GM hi-hat / ride keys used by the built-in percussion tables. */
+    case 42u: case 44u: case 46u: return ORCH_PERCUSSION_PROFILE_TAMBOURINE;
+    case 39u: return ORCH_PERCUSSION_PROFILE_WOODBLOCK;
+    default: return ORCH_MODEL_PROFILE_COUNT;
+    }
+}
+
+int orch_engine_set_part_kit(orch_engine_t *e, uint8_t part, uint8_t enabled)
+{
+    if (!e || part >= ORCH_MAX_PARTS) return 0;
+    e->part_kit[part] = (uint8_t)(enabled != 0u);
+    return 1;
+}
+
 void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
 {
     uint8_t i;
@@ -1182,7 +1213,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
                                     uint8_t player, orch_family_t family,
                                     orch_articulation_t articulation)
 {
-    uint8_t i, slot = ORCH_MAX_VOICES;
+    uint8_t i, slot = ORCH_MAX_VOICES, kit_profile = ORCH_MODEL_PROFILE_COUNT;
     uint32_t oldest = 0xffffffffu;
     orch_voice_t *v;
     if (!e || !note_id || pitch > 127u || part >= ORCH_MAX_PARTS ||
@@ -1196,6 +1227,13 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         if (!profile_matches_family(e->part_model_profile[part], family))
             e->part_model_profile[part] = default_profile_for_family(family);
         e->part_adsr[part] = e->adsr[family];
+    }
+    if (family == ORCH_FAMILY_PERCUSSION && e->part_kit[part]) {
+        kit_profile = orch_engine_kit_profile(pitch);
+        if (kit_profile >= ORCH_MODEL_PROFILE_COUNT) {
+            ++e->rejected_notes;
+            return 0;
+        }
     }
     /* Prefer a free slot. If full, recycle a release-tail voice from
      * the same section first, then any release-tail voice. Never steal
@@ -1240,6 +1278,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     v->player = player;
     v->family = (uint8_t)family;
     v->model_profile = e->part_model_profile[part];
+    if (kit_profile < ORCH_MODEL_PROFILE_COUNT) v->model_profile = kit_profile;
     v->wind_noise_mix = (family == ORCH_FAMILY_WOODWINDS) ?
         wind_noise_mix_for(v->model_profile) : 0u;
     v->wind_breath_curve = (family == ORCH_FAMILY_WOODWINDS) ?
