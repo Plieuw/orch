@@ -93,6 +93,9 @@ int main(void)
         assert(snap.conductor_downbeat==1u && snap.conductor_beat_pulse==1u);
         assert(snap.conductor_phrase_phase==cue.phrase_phase);
         assert(snap.conductor_dynamics==cue.dynamics);
+        assert(snap.conductor_timbre==cue.timbre);
+        orch_ui_build_led_frame(&snap,leds);
+        assert(leds[8]==cue.timbre);
     }
     assert(orch_ui_adjust_encoder(&ui,1u,4));
     assert(orch_engine_get_part_control(&engine,1u,2u)==100u);

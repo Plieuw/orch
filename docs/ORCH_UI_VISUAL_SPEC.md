@@ -30,7 +30,7 @@ Design for the actual 240 × 124 content canvas. The reference direction is a co
 - HOME: eight clearly numbered part seats in two columns. The selected part is marked explicitly; total active voices and steals remain separate ensemble diagnostics. Do not display expression as a per-part voice meter or invent fixed instrument names for configurable seats. Never imply an unverified 64-voice pool.
 - PART: simplified top-down stage map and playable-range strip derived from the selected instrument profile.
 - ENVELOPE: one ADSR contour with four markers; times in ms/s and sustain in percent.
-- PERFORMANCE: phrase arc; CC11 and CC2 remain independent. CC2 label follows family: bow energy, breath, brass pressure or percussion energy.
+- PERFORMANCE: phrase arc and live conductor timbre (CC74); CC11, CC2 and CC74 remain independent. CC2 label follows family: bow energy, breath, brass pressure or percussion energy.
 - TONNETZ / SEQ: lattice and P/L/R/HOLD path above four bass/tenor/alto/soprano score lanes. ARP is a separate page and changes traversal/timing, not harmony.
 - ARP: show traversal, direction, rate, octave span and gate independently from SEQ run state.
 - PERCUSSION: show a 16-step rhythm strip, three hit slots per step and the independent drum subdivision/gate/swing controls; never transpose channel-10 hits.
