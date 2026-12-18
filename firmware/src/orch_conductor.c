@@ -65,6 +65,8 @@ void orch_conductor_update(orch_conductor_state_t *s,
     dynamics = (uint16_t)c->base_dynamics;
     dynamics += ((uint16_t)c->phrase_depth * arc) / 127u;
     cue->dynamics = clamp7(dynamics);
+    /* A restrained brightness arc follows the phrase without changing notes. */
+    cue->timbre = (uint8_t)(48u + ((uint16_t)arc * 48u) / 127u);
     /* Phrase dynamics shape continuous section expression (CC11), not attack velocity. */
     for (i = 0u; i < ORCH_CONDUCTOR_SECTIONS; ++i)
         cue->expression[i] = clamp7(
