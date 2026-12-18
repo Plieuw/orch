@@ -45,6 +45,22 @@ int orch_transport_set_part_preset(orch_transport_t *t,
  return 1;
 }
 
+/* Downbeat accents are preset-specific and event-rate only. They are applied
+ * after conductor dynamics and phrase shaping, never to NOTE_OFF or percussion. */
+static void apply_conductor_downbeat_accents(orch_transport_t *t,
+ orch_event_t *events,uint8_t count)
+{
+ uint8_t i;
+ if(!t||!events||!t->conductor_cue_valid||!t->conductor_cue.downbeat) return;
+ for(i=0u;i<count;i++) {
+  orch_event_t *event=&events[i];
+  if(event->type!=ORCH_EVENT_NOTE_ON||event->part>=8u||
+     !(t->part_preset_mask&(uint8_t)(1u<<event->part))) continue;
+  (void)orch_preset_apply_downbeat_accent(event,
+       (orch_preset_id_t)t->part_preset[event->part]);
+ }
+}
+
 /* Preset phrase shaping is event-rate only. For ARP batches, keep the
  * explicit NOTE_OFF paired to its NOTE_ON after the profile changes gate. */
 static void apply_preset_phrasing(orch_transport_t *t,orch_event_t *events,
@@ -153,6 +169,7 @@ int orch_transport_submit_chord(orch_transport_t *t,const orch_event_t *chord,
  if(n) {
   if(t->conductor_cue_valid) apply_melodic_dynamics(generated,n,&t->conductor_cue);
   apply_preset_phrasing(t,generated,n,chord,count);
+  apply_conductor_downbeat_accents(t,generated,n);
  }
  if(!n||!orch_scheduler_enqueue(t->scheduler,generated,n)) {
   *t->arp_state=saved; ++t->rejected_batches; return 0;
@@ -204,6 +221,7 @@ int orch_transport_sequence_step(orch_transport_t *t,uint32_t frame,
 
  if(t->conductor_cue_valid) apply_melodic_dynamics(batch,total,&t->conductor_cue);
  apply_preset_phrasing(t,batch,total,chord,chord_count);
+ apply_conductor_downbeat_accents(t,batch,total);
 
  if(percussion_bound) {
   percussion_count=orch_percussion_generate_step_cued(t->percussion_state,
