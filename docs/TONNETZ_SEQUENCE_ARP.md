@@ -437,3 +437,18 @@ first new-phrase event, the normal stronger within-phrase memory takes over.
 Pitch range and free-player availability remain hard constraints; percussion
 remains pinned, and NOTE_OFF ownership remains note-ID based. The comparison
 also guards the 32-bit phrase counter boundary.
+
+
+## UI lane assignment and preset coherence
+
+The semantic SEQ control for assigning the selected Tonnetz lane to the
+selected orchestra part uses `orch_performance_bind_lane_preset()` with that
+part's active UI preset. The assignment therefore updates the lane's playable
+register and musical role together with its destination part and performance
+allocator descriptor. It also invalidates the destination's stale divisi
+routes and resets the changed lane's previous-pitch anchor. If the old source
+part is no longer used by any Tonnetz lane, its source-keyed divisi route is
+invalidated too; routes for an old part still used by another lane are kept.
+Repeating an assignment to the already-selected part is a no-op, preserving
+voice-leading history. This is a control-event operation only; active notes
+remain owned by their original NOTE_ON destination and release by note ID.

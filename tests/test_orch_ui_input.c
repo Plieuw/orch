@@ -13,12 +13,19 @@ int main(void)
 {
     orch_ui_t ui = {0};
     orch_tonnetz_config_t tonnetz;
+    orch_tonnetz_state_t tonnetz_state;
+    orch_performance_t performance;
     orch_percussion_config_t percussion;
     uint8_t sequence_running = 0u, arp_running = 0u;
 
     orch_tonnetz_config_init(&tonnetz);
+    orch_tonnetz_init(&tonnetz_state, &tonnetz);
+    orch_performance_init(&performance);
     orch_percussion_config_init(&percussion, ORCH_PERCUSSION_TIMPANI, 9u);
     ui.tonnetz = &tonnetz;
+    ui.tonnetz_state = &tonnetz_state;
+    ui.performance = &performance;
+    ui.preset[6] = (uint8_t)ORCH_PRESET_CONTRABASS;
     ui.percussion = &percussion;
     ui.sequence_running = &sequence_running;
     ui.arp_running = &arp_running;
@@ -43,9 +50,24 @@ int main(void)
     assert(send(&ui, ORCH_UI_CONTROL_LANE_NEXT));
     assert(ui.selected_lane == 0u);
     ui.selected_part=6u;
+    performance.divisi_route_valid_mask = (uint8_t)((1u << 0u) | (1u << 6u));
+    performance.divisi_route_part[0] = 4u;
+    performance.divisi_route_part[6] = 5u;
+    performance.divisi_route_phrase[0] = 2u;
+    performance.divisi_route_phrase[6] = 2u;
+    tonnetz_state.voiced_lane_mask = 0x0fu;
+    tonnetz_state.previous_pitch[0] = 60u;
     assert(send(&ui, ORCH_UI_CONTROL_LANE_ASSIGN_SELECTED_PART));
     assert(tonnetz.lane_part[0]==6u);
+    assert(tonnetz.lane_low[0] == 28u && tonnetz.lane_high[0] == 60u);
+    assert(tonnetz.lane_center[0] == 43u);
+    assert(tonnetz.lane_role[0] == ORCH_ROLE_LOW_FOUNDATION);
+    assert((tonnetz_state.voiced_lane_mask & 0x01u) == 0u);
+    assert(tonnetz_state.previous_pitch[0] == 0u);
+    assert((performance.divisi_route_valid_mask & (1u << 6u)) == 0u);
+    assert((performance.divisi_route_valid_mask & (1u << 0u)) == 0u);
     assert(send(&ui, ORCH_UI_CONTROL_LANE_ASSIGN_SELECTED_PART)); /* idempotent reassignment */
+    assert(tonnetz_state.voiced_lane_mask == 0x0eu);
     ui.selected_step=0u;
     assert(send(&ui, ORCH_UI_CONTROL_STEP_TOGGLE_SELECTED_LANE));
     assert((tonnetz.steps[0].lane_mask&0x01u)==0u);

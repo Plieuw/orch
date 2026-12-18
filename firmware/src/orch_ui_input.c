@@ -17,6 +17,20 @@ static orch_ui_page_t adjacent_page(orch_ui_page_t page, int8_t direction)
     return (orch_ui_page_t)next;
 }
 
+static void reset_orphaned_lane_source(orch_ui_t *ui,
+                                         uint8_t old_part,
+                                         uint8_t changed_lane)
+{
+    uint8_t lane;
+    if (!ui || !ui->performance || !ui->tonnetz ||
+        old_part >= ORCH_MAX_PARTS) return;
+    for (lane = 0u; lane < ORCH_TONNETZ_LANES; ++lane) {
+        if (lane != changed_lane && ui->tonnetz->lane_part[lane] == old_part)
+            return;
+    }
+    (void)orch_performance_reset_divisi_route(ui->performance, old_part);
+}
+
 int orch_ui_handle_control(orch_ui_t *ui,
                            const orch_ui_control_event_t *event)
 {
@@ -43,12 +57,21 @@ int orch_ui_handle_control(orch_ui_t *ui,
         return 1;
     case ORCH_UI_CONTROL_STEP_TOGGLE_SELECTED_LANE:
         return orch_ui_toggle_step_lane(ui);
-    case ORCH_UI_CONTROL_LANE_ASSIGN_SELECTED_PART:
+    case ORCH_UI_CONTROL_LANE_ASSIGN_SELECTED_PART: {
+        uint8_t lane, old_part;
         if (ui->page != ORCH_UI_SEQUENCE || !ui->tonnetz ||
+            !ui->tonnetz_state || !ui->performance ||
             ui->selected_part >= ORCH_MAX_PARTS) return 0;
-        return orch_tonnetz_set_lane_part(ui->tonnetz,
-            (uint8_t)(ui->selected_lane % ORCH_TONNETZ_LANES),
-            ui->selected_part);
+        lane = (uint8_t)(ui->selected_lane % ORCH_TONNETZ_LANES);
+        old_part = ui->tonnetz->lane_part[lane];
+        if (old_part == ui->selected_part) return 1;
+        if (!orch_performance_bind_lane_preset(ui->performance, ui->tonnetz,
+                lane, ui->selected_part,
+                (orch_preset_id_t)ui->preset[ui->selected_part])) return 0;
+        (void)orch_tonnetz_reset_lane_history(ui->tonnetz_state, lane);
+        reset_orphaned_lane_source(ui, old_part, lane);
+        return 1;
+    }
     case ORCH_UI_CONTROL_SEQUENCE_TOGGLE:
         orch_ui_toggle_sequence(ui);
         return 1;
