@@ -232,6 +232,43 @@ int main(void)
         assert(engine.voices[0].stage == ORCH_ENV_RELEASE);
     }
 
+    /* At the phrase centre the conductor can route a compatible note to
+       an upper-melody seat; at the downbeat it favours the low foundation.
+       Both choices retain immutable note ownership for the matching release. */
+    {
+        orch_event_t note = {0}, release;
+        orch_engine_init(&engine);
+        orch_performance_init(&performance);
+        assert(orch_performance_set_part_register(&performance, 0u, 48u, 84u,
+                                                   64u, ORCH_ROLE_INNER_HARMONY));
+        assert(orch_performance_set_part_register(&performance, 1u, 48u, 84u,
+                                                   64u, ORCH_ROLE_UPPER_MELODY));
+        assert(orch_performance_set_part_register(&performance, 2u, 48u, 84u,
+                                                   64u, ORCH_ROLE_LOW_FOUNDATION));
+        orch_performance_update(&performance, &engine, 864u, &cue);
+        assert(cue.phrase_phase > 50u && cue.phrase_phase < 80u);
+        note.type = ORCH_EVENT_NOTE_ON; note.part = 0u; note.pitch = 64u;
+        note.velocity = 90u; note.note_id = 700u;
+        assert(orch_performance_assign_player_event(&performance, &note));
+        assert(note.part == 1u);
+        release = note; release.type = ORCH_EVENT_NOTE_OFF; release.part = 0u;
+        assert(orch_performance_assign_player_event(&performance, &release));
+        assert(release.part == 1u && !performance.player_active[release.player]);
+
+        orch_performance_init(&performance);
+        assert(orch_performance_set_part_register(&performance, 0u, 48u, 84u,
+                                                   64u, ORCH_ROLE_INNER_HARMONY));
+        assert(orch_performance_set_part_register(&performance, 2u, 48u, 84u,
+                                                   64u, ORCH_ROLE_LOW_FOUNDATION));
+        orch_performance_update(&performance, &engine, 0u, &cue);
+        assert(cue.downbeat);
+        memset(&note, 0, sizeof(note));
+        note.type = ORCH_EVENT_NOTE_ON; note.part = 0u; note.pitch = 64u;
+        note.velocity = 90u; note.note_id = 701u;
+        assert(orch_performance_assign_player_event(&performance, &note));
+        assert(note.part == 2u);
+    }
+
     puts("ORCH performance adapter: conductor, section routing and four-player divisi allocation: ok");
     return 0;
 }

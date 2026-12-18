@@ -106,6 +106,10 @@ range values are practical starting registers for the current FM1 instrument
 profiles, not claims about the absolute limits of every real instrument.
 
 
+### Conductor-aware divisi allocation
+
+The performance allocator uses the latest conductor cue as a bounded soft preference when more than one compatible orchestra part has a free player. Around phrase centre it favours upper melody and breathing-line roles; at phrase edges it favours low foundation and inner support; on a downbeat it gives the foundation role priority. Pitch/register compatibility and free-player availability remain hard requirements, and distance from each part's preferred register remains part of the score. The requested part remains the default unless another compatible seat has a materially better phrase-role fit. The selected part and player are stored against the immutable note ID, so NOTE_OFF returns to the actual NOTE_ON owner even if the conductor cue changes in between. The allocator does not generate notes, transpose pitches, alter Tonnetz harmony or change event timing. Percussion events are pinned to their configured percussion part and never participate in melodic divisi fallback. The score is evaluated only at event dispatch, with a fixed scan of at most eight parts and 32 player slots; it adds no audio sample-loop work or dynamic memory.
+
 ### Role-aware chord voicing
 
 Each Tonnetz lane carries a part role: bass foundation, cello counterline,
