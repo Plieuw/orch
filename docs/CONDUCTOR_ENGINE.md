@@ -34,6 +34,10 @@ The section expression values are separate from phrase dynamics. They are intend
 
 The conductor does not apply timing offsets in this first pass. That avoids reordering events or damaging note-on/note-off ownership before the canonical scheduler and hardware timing budget are fully established.
 
+## Profile-aware timbre response
+
+CC74 is interpreted through a fixed sensitivity coefficient for each model profile. Strings use a restrained morph, woodwinds respond more strongly, brass profiles have a wider opening range, and percussion is set to zero because its transient/modal path has no secondary wavetable. The coefficient is applied only when a note is created or when CC74 changes; no per-sample lookup or additional per-voice storage is required. Neutral CC74 (64) preserves the register-seam baseline exactly. CC11 expression and CC2 excitation remain independent.
+
 ## Control-rate contract
 
 - Call `orch_conductor_update()` from the bounded control/event scheduler when musical position changes.
