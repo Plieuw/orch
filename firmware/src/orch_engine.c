@@ -1063,8 +1063,7 @@ static int profile_matches_family(uint8_t profile, orch_family_t family)
 {
     switch (family) {
     case ORCH_FAMILY_STRINGS:
-        return profile >= ORCH_STRING_PROFILE_VIOLIN &&
-               profile <= ORCH_STRING_PROFILE_CONTRABASS;
+        return profile <= ORCH_STRING_PROFILE_CONTRABASS;
     case ORCH_FAMILY_WOODWINDS:
         return profile >= ORCH_WIND_PROFILE_FLUTE &&
                profile <= ORCH_WIND_PROFILE_BASSOON;
