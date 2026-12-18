@@ -194,6 +194,12 @@ void orch_performance_update(orch_performance_t *p, orch_engine_t *e,
                     orch_engine_control_change(e, part, 11u, value);
             p->last_expression[section] = value;
         }
+        if (!p->expression_initialized || p->last_timbre[section] != cue->timbre) {
+            for (part = 0u; part < ORCH_MAX_PARTS; ++part)
+                if (p->part_section[part] == section)
+                    orch_engine_control_change(e, part, 74u, cue->timbre);
+            p->last_timbre[section] = cue->timbre;
+        }
     }
     p->expression_initialized = 1u;
 }
