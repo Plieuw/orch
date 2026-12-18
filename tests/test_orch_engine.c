@@ -171,6 +171,30 @@ int main(void)
     assert(e.voices[1].stage == ORCH_ENV_RELEASE);
     assert(e.voices[2].stage != ORCH_ENV_RELEASE);
 
+    /* Bow-pressure response is profile-specific but cached per voice. The
+     * nonlinear response is bypassed by pizzicato, whose excitation is a pluck. */
+    {
+        static const uint8_t profiles[4] = {
+            ORCH_STRING_PROFILE_VIOLIN, ORCH_STRING_PROFILE_VIOLA,
+            ORCH_STRING_PROFILE_CELLO, ORCH_STRING_PROFILE_CONTRABASS
+        };
+        static const uint8_t curves[4] = { 6u, 4u, 3u, 2u };
+        uint8_t p;
+        for (p = 0u; p < 4u; ++p) {
+            orch_engine_init(&e);
+            e.part_model_profile[0] = profiles[p];
+            assert(orch_engine_note_on_articulated(&e, 880u + p, 60u, 100u,
+                0u, 0u, ORCH_FAMILY_STRINGS, ORCH_ARTICULATION_LEGATO));
+            assert(e.voices[0].string_bow_curve == curves[p]);
+        }
+        orch_engine_init(&e);
+        e.part_model_profile[0] = ORCH_STRING_PROFILE_VIOLIN;
+        assert(orch_engine_note_on_articulated(&e, 889u, 60u, 100u, 0u, 0u,
+            ORCH_FAMILY_STRINGS, ORCH_ARTICULATION_PIZZICATO));
+        assert(e.voices[0].string_bow_curve == 6u);
+        assert(e.voices[0].articulation == ORCH_ARTICULATION_PIZZICATO);
+    }
+
     /* Articulation reaches the renderer; pizzicato uses a separate decaying excitation. */
     orch_engine_init(&e);
     assert(orch_engine_note_on_articulated(&e, 20u, 60u, 110u, 0u, 0u,
