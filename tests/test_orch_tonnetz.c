@@ -109,6 +109,26 @@ int main(void)
             }
         }
     }
+    /* A lane returning after silence starts from its own register centre. */
+    {
+        orch_tonnetz_config_t sparse;
+        orch_tonnetz_state_t sparse_state;
+        orch_event_t sparse_events[ORCH_TONNETZ_LANES];
+        orch_tonnetz_config_init(&sparse);
+        sparse.root_pc=0u;
+        sparse.minor=0u;
+        sparse.lane_mask=0x01u;
+        orch_tonnetz_init(&sparse_state,&sparse);
+        assert(orch_tonnetz_next_step(&sparse_state,&sparse,0u,0u,100u,24u,
+                                      sparse_events,ORCH_TONNETZ_LANES)==1u);
+        assert(sparse_state.voiced_lane_mask==0x01u);
+        sparse.lane_mask=0x02u;
+        assert(orch_tonnetz_next_step(&sparse_state,&sparse,100u,24u,100u,24u,
+                                      sparse_events,ORCH_TONNETZ_LANES)==1u);
+        assert(sparse_events[0].part==1u);
+        assert(sparse_events[0].pitch==52u);
+        assert(sparse_state.voiced_lane_mask==0x03u);
+    }
     /* A step table can thin the ensemble independently of the global mask. */
     {
         orch_tonnetz_state_t table_state, before;
