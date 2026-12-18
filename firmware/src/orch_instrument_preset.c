@@ -87,10 +87,22 @@ int orch_preset_apply_downbeat_accent(orch_event_t *event, orch_preset_id_t id)
     if (!event || !orch_preset_get(id)) return 0;
     if (event->type != ORCH_EVENT_NOTE_ON) return 1;
     switch (id) {
-    case ORCH_PRESET_FRENCH_HORN: accent = 4u; break;
-    case ORCH_PRESET_TRUMPET: accent = 10u; break;
-    case ORCH_PRESET_TROMBONE: accent = 7u; break;
-    case ORCH_PRESET_TUBA: accent = 3u; break;
+    case ORCH_PRESET_FRENCH_HORN:
+        accent = 4u;
+        event->articulation = ORCH_ARTICULATION_MARCATO;
+        break;
+    case ORCH_PRESET_TRUMPET:
+        accent = 10u;
+        event->articulation = ORCH_ARTICULATION_MARCATO;
+        break;
+    case ORCH_PRESET_TROMBONE:
+        accent = 7u;
+        event->articulation = ORCH_ARTICULATION_MARCATO;
+        break;
+    case ORCH_PRESET_TUBA:
+        accent = 3u;
+        event->articulation = ORCH_ARTICULATION_MARCATO;
+        break;
     default: break;
     }
     velocity = (uint16_t)event->velocity +
