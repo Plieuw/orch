@@ -338,3 +338,14 @@ filters, modulation FX or per-sample calculations, and it cannot alter pitch,
 harmony, note timing, gate, or note ownership. Percussion has no dual-table
 morph and therefore ignores the timbral blend. The first-pass contour is a
 musical starting point for listening tests, not a hardware-tuned final value.
+
+
+## Per-lane voice history
+
+Tonnetz continuity is tracked independently for each of the four lanes. A lane
+uses its previous pitch only after that lane has successfully voiced at least
+once. If a lane is introduced later by a global or per-step lane mask, its
+first pitch is chosen around that instrument lane's configured register centre.
+The state stores a four-bit voiced-lane mask; it does not allocate per-lane
+objects or add sample-loop work. A rejected chord remains atomic, including
+the lane-history mask, so a failed step cannot leave a partial voicing history.
