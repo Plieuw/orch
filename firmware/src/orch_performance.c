@@ -106,6 +106,47 @@ int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
     return 1;
 }
 
+/* A small role cost lets the conductor bias available divisi seats without
+ * rewriting the requested part, pitches, harmony or event timing. */
+static uint16_t conductor_role_cost(const orch_performance_t *p,
+                                    orch_part_role_t role)
+{
+    uint8_t phase;
+    if (!p->expression_initialized) return 0u;
+    phase = p->last_cue.phrase_phase;
+    if (p->last_cue.downbeat) {
+        switch (role) {
+        case ORCH_ROLE_LOW_FOUNDATION: return 0u;
+        case ORCH_ROLE_BRASS_SUPPORT: return 8u;
+        case ORCH_ROLE_INNER_HARMONY: return 16u;
+        case ORCH_ROLE_COUNTERLINE: return 24u;
+        case ORCH_ROLE_BREATHING_LINE: return 32u;
+        case ORCH_ROLE_UPPER_MELODY: return 40u;
+        default: return 48u;
+        }
+    }
+    if (phase < 20u || phase >= 108u) {
+        switch (role) {
+        case ORCH_ROLE_LOW_FOUNDATION: return 0u;
+        case ORCH_ROLE_INNER_HARMONY: return 12u;
+        case ORCH_ROLE_COUNTERLINE: return 20u;
+        case ORCH_ROLE_BRASS_SUPPORT: return 24u;
+        case ORCH_ROLE_BREATHING_LINE: return 32u;
+        case ORCH_ROLE_UPPER_MELODY: return 40u;
+        default: return 48u;
+        }
+    }
+    switch (role) {
+    case ORCH_ROLE_UPPER_MELODY: return 0u;
+    case ORCH_ROLE_BREATHING_LINE: return 8u;
+    case ORCH_ROLE_BRASS_SUPPORT: return 16u;
+    case ORCH_ROLE_COUNTERLINE: return 24u;
+    case ORCH_ROLE_INNER_HARMONY: return 32u;
+    case ORCH_ROLE_LOW_FOUNDATION: return 48u;
+    default: return 56u;
+    }
+}
+
 int orch_performance_assign_player_event(orch_performance_t *p,
                                          orch_event_t *event)
 {
@@ -123,7 +164,9 @@ int orch_performance_assign_player_event(orch_performance_t *p,
         for (part = 0u; part < ORCH_MAX_PARTS; ++part) {
             uint8_t offset, count, first, free_player = ORCH_PERFORMANCE_PLAYERS;
             uint16_t score, distance;
-            if (event->pitch < p->part_range_low[part] ||
+            if ((event->source == ORCH_EVENT_SOURCE_PERCUSSION &&
+                 part != event->part) ||
+                event->pitch < p->part_range_low[part] ||
                 event->pitch > p->part_range_high[part]) continue;
             count = p->part_player_count[part];
             first = p->part_player_first[part];
@@ -138,7 +181,8 @@ int orch_performance_assign_player_event(orch_performance_t *p,
                 (event->pitch - p->part_range_center[part]) :
                 (p->part_range_center[part] - event->pitch));
             score = (uint16_t)(distance + ((part == event->part) ? 0u : 128u) +
-                ((p->part_role[part] == p->part_role[event->part]) ? 0u : 16u));
+                ((p->part_role[part] == p->part_role[event->part]) ? 0u : 16u) +
+                conductor_role_cost(p, p->part_role[part]));
             if (chosen == ORCH_MAX_PARTS || score < best_score) {
                 chosen = part; player = free_player; best_score = score;
             }
