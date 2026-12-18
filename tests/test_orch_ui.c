@@ -56,8 +56,18 @@ int main(void)
     orch_ui_build_led_frame(&snap,leds);
     assert(leds[0]==127u && leds[1]==28u);
     assert(orch_ui_adjust_encoder(&ui,0u,1)); assert(ui.selected_part==1u);
+    /* Preset changes clear only the routed lane's old-instrument anchor. */
+    tonnetz_state.previous_pitch[1]=80u;
+    tonnetz_state.voiced_lane_mask=0x02u;
+    tonnetz_state.has_voicing=1u;
+    tonnetz_state.previous_pitch[0]=42u;
+    tonnetz_state.voiced_lane_mask|=0x01u;
     assert(orch_ui_adjust_encoder(&ui,1u,1));
     assert(ui.preset[1]==ORCH_PRESET_VIOLA);
+    assert((tonnetz_state.voiced_lane_mask&0x02u)==0u);
+    assert(tonnetz_state.previous_pitch[1]==0u);
+    assert((tonnetz_state.voiced_lane_mask&0x01u)!=0u);
+    assert(tonnetz_state.previous_pitch[0]==42u && tonnetz_state.has_voicing);
     assert(orch_engine_get_part_family(&engine,1u)==ORCH_FAMILY_STRINGS);
 
     assert(orch_ui_set_page(&ui,ORCH_UI_PART));

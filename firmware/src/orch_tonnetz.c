@@ -83,6 +83,16 @@ void orch_tonnetz_init(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c)
  if(c) { s->root_pc=(uint8_t)(c->root_pc%12u); s->minor=(uint8_t)(c->minor!=0u); }
  s->next_note_id=0x4000u; s->next_event_id=0x10000000u;
 }
+int orch_tonnetz_reset_lane_history(orch_tonnetz_state_t *s,uint8_t lane)
+{
+ uint8_t bit;
+ if(!s || lane>=ORCH_TONNETZ_LANES) return 0;
+ bit=(uint8_t)(1u<<lane);
+ s->voiced_lane_mask=(uint8_t)(s->voiced_lane_mask&(uint8_t)~bit);
+ s->previous_pitch[lane]=0u;
+ s->has_voicing=(uint8_t)(s->voiced_lane_mask!=0u);
+ return 1;
+}
 uint8_t orch_tonnetz_next_step(orch_tonnetz_state_t *s,const orch_tonnetz_config_t *c,
  uint32_t frame,uint32_t tick,uint32_t step_frames,uint32_t step_ticks,
  orch_event_t *out,uint8_t capacity)

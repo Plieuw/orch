@@ -24,6 +24,8 @@ typedef struct {
 } orch_tonnetz_state_t;
 void orch_tonnetz_config_init(orch_tonnetz_config_t *config);
 void orch_tonnetz_init(orch_tonnetz_state_t *state, const orch_tonnetz_config_t *config);
+/* Invalidate one lane's continuity when its instrument/register is replaced. */
+int orch_tonnetz_reset_lane_history(orch_tonnetz_state_t *state, uint8_t lane);
 /* Set a preset-specific MIDI register for one orchestral lane. */
 int orch_tonnetz_set_lane_range(orch_tonnetz_config_t *config, uint8_t lane,
                                 uint8_t low, uint8_t high, uint8_t center);

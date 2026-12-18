@@ -242,10 +242,15 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
             if(!orch_performance_apply_preset(u->performance,part,
                                                (orch_preset_id_t)id)) return 0;
             for(mapped_lane=0u;mapped_lane<ORCH_TONNETZ_LANES;mapped_lane++) {
-                if(u->tonnetz->lane_part[mapped_lane]==part &&
-                   !orch_preset_apply_tonnetz_range(u->tonnetz,mapped_lane,
-                                                     (orch_preset_id_t)id))
-                    return 0;
+                if(u->tonnetz->lane_part[mapped_lane]==part) {
+                    if(!orch_preset_apply_tonnetz_range(u->tonnetz,mapped_lane,
+                                                        (orch_preset_id_t)id))
+                        return 0;
+                    /* A new instrument/register must not inherit the old
+                     * instrument's last played pitch as its voice-leading anchor. */
+                    (void)orch_tonnetz_reset_lane_history(u->tonnetz_state,
+                                                          mapped_lane);
+                }
             }
             u->preset[part]=id; return 1;
         }
