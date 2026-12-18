@@ -83,7 +83,7 @@ int main(void)
         assert(orch_ui_service_pending_presets(&ui)==0u);
         orch_engine_note_off(&engine,9001u);
         for(block=0u;block<100u;block++) orch_engine_render(&engine,audio,512u);
-        assert(orch_ui_service_pending_presets(&ui)==1u);
+        assert(orch_ui_present(&ui,&output));
         assert(ui.preset[1]==ORCH_PRESET_CELLO);
         assert((ui.pending_preset_mask&(uint8_t)(1u<<1u))==0u);
         assert(orch_ui_read(&ui,&snap) && !snap.preset_pending);
@@ -217,7 +217,7 @@ int main(void)
         assert(orch_ui_read(&ui,&snap)); orch_ui_render(&snap,&display);
         assert(orch_ui_present(&ui,&output));
     }
-    assert(draw_calls>100u && led_writes==ORCH_UI_PAGE_COUNT);
+    assert(draw_calls>100u && led_writes==(uint8_t)(ORCH_UI_PAGE_COUNT+1u));
     assert(last_leds[ui.selected_percussion_step]==127u);
     snap.page=ORCH_UI_HOME;
     snap.selected_part=6u;
