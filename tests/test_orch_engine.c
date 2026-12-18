@@ -614,8 +614,10 @@ int main(void)
             assert(e.voices[p].wave_table_mix ==
                    (uint8_t)(expected > 255u ? 255u : expected));
         }
-        assert(e.voices[2].wave_table_mix > e.voices[1].wave_table_mix);
-        assert(e.voices[1].wave_table_mix > e.voices[0].wave_table_mix);
+        assert(((int16_t)e.voices[2].wave_table_mix - (int16_t)base[2]) >
+               ((int16_t)e.voices[1].wave_table_mix - (int16_t)base[1]));
+        assert(((int16_t)e.voices[1].wave_table_mix - (int16_t)base[1]) >
+               ((int16_t)e.voices[0].wave_table_mix - (int16_t)base[0]));
         assert(e.voices[3].wave_table_mix == 0u);
         for (p = 0u; p < 4u; ++p) {
             orch_engine_control_change(&e, p, 74u, 64u);
