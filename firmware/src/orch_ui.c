@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_ui.h"
-#include <string.h>
+#include "orch_string.h"
 
 static int apply_part_preset(orch_ui_t *u,uint8_t part,uint8_t id)
 {
@@ -29,7 +29,7 @@ uint8_t orch_ui_service_pending_presets(orch_ui_t *u)
     }
     return applied;
 }
-static uint8_t clamp7(int32_t v)
+static uint8_t ui_clamp7(int32_t v)
 {
     if (v < 0) return 0u;
     if (v > 127) return 127u;
@@ -251,7 +251,7 @@ static int adjust_adsr(orch_ui_t *u,uint8_t enc,int16_t d)
     if(!orch_engine_get_part_adsr(u->engine,u->selected_part,&a)) return 0;
     if(enc==0u) a.attack_ms=(uint16_t)((a.attack_ms+d<1)?1:(a.attack_ms+d>2000?2000:a.attack_ms+d));
     else if(enc==1u) a.decay_ms=(uint16_t)((a.decay_ms+d<1)?1:(a.decay_ms+d>4000?4000:a.decay_ms+d));
-    else if(enc==2u) a.sustain=clamp7((int32_t)a.sustain+d);
+    else if(enc==2u) a.sustain=ui_clamp7((int32_t)a.sustain+d);
     else if(enc==3u) a.release_ms=(uint16_t)((a.release_ms+d<1)?1:(a.release_ms+d>5000?5000:a.release_ms+d));
     else return 0;
     return orch_engine_set_part_adsr(u->engine,u->selected_part,&a);
@@ -277,7 +277,7 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
             u->pending_preset_mask=(uint8_t)(u->pending_preset_mask&(uint8_t)~(uint8_t)(1u<<part));
             return 1;
         }
-        if(enc==2u) { orch_engine_set_part_pan(u->engine,part,clamp7((int32_t)orch_engine_get_part_pan(u->engine,part)+d)); return 1; }
+        if(enc==2u) { orch_engine_set_part_pan(u->engine,part,ui_clamp7((int32_t)orch_engine_get_part_pan(u->engine,part)+d)); return 1; }
         if(enc==3u) {
             uint8_t next=wrap(section,ORCH_CONDUCTOR_SECTIONS,d);
             if(!orch_performance_set_part_section(u->performance,part,next)) return 0;
@@ -311,18 +311,18 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
         if(enc==0u) {
             uint8_t current=u->performance->conductor.section_expression[section];
             u->performance->conductor.section_expression[section]=
-                clamp7((int32_t)current+d);
+                ui_clamp7((int32_t)current+d);
             u->performance->expression_initialized=0u;
             return 1;
         }
-        if(enc==1u) { orch_engine_control_change(u->engine,part,2u,clamp7((int32_t)orch_engine_get_part_control(u->engine,part,2u)+d)); return 1; }
-        if(enc==2u) { u->performance->conductor.phrase_depth=clamp7((int32_t)u->performance->conductor.phrase_depth+d); return 1; }
-        if(enc==3u) { u->performance->conductor.base_dynamics=clamp7((int32_t)u->performance->conductor.base_dynamics+d); return 1; }
+        if(enc==1u) { orch_engine_control_change(u->engine,part,2u,ui_clamp7((int32_t)orch_engine_get_part_control(u->engine,part,2u)+d)); return 1; }
+        if(enc==2u) { u->performance->conductor.phrase_depth=ui_clamp7((int32_t)u->performance->conductor.phrase_depth+d); return 1; }
+        if(enc==3u) { u->performance->conductor.base_dynamics=ui_clamp7((int32_t)u->performance->conductor.base_dynamics+d); return 1; }
         break;
     case ORCH_UI_SEQUENCE:
         if(enc==0u) { uint8_t root=wrap(u->tonnetz_state->root_pc,12u,d); u->tonnetz_state->root_pc=root; u->tonnetz->root_pc=root; return 1; }
         if(enc==1u) { u->tonnetz->steps[u->selected_step%u->tonnetz->step_count].transform=wrap(u->tonnetz->steps[u->selected_step%u->tonnetz->step_count].transform,4u,d); return 1; }
-        if(enc==2u) { orch_tonnetz_step_t *st=&u->tonnetz->steps[u->selected_step%u->tonnetz->step_count]; st->velocity=clamp7((int32_t)st->velocity+d); return 1; }
+        if(enc==2u) { orch_tonnetz_step_t *st=&u->tonnetz->steps[u->selected_step%u->tonnetz->step_count]; st->velocity=ui_clamp7((int32_t)st->velocity+d); return 1; }
         if(enc==3u) { orch_tonnetz_step_t *st=&u->tonnetz->steps[u->selected_step%u->tonnetz->step_count]; v=(int16_t)st->gate+d; if(v<0)v=0;if(v>100)v=100;st->gate=(uint8_t)v;return 1; }
         break;
     case ORCH_UI_ARP:

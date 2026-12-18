@@ -2,7 +2,7 @@
 #include "orch_engine.h"
 #include "orch_reverb.h"
 #include <stddef.h>
-#include <string.h>
+#include "orch_string.h"
 
 static const uint32_t s_note_inc[128] = {
     796254u, /* 0 */

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_tonnetz.h"
-#include <string.h>
+#include "orch_string.h"
 
 static uint16_t role_cost(orch_part_role_t role,uint8_t pc,uint8_t root,uint8_t third,uint8_t fifth)
 {

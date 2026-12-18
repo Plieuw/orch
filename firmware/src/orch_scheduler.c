@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_scheduler.h"
-#include <string.h>
+#include "orch_string.h"
 
 static uint8_t is_note_off_in_batch(const orch_event_t *events, uint8_t count,
                                     uint32_t note_id)

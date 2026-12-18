@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_transport.h"
 #include "orch_instrument_preset.h"
-#include <string.h>
+#include "orch_string.h"
 #define ORCH_TRANSPORT_CHORD_EVENTS 4u
 #define ORCH_TRANSPORT_ARP_EVENTS (ORCH_ARP_PATTERN_MAX_STEPS * 2u)
 #define ORCH_TRANSPORT_BATCH_EVENTS (ORCH_TRANSPORT_ARP_EVENTS + ORCH_PERCUSSION_MAX_EVENTS)

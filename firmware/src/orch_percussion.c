@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_percussion.h"
-#include <string.h>
+#include "orch_string.h"
 
 /* GM percussion pitches; zero denotes an empty slot. */
 static const uint8_t patterns[ORCH_PERCUSSION_PRESET_COUNT][16][3] = {

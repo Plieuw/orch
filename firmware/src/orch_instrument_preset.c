@@ -189,7 +189,7 @@ static int preset_adsr_matches(const orch_adsr_t *a,
            a->release_ms == b->release_ms;
 }
 
-static int part_has_active_voice(const orch_engine_t *engine, uint8_t part)
+static int preset_part_sounding(const orch_engine_t *engine, uint8_t part)
 {
     uint8_t i;
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
@@ -205,7 +205,7 @@ int orch_preset_apply(orch_engine_t *engine, uint8_t part, orch_preset_id_t id)
     /* Active voices cache their instrument model and articulation. Do not
      * let a preset switch make one score part contain two instruments. An
      * idempotent re-apply is harmless and remains accepted. */
-    if (part_has_active_voice(engine, part)) {
+    if (preset_part_sounding(engine, part)) {
         return engine->part_family[part] == (uint8_t)p->family &&
                engine->part_model_profile[part] == p->model_profile &&
                engine->part_breath[part] == p->default_breath &&
