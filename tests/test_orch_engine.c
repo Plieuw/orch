@@ -582,6 +582,47 @@ int main(void)
     orch_engine_render(&e, audio, 12000u);
     assert(orch_engine_active_voices(&e) == 0u);
 
+    /* CC74 timbre morph is profile-specific at control rate. Strings are
+     * restrained, winds more responsive, brass opens most strongly, and
+     * percussion is unaffected because it has no secondary wavetable. */
+    {
+        static const uint8_t profiles[4] = {
+            ORCH_STRING_PROFILE_VIOLIN, ORCH_WIND_PROFILE_FLUTE,
+            ORCH_BRASS_PROFILE_TRUMPET, ORCH_PERCUSSION_PROFILE_TIMPANI
+        };
+        static const uint8_t sensitivities[4] = { 58u, 82u, 96u, 0u };
+        static const uint8_t pitches[4] = { 47u, 48u, 60u, 48u };
+        static const orch_family_t families[4] = {
+            ORCH_FAMILY_STRINGS, ORCH_FAMILY_WOODWINDS,
+            ORCH_FAMILY_BRASS, ORCH_FAMILY_PERCUSSION
+        };
+        uint8_t base[4], p;
+        orch_engine_init(&e);
+        for (p = 0u; p < 4u; ++p) {
+            e.part_model_profile[p] = profiles[p];
+            assert(orch_engine_note_on(&e, 900u + p, pitches[p], 100u,
+                                       p, families[p]));
+            base[p] = e.voices[p].wave_table_base_mix;
+            if (p < 3u) assert(e.voices[p].wave_table_secondary != 0);
+            else assert(e.voices[p].wave_table_secondary == 0);
+        }
+        for (p = 0u; p < 4u; ++p) {
+            uint16_t expected;
+            orch_engine_control_change(&e, p, 74u, 127u);
+            expected = (uint16_t)base[p] +
+                ((uint16_t)63u * sensitivities[p]) / 127u;
+            assert(e.voices[p].wave_table_mix ==
+                   (uint8_t)(expected > 255u ? 255u : expected));
+        }
+        assert(e.voices[2].wave_table_mix > e.voices[1].wave_table_mix);
+        assert(e.voices[1].wave_table_mix > e.voices[0].wave_table_mix);
+        assert(e.voices[3].wave_table_mix == 0u);
+        for (p = 0u; p < 4u; ++p) {
+            orch_engine_control_change(&e, p, 74u, 64u);
+            assert(e.voices[p].wave_table_mix == base[p]);
+        }
+    }
+
     puts("ORCH engine: four instrument families, ADSR, CC11/CC2, note ownership, 16-voice allocation: ok");
     return 0;
 }
