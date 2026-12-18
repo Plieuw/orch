@@ -46,6 +46,19 @@ int orch_performance_reset_divisi_route(orch_performance_t *p,
     return 1;
 }
 
+static void reset_routes_involving_part(orch_performance_t *p,
+                                          uint8_t part)
+{
+    uint8_t source;
+    if (!p || part >= ORCH_MAX_PARTS) return;
+    for (source = 0u; source < ORCH_MAX_PARTS; ++source) {
+        if (source == part ||
+            ((p->divisi_route_valid_mask & (uint8_t)(1u << source)) &&
+             p->divisi_route_part[source] == part))
+            (void)orch_performance_reset_divisi_route(p, source);
+    }
+}
+
 int orch_performance_set_part_register(orch_performance_t *p,
                                        uint8_t part, uint8_t low,
                                        uint8_t high, uint8_t center,
@@ -59,7 +72,7 @@ int orch_performance_set_part_register(orch_performance_t *p,
         p->part_range_high[part] != high ||
         p->part_range_center[part] != center ||
         p->part_role[part] != role)
-        (void)orch_performance_reset_divisi_route(p, part);
+        reset_routes_involving_part(p, part);
     p->part_range_low[part] = low;
     p->part_range_high[part] = high;
     p->part_range_center[part] = center;
@@ -118,6 +131,9 @@ int orch_performance_set_part_players(orch_performance_t *p, uint8_t part,
     }
     for (player = first; player < end; ++player)
         if (p->player_active[player]) return 0;
+    if (p->part_player_first[part] != first ||
+        p->part_player_count[part] != count)
+        reset_routes_involving_part(p, part);
     p->part_player_first[part] = first;
     p->part_player_count[part] = count;
     p->player_cursor[part] = 0u;
