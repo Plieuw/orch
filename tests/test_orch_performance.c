@@ -245,7 +245,7 @@ int main(void)
                                                    64u, ORCH_ROLE_UPPER_MELODY));
         assert(orch_performance_set_part_register(&performance, 2u, 48u, 84u,
                                                    64u, ORCH_ROLE_LOW_FOUNDATION));
-        orch_performance_update(&performance, &engine, 768u, &cue);
+        orch_performance_update(&performance, &engine, 864u, &cue);
         assert(cue.phrase_phase > 50u && cue.phrase_phase < 80u);
         note.type = ORCH_EVENT_NOTE_ON; note.part = 0u; note.pitch = 64u;
         note.velocity = 90u; note.note_id = 700u;
