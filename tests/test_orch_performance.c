@@ -288,8 +288,8 @@ int main(void)
         assert(first.part == 1u);
 
         orch_performance_update(&performance, &engine, 1400u, &cue);
-        second = first; second.note_id = 811u; second.pitch = 65u;
-        second.player = 0u;
+        second = first; second.part = 0u; second.note_id = 811u;
+        second.pitch = 65u; second.player = 0u;
         assert(orch_performance_assign_player_event(&performance, &second));
         assert(second.part == 1u);
 
