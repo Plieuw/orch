@@ -1035,6 +1035,30 @@ uint32_t orch_engine_get_rejected_notes(const orch_engine_t *e)
     return e ? e->rejected_notes : 0u;
 }
 
+/* A score part represents one assigned instrument family. Legacy direct
+ * NOTE_ON callers may select a family before the part is sounding, but a
+ * family change while that part owns an active voice is rejected. This
+ * prevents a new note from silently changing the identity of a live part. */
+static uint8_t default_profile_for_family(orch_family_t family)
+{
+    switch (family) {
+    case ORCH_FAMILY_STRINGS: return ORCH_STRING_PROFILE_VIOLIN;
+    case ORCH_FAMILY_WOODWINDS: return ORCH_WIND_PROFILE_FLUTE;
+    case ORCH_FAMILY_BRASS: return ORCH_BRASS_PROFILE_HORN;
+    case ORCH_FAMILY_PERCUSSION: return ORCH_PERCUSSION_PROFILE_TIMPANI;
+    default: return ORCH_STRING_PROFILE_VIOLIN;
+    }
+}
+
+static int part_has_active_voice(const orch_engine_t *e, uint8_t part)
+{
+    uint8_t i;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        if (e->voices[i].active && e->voices[i].part == part)
+            return 1;
+    return 0;
+}
+
 int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
                                     uint8_t pitch, uint8_t velocity, uint8_t part,
                                     uint8_t player, orch_family_t family,
@@ -1045,6 +1069,15 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     orch_voice_t *v;
     if (!e || !note_id || pitch > 127u || part >= ORCH_MAX_PARTS ||
         family >= ORCH_FAMILY_COUNT || !velocity) return 0;
+    if (e->part_family[part] != (uint8_t)family) {
+        if (part_has_active_voice(e, part)) {
+            ++e->rejected_notes;
+            return 0;
+        }
+        e->part_family[part] = (uint8_t)family;
+        e->part_model_profile[part] = default_profile_for_family(family);
+        e->part_adsr[part] = e->adsr[family];
+    }
     /* Prefer a free slot. If full, recycle a release-tail voice from
      * the same section first, then any release-tail voice. Never steal
      * a sounding/held note: ensemble parts retain independent ownership. */
@@ -1086,10 +1119,6 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     v->velocity = velocity;
     v->part = part;
     v->player = player;
-    if (e->part_family[part] != (uint8_t)family) {
-        e->part_family[part] = (uint8_t)family;
-        e->part_adsr[part] = e->adsr[family];
-    }
     v->family = (uint8_t)family;
     v->model_profile = e->part_model_profile[part];
     v->wind_noise_mix = (family == ORCH_FAMILY_WOODWINDS) ?
