@@ -820,6 +820,7 @@ void orch_engine_init(orch_engine_t *e)
     uint8_t i;
     if (!e) return;
     memset(e, 0, sizeof(*e));
+    e->mix_gain = 32767u;
     { uint8_t part; for (part = 0u; part < ORCH_MAX_PARTS; ++part)
         e->part_timbre[part] = 64u; }
     e->adsr[ORCH_FAMILY_STRINGS].attack_ms = 35u;
@@ -1243,6 +1244,7 @@ static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
             gain = (int32_t)v->env_level;
             gain = mul_q15(gain, (int32_t)v->velocity * 258);
             gain = mul_q15(gain, (int32_t)v->expression * 258);
+            gain = mul_q15(gain, (int32_t)e->mix_gain);
             sample = mul_q15(sample, gain);
             lpan = (127 - v->pan) * 258;
             rpan = v->pan * 258;

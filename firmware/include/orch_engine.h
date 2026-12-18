@@ -128,6 +128,7 @@ typedef struct {
     uint8_t part_pan[ORCH_MAX_PARTS];
     uint8_t part_section[ORCH_MAX_PARTS];
     uint8_t part_kit[ORCH_MAX_PARTS]; /* 1: percussion part plays the channel-10 kit by key */
+    uint16_t mix_gain; /* Q15 per-voice mix level (headroom for the ensemble; no limiter) */
     uint32_t age_counter;
     uint32_t voice_steals;
     uint32_t rejected_notes;
