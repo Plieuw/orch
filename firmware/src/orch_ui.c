@@ -193,6 +193,7 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     s->conductor_beat_phase=u->performance->last_cue.beat_phase;
     s->conductor_phrase_phase=u->performance->last_cue.phrase_phase;
     s->conductor_dynamics=u->performance->last_cue.dynamics;
+    s->conductor_timbre=u->performance->last_cue.timbre;
     s->conductor_downbeat=u->performance->last_cue.downbeat;
     s->conductor_beat_pulse=u->performance->last_cue.beat_pulse;
     s->base_dynamics=u->performance->conductor.base_dynamics;
