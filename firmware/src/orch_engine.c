@@ -865,6 +865,8 @@ void orch_engine_init(orch_engine_t *e)
     uint8_t i;
     if (!e) return;
     memset(e, 0, sizeof(*e));
+    { uint8_t part; for (part = 0u; part < ORCH_MAX_PARTS; ++part)
+        e->part_timbre[part] = 64u; }
     e->adsr[ORCH_FAMILY_STRINGS].attack_ms = 35u;
     e->adsr[ORCH_FAMILY_STRINGS].decay_ms = 180u;
     e->adsr[ORCH_FAMILY_STRINGS].sustain = 105u;
@@ -1051,6 +1053,14 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     }
     else if (family == ORCH_FAMILY_PERCUSSION)
         v->wave_table = percussion_table_for(v->model_profile, pitch);
+    v->wave_table_base_mix = v->wave_table_mix;
+    {
+        int16_t mix = (int16_t)v->wave_table_base_mix +
+            ((int16_t)e->part_timbre[part] - 64) / 2;
+        if (mix < 0) mix = 0;
+        if (mix > 255) mix = 255;
+        v->wave_table_mix = (uint8_t)mix;
+    }
     v->excitation = 32767u;
     v->excitation_decay = (family == ORCH_FAMILY_PERCUSSION) ?
         percussion_decay_for(v->model_profile) : 32766u;
@@ -1112,12 +1122,20 @@ void orch_engine_control_change(orch_engine_t *e, uint8_t part,
     if (!e || part >= ORCH_MAX_PARTS) return;
     if (controller == 11u) e->part_expression[part] = value;
     else if (controller == 2u) e->part_breath[part] = value;
+    else if (controller == 74u) e->part_timbre[part] = value;
     else return;
     for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
         orch_voice_t *v = &e->voices[i];
         if (v->active && v->part == part) {
             if (controller == 11u) v->expression = value;
-            else v->breath = value;
+            else if (controller == 2u) v->breath = value;
+            else {
+                int16_t mix = (int16_t)v->wave_table_base_mix +
+                    ((int16_t)value - 64) / 2;
+                if (mix < 0) mix = 0;
+                if (mix > 255) mix = 255;
+                v->wave_table_mix = (uint8_t)mix;
+            }
         }
     }
 }
