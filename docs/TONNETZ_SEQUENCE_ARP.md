@@ -423,3 +423,17 @@ instrument descriptor and available player pool. Active note ownership is
 untouched, so held notes still release to their original NOTE_ON destination.
 The scan is bounded to the eight fixed orchestra parts and runs only during
 configuration changes; it adds no audio-loop work or dynamic memory.
+
+
+### Soft divisi continuity across phrase boundaries
+
+At the first NOTE_ON of the immediately following conductor phrase, the
+previous destination receives a small one-time continuity preference. This
+prevents an otherwise equivalent route from flipping solely because the
+phrase index changed. The preference is deliberately much weaker than the
+within-phrase continuity bonus, so a meaningful new phrase role from the
+conductor can still select another compatible instrument group. After the
+first new-phrase event, the normal stronger within-phrase memory takes over.
+Pitch range and free-player availability remain hard constraints; percussion
+remains pinned, and NOTE_OFF ownership remains note-ID based. The comparison
+also guards the 32-bit phrase counter boundary.
