@@ -1059,6 +1059,26 @@ static int part_has_active_voice(const orch_engine_t *e, uint8_t part)
     return 0;
 }
 
+static int profile_matches_family(uint8_t profile, orch_family_t family)
+{
+    switch (family) {
+    case ORCH_FAMILY_STRINGS:
+        return profile >= ORCH_STRING_PROFILE_VIOLIN &&
+               profile <= ORCH_STRING_PROFILE_CONTRABASS;
+    case ORCH_FAMILY_WOODWINDS:
+        return profile >= ORCH_WIND_PROFILE_FLUTE &&
+               profile <= ORCH_WIND_PROFILE_BASSOON;
+    case ORCH_FAMILY_BRASS:
+        return profile >= ORCH_BRASS_PROFILE_HORN &&
+               profile <= ORCH_BRASS_PROFILE_TUBA;
+    case ORCH_FAMILY_PERCUSSION:
+        return profile >= ORCH_PERCUSSION_PROFILE_TIMPANI &&
+               profile <= ORCH_PERCUSSION_PROFILE_TRIANGLE;
+    default:
+        return 0;
+    }
+}
+
 int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
                                     uint8_t pitch, uint8_t velocity, uint8_t part,
                                     uint8_t player, orch_family_t family,
@@ -1075,7 +1095,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
             return 0;
         }
         e->part_family[part] = (uint8_t)family;
-        e->part_model_profile[part] = default_profile_for_family(family);
+        if (!profile_matches_family(e->part_model_profile[part], family))
+            e->part_model_profile[part] = default_profile_for_family(family);
         e->part_adsr[part] = e->adsr[family];
     }
     /* Prefer a free slot. If full, recycle a release-tail voice from
