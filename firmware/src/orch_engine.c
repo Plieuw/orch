@@ -777,6 +777,17 @@ static uint8_t wind_noise_mix_for(uint8_t profile)
     }
 }
 
+static uint8_t string_bow_curve_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_STRING_PROFILE_VIOLIN: return 6u;
+    case ORCH_STRING_PROFILE_VIOLA: return 4u;
+    case ORCH_STRING_PROFILE_CELLO: return 3u;
+    case ORCH_STRING_PROFILE_CONTRABASS: return 2u;
+    default: return 0u;
+    }
+}
+
 static uint8_t brass_pressure_curve_for(uint8_t profile)
 {
     switch ((orch_model_profile_t)profile) {
@@ -841,9 +852,17 @@ static int16_t voice_sample(orch_voice_t *v)
             v->excitation = (uint16_t)mul_q15(v->excitation,
                                                v->excitation_decay);
         } else {
-            /* CC2 is bow energy for sustained strings. This is a single
-             * fixed-point gain; no added oscillator, filter or FX stage. */
-            y = mul_q15(y, (int32_t)v->breath * 258);
+            int32_t bow_pressure = (int32_t)v->breath;
+            /* CC2 is bow energy for sustained strings. A small profile-specific
+             * response curve gives violin more bite, while lower sections stay
+             * rounder. Coefficient is cached at NOTE_ON; one bounded integer
+             * curve calculation is the only added work, and pizzicato bypasses this path. */
+            if (bow_pressure && v->string_bow_curve) {
+                bow_pressure += (bow_pressure * (127 - bow_pressure) *
+                                 (int32_t)v->string_bow_curve) >> 10;
+                if (bow_pressure > 127) bow_pressure = 127;
+            }
+            y = mul_q15(y, bow_pressure * 258);
         }
         v->phase += v->phase_inc;
         return sat16(y);
@@ -1057,6 +1076,8 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         wind_noise_mix_for(v->model_profile) : 0u;
     v->brass_pressure_curve = (family == ORCH_FAMILY_BRASS) ?
         brass_pressure_curve_for(v->model_profile) : 0u;
+    v->string_bow_curve = (family == ORCH_FAMILY_STRINGS) ?
+        string_bow_curve_for(v->model_profile) : 0u;
     v->percussion_noise_mix = (family == ORCH_FAMILY_PERCUSSION) ?
         percussion_noise_mix_for(v->model_profile) : 0u;
     v->articulation = (uint8_t)articulation;
