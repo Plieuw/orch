@@ -14,6 +14,8 @@ extern "C" {
 #define ORCH_MAX_PARTS 8u
 #define ORCH_SAMPLE_RATE 44100u
 #define ORCH_Q15_ONE 32767
+/* Percussion excitation_decay value meaning: no per-sample excitation decay. */
+#define ORCH_EXCITATION_SUSTAIN 0xffffu
 
 typedef enum {
     ORCH_FAMILY_STRINGS = 0,
@@ -42,6 +44,18 @@ typedef enum {
     ORCH_PERCUSSION_PROFILE_BASS_DRUM,
     ORCH_PERCUSSION_PROFILE_CYMBAL,
     ORCH_PERCUSSION_PROFILE_TRIANGLE,
+    ORCH_PERCUSSION_PROFILE_TAMTAM,
+    ORCH_PERCUSSION_PROFILE_TAMBOURINE,
+    ORCH_PERCUSSION_PROFILE_WOODBLOCK,
+    ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL,
+    ORCH_PERCUSSION_PROFILE_XYLOPHONE,
+    ORCH_PERCUSSION_PROFILE_MARIMBA,
+    ORCH_PERCUSSION_PROFILE_VIBRAPHONE,
+    ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS,
+    /* Plucked continuo: struck/plucked one-shot bodies on the shared
+     * percussion renderer; melodic routing is decided by event source. */
+    ORCH_PERCUSSION_PROFILE_HARP,
+    ORCH_PERCUSSION_PROFILE_HARPSICHORD,
     ORCH_MODEL_PROFILE_COUNT
 } orch_model_profile_t;
 
@@ -107,6 +121,7 @@ typedef struct {
     uint8_t part_timbre[ORCH_MAX_PARTS]; /* CC74, neutral at 64 */
     uint8_t part_pan[ORCH_MAX_PARTS];
     uint8_t part_section[ORCH_MAX_PARTS];
+    uint8_t part_kit[ORCH_MAX_PARTS]; /* 1: percussion part plays the channel-10 kit by key */
     uint32_t age_counter;
     uint32_t voice_steals;
     uint32_t rejected_notes;
@@ -128,6 +143,11 @@ uint32_t orch_engine_get_voice_steals(const orch_engine_t *engine);
 uint32_t orch_engine_get_rejected_notes(const orch_engine_t *engine);
 
 void orch_engine_set_part_pan(orch_engine_t *engine, uint8_t part, uint8_t pan);
+/* Kit mode: each NOTE_ON on a percussion part picks its body by MIDI key
+ * (GM-style orchestral kit); unmapped keys are rejected. */
+int orch_engine_set_part_kit(orch_engine_t *engine, uint8_t part, uint8_t enabled);
+/* Kit piece model profile for a key, or ORCH_MODEL_PROFILE_COUNT if unmapped. */
+uint8_t orch_engine_kit_profile(uint8_t pitch);
 /* Canonical section assignment shared by performance, mix and room sends. */
 int orch_engine_set_part_section(orch_engine_t *engine, uint8_t part,
                                  uint8_t section);

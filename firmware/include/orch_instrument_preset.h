@@ -14,6 +14,15 @@ typedef enum {
     ORCH_PRESET_TIMPANI, ORCH_PRESET_CONCERT_SNARE,
     ORCH_PRESET_BASS_DRUM, ORCH_PRESET_SUSPENDED_CYMBAL,
     ORCH_PRESET_ORCHESTRAL_TRIANGLE,
+    /* Full-catalogue additions (appended: existing IDs stay stable). */
+    ORCH_PRESET_ENGLISH_HORN, ORCH_PRESET_BASS_CLARINET,
+    ORCH_PRESET_CONTRABASSOON, ORCH_PRESET_BASS_TROMBONE,
+    ORCH_PRESET_HARP, ORCH_PRESET_HARPSICHORD,
+    ORCH_PRESET_TAMTAM, ORCH_PRESET_TAMBOURINE, ORCH_PRESET_WOODBLOCK,
+    ORCH_PRESET_GLOCKENSPIEL, ORCH_PRESET_XYLOPHONE, ORCH_PRESET_MARIMBA,
+    ORCH_PRESET_VIBRAPHONE, ORCH_PRESET_TUBULAR_BELLS,
+    /* Whole channel-10 orchestral kit on one part (piece chosen by key). */
+    ORCH_PRESET_ORCHESTRAL_KIT,
     ORCH_PRESET_COUNT
 } orch_preset_id_t;
 
@@ -58,6 +67,13 @@ int orch_preset_prepare_event(orch_event_t *event, orch_preset_id_t id);
 /* Apply only the preset's playable register to a Tonnetz lane. */
 int orch_preset_apply_tonnetz_range(orch_tonnetz_config_t *config,
                                     uint8_t lane, orch_preset_id_t id);
+/* MIDI channel 10 (zero-based 9): GM-style orchestral kit. Returns the kit
+ * piece for a key, or ORCH_PRESET_COUNT for an unmapped key (rejected, never
+ * silently replaced by another instrument). */
+#define ORCH_MIDI_CHANNEL_DRUMS 9u
+orch_preset_id_t orch_drum_map_find(uint8_t midi_note);
+/* Short display name (max 8 characters) for the FM1 LCD. */
+const char *orch_preset_short_name(orch_preset_id_t id);
 int orch_preset_note_on(orch_engine_t *engine, uint32_t note_id, uint8_t pitch,
                         uint8_t velocity, uint8_t part, orch_preset_id_t id);
 #endif

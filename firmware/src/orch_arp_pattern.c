@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_arp_pattern.h"
-#include <string.h>
+#include "orch_string.h"
 
 void orch_arp_pattern_config_init(orch_arp_pattern_config_t *c)
 {

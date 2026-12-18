@@ -2,7 +2,7 @@
 #include "orch_engine.h"
 #include "orch_reverb.h"
 #include <stddef.h>
-#include <string.h>
+#include "orch_string.h"
 
 static const uint32_t s_note_inc[128] = {
     796254u, /* 0 */
@@ -227,7 +227,9 @@ static uint8_t timbre_sensitivity_for(uint8_t profile)
         58u, 50u, 46u, 40u, /* violin, viola, cello, contrabass */
         82u, 88u, 72u, 62u, 54u, /* flute, piccolo, oboe, clarinet, bassoon */
         68u, 96u, 82u, 58u, /* horn, trumpet, trombone, tuba */
-        0u, 0u, 0u, 0u, 0u /* timpani, snare, bass drum, cymbal, triangle */
+        0u, 0u, 0u, 0u, 0u, /* timpani, snare, bass drum, cymbal, triangle */
+        0u, 0u, 0u, 0u, 0u, /* tam-tam, tambourine, woodblock, glockenspiel, xylophone */
+        0u, 0u, 0u, 0u, 0u /* marimba, vibraphone, tubular bells, harp, harpsichord */
     };
     return profile < ORCH_MODEL_PROFILE_COUNT ? sensitivity[profile] : 64u;
 }
@@ -561,6 +563,69 @@ static const int16_t s_cymbal[32] = {
     25000,-19000,8000,-29000,21000,-12000,27000,-4000
 };
 
+/* Catalogue additions: pitched mallets, bells and plucked continuo share the
+ * percussion body renderer (one 32-sample table + optional shared noise). */
+static const int16_t s_tamtam[32] = {
+    18714,17608,8110,6064,8167,9697,11448,6796,
+    -3736,-3093,9772,13378,5647,4986,7804,-2121,
+    -13798,-8618,3587,6559,3459,-836,-6702,-6888,
+    -1180,-5898,-21469,-26000,-17273,-13846,-12549,2213
+};
+static const int16_t s_tambourine[32] = {
+    20648,26000,-2374,-2443,-2975,-5813,11870,6436,
+    -15812,-11209,388,2026,-2642,-953,24477,23806,
+    -20648,-26000,2374,2443,2975,5813,-11870,-6436,
+    15812,11209,-388,-2026,2642,953,-24477,-23806
+};
+static const int16_t s_woodblock[32] = {
+    9387,18052,19282,15792,12231,11397,12637,13522,
+    12918,12397,14588,20013,25505,26000,18474,4741,
+    -9387,-18052,-19282,-15792,-12231,-11397,-12637,-13522,
+    -12918,-12397,-14588,-20013,-25505,-26000,-18474,-4741
+};
+static const int16_t s_glockenspiel[32] = {
+    0,15011,24285,26000,23031,20133,20073,21986,
+    23106,21986,20073,20133,23031,26000,24285,15011,
+    0,-15011,-24285,-26000,-23031,-20133,-20073,-21986,
+    -23106,-21986,-20073,-20133,-23031,-26000,-24285,-15011
+};
+static const int16_t s_xylophone[32] = {
+    0,12855,20469,22022,20715,19447,18000,14885,
+    11011,10002,14263,21470,26000,24045,16731,7972,
+    0,-7972,-16731,-24045,-26000,-21470,-14263,-10002,
+    -11011,-14885,-18000,-19447,-20715,-22022,-20469,-12855
+};
+static const int16_t s_marimba[32] = {
+    0,9216,13162,15409,15885,12889,12767,17393,
+    20981,23762,26000,22000,13787,7904,2896,-1030,
+    0,1030,-2896,-7904,-13787,-22000,-26000,-23762,
+    -20981,-17393,-12767,-12889,-15885,-15409,-13162,-9216
+};
+static const int16_t s_vibraphone[32] = {
+    0,6830,12265,15625,17252,18216,19613,21859,
+    24399,26000,25469,22357,17252,11485,6409,2690,
+    0,-2690,-6409,-11485,-17252,-22357,-25469,-26000,
+    -24399,-21859,-19613,-18216,-17252,-15625,-12265,-6830
+};
+static const int16_t s_tubular_bells[32] = {
+    0,17894,26000,22242,12705,5096,2261,1766,
+    470,-1796,-3079,-2502,-1401,-1315,-1909,-1628,
+    0,1628,1909,1315,1401,2502,3079,1796,
+    -470,-1766,-2261,-5096,-12705,-22242,-26000,-17894
+};
+static const int16_t s_harp[32] = {
+    0,16957,24883,25251,25008,26000,25444,23047,
+    21135,19803,17344,14098,11579,9311,6076,2611,
+    0,-2611,-6076,-9311,-11579,-14098,-17344,-19803,
+    -21135,-23047,-25444,-26000,-25008,-25251,-24883,-16957
+};
+static const int16_t s_harpsichord[32] = {
+    0,26000,23153,20732,23722,20153,21239,21616,
+    13826,8700,7895,7806,7617,6328,6712,6381,
+    0,-6381,-6712,-6328,-7617,-7806,-7895,-8700,
+    -13826,-21616,-21239,-20153,-23722,-20732,-23153,-26000
+};
+
 static const int16_t s_plucked_string[32] = {
     0,12000,21000,27000,30000,29000,26000,22000,
     17000,12000,7000,3000,0,-3000,-7000,-12000,
@@ -646,6 +711,16 @@ static const int16_t *percussion_table_for(uint8_t profile, uint8_t pitch)
     case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return s_bass_drum;
     case ORCH_PERCUSSION_PROFILE_CYMBAL: return s_cymbal;
     case ORCH_PERCUSSION_PROFILE_TRIANGLE: return s_triangle;
+    case ORCH_PERCUSSION_PROFILE_TAMTAM: return s_tamtam;
+    case ORCH_PERCUSSION_PROFILE_TAMBOURINE: return s_tambourine;
+    case ORCH_PERCUSSION_PROFILE_WOODBLOCK: return s_woodblock;
+    case ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL: return s_glockenspiel;
+    case ORCH_PERCUSSION_PROFILE_XYLOPHONE: return s_xylophone;
+    case ORCH_PERCUSSION_PROFILE_MARIMBA: return s_marimba;
+    case ORCH_PERCUSSION_PROFILE_VIBRAPHONE: return s_vibraphone;
+    case ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS: return s_tubular_bells;
+    case ORCH_PERCUSSION_PROFILE_HARP: return s_harp;
+    case ORCH_PERCUSSION_PROFILE_HARPSICHORD: return s_harpsichord;
     case ORCH_PERCUSSION_PROFILE_SNARE:
     default: return 0;
     }
@@ -710,6 +785,16 @@ static uint8_t percussion_noise_mix_for(uint8_t profile)
     case ORCH_PERCUSSION_PROFILE_CYMBAL: return 82u;
     case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return 12u;
     case ORCH_PERCUSSION_PROFILE_TRIANGLE: return 2u;
+    case ORCH_PERCUSSION_PROFILE_TAMTAM: return 96u;
+    case ORCH_PERCUSSION_PROFILE_TAMBOURINE: return 104u;
+    case ORCH_PERCUSSION_PROFILE_WOODBLOCK: return 6u;
+    case ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL:
+    case ORCH_PERCUSSION_PROFILE_XYLOPHONE:
+    case ORCH_PERCUSSION_PROFILE_MARIMBA:
+    case ORCH_PERCUSSION_PROFILE_VIBRAPHONE:
+    case ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS:
+    case ORCH_PERCUSSION_PROFILE_HARP: return 0u;
+    case ORCH_PERCUSSION_PROFILE_HARPSICHORD: return 3u;
     case ORCH_PERCUSSION_PROFILE_TIMPANI:
     default: return 5u;
     }
@@ -722,6 +807,18 @@ static uint16_t percussion_decay_for(uint8_t profile)
     case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return 32680u;
     case ORCH_PERCUSSION_PROFILE_CYMBAL: return 32744u;
     case ORCH_PERCUSSION_PROFILE_TRIANGLE: return 32732u;
+    case ORCH_PERCUSSION_PROFILE_TAMBOURINE: return 32700u;
+    case ORCH_PERCUSSION_PROFILE_WOODBLOCK: return 32560u;
+    case ORCH_PERCUSSION_PROFILE_XYLOPHONE: return 32730u;
+    /* Long-ringing bodies: no extra excitation decay; the preset's ADSR
+     * decay alone shapes the tail (see percussion render). */
+    case ORCH_PERCUSSION_PROFILE_TAMTAM:
+    case ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL:
+    case ORCH_PERCUSSION_PROFILE_MARIMBA:
+    case ORCH_PERCUSSION_PROFILE_VIBRAPHONE:
+    case ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS:
+    case ORCH_PERCUSSION_PROFILE_HARP:
+    case ORCH_PERCUSSION_PROFILE_HARPSICHORD: return ORCH_EXCITATION_SUSTAIN;
     case ORCH_PERCUSSION_PROFILE_TIMPANI:
     default: return 32720u;
     }
@@ -914,9 +1011,11 @@ static int16_t voice_sample(orch_voice_t *v)
         }
         /* A separate one-pole excitation tail gives each hit family its own
          * decay without another envelope, oscillator, table or buffer. */
-        y = mul_q15(y, v->excitation);
-        v->excitation = (uint16_t)mul_q15(v->excitation,
-                                           v->excitation_decay);
+        if (v->excitation_decay != ORCH_EXCITATION_SUSTAIN) {
+            y = mul_q15(y, v->excitation);
+            v->excitation = (uint16_t)mul_q15(v->excitation,
+                                               v->excitation_decay);
+        }
         v->phase += v->phase_inc;
         return sat16(y);
     }
@@ -973,6 +1072,37 @@ int orch_engine_set_part_section(orch_engine_t *e, uint8_t part,
     if (!e || part >= ORCH_MAX_PARTS || section >= ORCH_REVERB_SECTIONS)
         return 0;
     e->part_section[part] = section;
+    return 1;
+}
+
+uint8_t orch_engine_kit_profile(uint8_t pitch)
+{
+    switch (pitch) {
+    case 35u: case 36u: return ORCH_PERCUSSION_PROFILE_BASS_DRUM;
+    case 37u: case 38u: case 40u: return ORCH_PERCUSSION_PROFILE_SNARE;
+    case 41u: case 43u: case 45u: case 47u: case 48u: case 50u:
+        return ORCH_PERCUSSION_PROFILE_TIMPANI;
+    case 49u: case 51u: case 57u: case 59u: return ORCH_PERCUSSION_PROFILE_CYMBAL;
+    case 52u: case 55u: return ORCH_PERCUSSION_PROFILE_TAMTAM;
+    case 54u: return ORCH_PERCUSSION_PROFILE_TAMBOURINE;
+    case 76u: case 77u: return ORCH_PERCUSSION_PROFILE_WOODBLOCK;
+    case 80u: case 81u: return ORCH_PERCUSSION_PROFILE_TRIANGLE;
+    case 82u: return ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL;
+    case 83u: return ORCH_PERCUSSION_PROFILE_XYLOPHONE;
+    case 84u: return ORCH_PERCUSSION_PROFILE_MARIMBA;
+    case 85u: return ORCH_PERCUSSION_PROFILE_VIBRAPHONE;
+    case 86u: return ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS;
+    /* GM hi-hat / ride keys used by the built-in percussion tables. */
+    case 42u: case 44u: case 46u: return ORCH_PERCUSSION_PROFILE_TAMBOURINE;
+    case 39u: return ORCH_PERCUSSION_PROFILE_WOODBLOCK;
+    default: return ORCH_MODEL_PROFILE_COUNT;
+    }
+}
+
+int orch_engine_set_part_kit(orch_engine_t *e, uint8_t part, uint8_t enabled)
+{
+    if (!e || part >= ORCH_MAX_PARTS) return 0;
+    e->part_kit[part] = (uint8_t)(enabled != 0u);
     return 1;
 }
 
@@ -1072,7 +1202,7 @@ static int profile_matches_family(uint8_t profile, orch_family_t family)
                profile <= ORCH_BRASS_PROFILE_TUBA;
     case ORCH_FAMILY_PERCUSSION:
         return profile >= ORCH_PERCUSSION_PROFILE_TIMPANI &&
-               profile <= ORCH_PERCUSSION_PROFILE_TRIANGLE;
+               profile <= ORCH_PERCUSSION_PROFILE_HARPSICHORD;
     default:
         return 0;
     }
@@ -1083,7 +1213,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
                                     uint8_t player, orch_family_t family,
                                     orch_articulation_t articulation)
 {
-    uint8_t i, slot = ORCH_MAX_VOICES;
+    uint8_t i, slot = ORCH_MAX_VOICES, kit_profile = ORCH_MODEL_PROFILE_COUNT;
     uint32_t oldest = 0xffffffffu;
     orch_voice_t *v;
     if (!e || !note_id || pitch > 127u || part >= ORCH_MAX_PARTS ||
@@ -1097,6 +1227,13 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
         if (!profile_matches_family(e->part_model_profile[part], family))
             e->part_model_profile[part] = default_profile_for_family(family);
         e->part_adsr[part] = e->adsr[family];
+    }
+    if (family == ORCH_FAMILY_PERCUSSION && e->part_kit[part]) {
+        kit_profile = orch_engine_kit_profile(pitch);
+        if (kit_profile >= ORCH_MODEL_PROFILE_COUNT) {
+            ++e->rejected_notes;
+            return 0;
+        }
     }
     /* Prefer a free slot. If full, recycle a release-tail voice from
      * the same section first, then any release-tail voice. Never steal
@@ -1141,6 +1278,7 @@ int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
     v->player = player;
     v->family = (uint8_t)family;
     v->model_profile = e->part_model_profile[part];
+    if (kit_profile < ORCH_MODEL_PROFILE_COUNT) v->model_profile = kit_profile;
     v->wind_noise_mix = (family == ORCH_FAMILY_WOODWINDS) ?
         wind_noise_mix_for(v->model_profile) : 0u;
     v->wind_breath_curve = (family == ORCH_FAMILY_WOODWINDS) ?
@@ -1222,9 +1360,14 @@ void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
 {
     uint8_t i;
     if (!e || !note_id) return;
-    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
-        if (e->voices[i].active && e->voices[i].note_id == note_id)
-            env_begin_release(&e->voices[i]);
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (!v->active || v->note_id != note_id) continue;
+        /* Percussion is an event-triggered one-shot: MIDI NOTE_OFF must not
+         * truncate the mallet/noise decay. Its envelope ends itself at zero. */
+        if (v->family != ORCH_FAMILY_PERCUSSION)
+            env_begin_release(v);
+    }
 }
 
 void orch_engine_control_change(orch_engine_t *e, uint8_t part,
@@ -1253,10 +1396,14 @@ void orch_engine_all_notes_off(orch_engine_t *e, uint8_t part)
 {
     uint8_t i;
     if (!e) return;
-    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
-        if (e->voices[i].active &&
-            (part >= ORCH_MAX_PARTS || e->voices[i].part == part))
-            env_begin_release(&e->voices[i]);
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (!v->active || (part < ORCH_MAX_PARTS && v->part != part))
+            continue;
+        /* Match MIDI NOTE_OFF semantics: one-shot percussion tails ring out. */
+        if (v->family != ORCH_FAMILY_PERCUSSION)
+            env_begin_release(v);
+    }
 }
 
 static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,

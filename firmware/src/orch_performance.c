@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_performance.h"
-#include <string.h>
+#include "orch_string.h"
 
 static uint32_t scale_percent(uint32_t value, uint8_t percent)
 {

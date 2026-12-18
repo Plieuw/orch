@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_ui.h"
-#include <string.h>
+#include "orch_string.h"
 
 static uint8_t scale_u16(uint16_t value, uint16_t maximum)
 {
