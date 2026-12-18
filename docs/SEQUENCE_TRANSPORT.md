@@ -83,3 +83,24 @@ attack velocity, with a small first-slot downbeat accent. No table lookup or
 cue arithmetic is added to the audio sample loop. Passing a null cue restores
 literal table velocity behavior. SEQ/ARP generation and their independent
 run states are unchanged.
+
+## The one musical clock (`orch_transport_advance`, December 2026)
+
+The platform calls `orch_transport_advance(t, frame, frames, frames_per_tick_q8)` once per
+audio block. The transport keeps its own tick (96 per quarter) and the frame of that tick,
+and for every tick that falls inside the block it generates, sample-placed:
+
+- **SEQ** (every `chord_ticks`, default 192 = a half note): the next Tonnetz chord, one note
+  per active lane on that lane's part, held for the chord (step gate). This is the harmony.
+  A cue from `orch_transport_cue_harmony()` (the chord the musician holds) makes that chord
+  itself the next step and the path continues from it.
+- **Percussion** (every sixteenth): step `(tick / 24) % 16` of the percussion table, so one
+  table is one bar, independent of the chord length.
+- **ARP** (every `arp_config->step_ticks`): one note of the ARP pattern on the ARP's own part
+  (`orch_transport_set_arp_part`, default part 7), drawn from the current harmony: the last
+  SEQ chord while the SEQ runs, otherwise the chord held on the keys
+  (`orch_transport_set_live_chord`). Notes are folded by octaves into the ARP part's
+  instrument register. The ARP never replaces the held harmony.
+
+The older `orch_transport_sequence_step()` / `orch_transport_submit_chord()` remain for
+callers that drive steps themselves.

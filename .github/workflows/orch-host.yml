@@ -50,6 +50,10 @@ jobs:
         run: |
           python3 tools/gen_wavetables.py /tmp/orch_wavetables.h
           diff -u firmware/src/orch_wavetables.h /tmp/orch_wavetables.h
+      - name: Build and run the musical clock (SEQ harmony, ARP figuration, percussion grid) tests
+        run: |
+          cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_reverb.c firmware/src/orch_conductor.c firmware/src/orch_instrument_preset.c firmware/src/orch_performance.c firmware/src/orch_scheduler.c firmware/src/orch_tonnetz.c firmware/src/orch_arp_pattern.c firmware/src/orch_percussion.c firmware/src/orch_transport.c tests/test_orch_clock.c -o test_orch_clock
+          ./test_orch_clock
       - name: Build and run vibrato (performance layer) tests
         run: |
           cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -I firmware/include firmware/src/orch_engine.c firmware/src/orch_reverb.c firmware/src/orch_instrument_preset.c firmware/src/orch_tonnetz.c tests/test_orch_vibrato.c -o test_orch_vibrato
