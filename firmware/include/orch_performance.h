@@ -26,6 +26,9 @@ typedef struct {
     uint8_t player_part[ORCH_PERFORMANCE_PLAYERS];
     uint32_t player_note_id[ORCH_PERFORMANCE_PLAYERS];
     uint8_t player_cursor[ORCH_MAX_PARTS];
+    uint8_t divisi_route_part[ORCH_MAX_PARTS];
+    uint32_t divisi_route_phrase[ORCH_MAX_PARTS];
+    uint8_t divisi_route_valid_mask;
     uint32_t rejected_player_events;
     uint8_t last_expression[ORCH_CONDUCTOR_SECTIONS];
     uint8_t last_timbre[ORCH_CONDUCTOR_SECTIONS];
