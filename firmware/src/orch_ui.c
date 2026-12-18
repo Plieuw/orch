@@ -2,6 +2,33 @@
 #include "orch_ui.h"
 #include <string.h>
 
+static int apply_part_preset(orch_ui_t *u,uint8_t part,uint8_t id)
+{
+    uint8_t lane;
+    if(!orch_preset_apply(u->engine,part,(orch_preset_id_t)id)) return 0;
+    if(!orch_performance_apply_preset(u->performance,part,(orch_preset_id_t)id)) return 0;
+    for(lane=0u;lane<ORCH_TONNETZ_LANES;lane++) {
+        if(u->tonnetz->lane_part[lane]==part) {
+            if(!orch_preset_apply_tonnetz_range(u->tonnetz,lane,(orch_preset_id_t)id)) return 0;
+            (void)orch_tonnetz_reset_lane_history(u->tonnetz_state,lane);
+        }
+    }
+    u->preset[part]=id;
+    return 1;
+}
+uint8_t orch_ui_service_pending_presets(orch_ui_t *u)
+{
+    uint8_t part,applied=0u;
+    if(!u||!u->engine||!u->performance||!u->tonnetz||!u->tonnetz_state) return 0u;
+    for(part=0u;part<ORCH_MAX_PARTS;part++) {
+        uint8_t bit=(uint8_t)(1u<<part);
+        if((u->pending_preset_mask&bit)!=0u && apply_part_preset(u,part,u->pending_preset[part])) {
+            u->pending_preset_mask=(uint8_t)(u->pending_preset_mask&(uint8_t)~bit);
+            applied=(uint8_t)(applied+1u);
+        }
+    }
+    return applied;
+}
 static uint8_t clamp7(int32_t v)
 {
     if (v < 0) return 0u;
@@ -138,6 +165,8 @@ int orch_ui_read(const orch_ui_t *u,orch_ui_snapshot_t *s)
     part=u->selected_part; lane=selected_lane(u);
     step=(uint8_t)(u->selected_step%u->tonnetz->step_count);
     s->page=u->page; s->selected_part=part; s->selected_lane=lane;
+    s->preset_pending=(uint8_t)((u->pending_preset_mask&(uint8_t)(1u<<part))!=0u);
+    s->pending_preset=s->preset_pending?u->pending_preset[part]:u->preset[part];
     s->selected_lane_part=u->tonnetz->lane_part[lane];
     memcpy(s->lane_part,u->tonnetz->lane_part,sizeof(s->lane_part));
     s->selected_step=step; s->preset=u->preset[part];
@@ -234,25 +263,14 @@ int orch_ui_adjust_encoder(orch_ui_t *u,uint8_t enc,int16_t d)
         if(enc==0u) { u->selected_part=wrap(part,ORCH_MAX_PARTS,d); return 1; }
         if(enc==1u) {
             uint8_t id=wrap(u->preset[part],ORCH_PRESET_COUNT,d);
-            uint8_t mapped_lane;
-            /* Keep the part allocator and every Tonnetz lane routed to this
-             * part on the same instrument register/role. Do not silently
-             * change lane routing when a preset is selected on HOME. */
-            if(!orch_preset_apply(u->engine,part,(orch_preset_id_t)id)) return 0;
-            if(!orch_performance_apply_preset(u->performance,part,
-                                               (orch_preset_id_t)id)) return 0;
-            for(mapped_lane=0u;mapped_lane<ORCH_TONNETZ_LANES;mapped_lane++) {
-                if(u->tonnetz->lane_part[mapped_lane]==part) {
-                    if(!orch_preset_apply_tonnetz_range(u->tonnetz,mapped_lane,
-                                                        (orch_preset_id_t)id))
-                        return 0;
-                    /* A new instrument/register must not inherit the old
-                     * instrument's last played pitch as its voice-leading anchor. */
-                    (void)orch_tonnetz_reset_lane_history(u->tonnetz_state,
-                                                          mapped_lane);
-                }
+            /* Defer a rejected live change; never claim it is active yet. */
+            if(!apply_part_preset(u,part,id)) {
+                u->pending_preset[part]=id;
+                u->pending_preset_mask=(uint8_t)(u->pending_preset_mask|(uint8_t)(1u<<part));
+                return 1;
             }
-            u->preset[part]=id; return 1;
+            u->pending_preset_mask=(uint8_t)(u->pending_preset_mask&(uint8_t)~(uint8_t)(1u<<part));
+            return 1;
         }
         if(enc==2u) { orch_engine_set_part_pan(u->engine,part,clamp7((int32_t)orch_engine_get_part_pan(u->engine,part)+d)); return 1; }
         if(enc==3u) {
@@ -442,6 +460,7 @@ void orch_ui_render(const orch_ui_snapshot_t *s,const orch_ui_display_t *d)
         }
         ui_text(d,8u,106u,"PART",UI_DIM); ui_number(d,39u,106u,s->selected_part+1u,UI_GOLD);
         ui_text(d,73u,106u,"PRESET",UI_DIM); ui_number(d,120u,106u,s->preset,UI_IVORY);
+        if(s->preset_pending) { ui_text(d,151u,106u,"WAIT",UI_AMBER); ui_number(d,181u,106u,s->pending_preset,UI_AMBER); }
         ui_text(d,158u,106u,"STEALS",UI_DIM); ui_number(d,205u,106u,s->voice_steals,UI_IVORY);
         break;
     case ORCH_UI_PART:
