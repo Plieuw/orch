@@ -118,22 +118,22 @@ static uint16_t conductor_role_cost(const orch_performance_t *p,
         switch (role) {
         case ORCH_ROLE_LOW_FOUNDATION: return 0u;
         case ORCH_ROLE_BRASS_SUPPORT: return 40u;
-        case ORCH_ROLE_INNER_HARMONY: return 80u;
-        case ORCH_ROLE_COUNTERLINE: return 120u;
-        case ORCH_ROLE_BREATHING_LINE: return 160u;
-        case ORCH_ROLE_UPPER_MELODY: return 192u;
-        default: return 208u;
+        case ORCH_ROLE_INNER_HARMONY: return 160u;
+        case ORCH_ROLE_COUNTERLINE: return 180u;
+        case ORCH_ROLE_BREATHING_LINE: return 200u;
+        case ORCH_ROLE_UPPER_MELODY: return 220u;
+        default: return 232u;
         }
     }
     if (phase < 20u || phase >= 108u) {
         switch (role) {
         case ORCH_ROLE_LOW_FOUNDATION: return 0u;
-        case ORCH_ROLE_INNER_HARMONY: return 40u;
-        case ORCH_ROLE_COUNTERLINE: return 80u;
-        case ORCH_ROLE_BRASS_SUPPORT: return 100u;
-        case ORCH_ROLE_BREATHING_LINE: return 140u;
-        case ORCH_ROLE_UPPER_MELODY: return 180u;
-        default: return 208u;
+        case ORCH_ROLE_INNER_HARMONY: return 160u;
+        case ORCH_ROLE_COUNTERLINE: return 176u;
+        case ORCH_ROLE_BRASS_SUPPORT: return 184u;
+        case ORCH_ROLE_BREATHING_LINE: return 192u;
+        case ORCH_ROLE_UPPER_MELODY: return 208u;
+        default: return 224u;
         }
     }
     switch (role) {
