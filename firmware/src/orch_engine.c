@@ -856,7 +856,7 @@ static int16_t voice_sample(orch_voice_t *v)
             /* CC2 is bow energy for sustained strings. A small profile-specific
              * response curve gives violin more bite, while lower sections stay
              * rounder. Coefficient is cached at NOTE_ON; one bounded integer
-             * multiply is the only added work, and pizzicato bypasses this path. */
+             * curve calculation is the only added work, and pizzicato bypasses this path. */
             if (bow_pressure && v->string_bow_curve) {
                 bow_pressure += (bow_pressure * (127 - bow_pressure) *
                                  (int32_t)v->string_bow_curve) >> 10;
