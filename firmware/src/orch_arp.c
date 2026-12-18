@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_arp.h"
-#include <string.h>
+#include "orch_string.h"
 
 void orch_arp_init(orch_arp_state_t *s)
 {

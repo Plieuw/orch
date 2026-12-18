@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "orch_engine.h"
+#include "orch_wavetables.h"   /* tools/gen_wavetables.py */
+#include "orch_reverb.h"
 #include <stddef.h>
-#include <string.h>
+#include "orch_string.h"
 
 static const uint32_t s_note_inc[128] = {
     796254u, /* 0 */
@@ -140,6 +142,19 @@ static uint32_t ms_samples(uint16_t ms)
     return n ? n : 1u;
 }
 
+/* Four deterministic seating positions per part. This is orchestral
+ * player placement, not an audio effect: no delay, modulation or extra DSP. */
+static uint8_t player_pan(uint8_t base, uint8_t player)
+{
+    static const int8_t spread[4] = { -9, -3, 3, 9 };
+    int16_t pan;
+    if (player >= 32u) return base;
+    pan = (int16_t)base + spread[player & 3u];
+    if (pan < 0) pan = 0;
+    if (pan > 127) pan = 127;
+    return (uint8_t)pan;
+}
+
 static int16_t sat16(int32_t x)
 {
     if (x > 32767) return 32767;
@@ -152,32 +167,28 @@ static int32_t mul_q15(int32_t a, int32_t b)
     return (a * b) >> 15;
 }
 
-static void env_begin_release(orch_engine_t *e, orch_voice_t *v)
+static void env_begin_release(orch_voice_t *v)
 {
-    uint32_t n;
     if (!v->active || v->stage == ORCH_ENV_RELEASE) return;
-    n = ms_samples(e->part_adsr[v->part].release_ms);
-    v->env_step = (v->env_level + n - 1u) / n;
+    v->env_step = (v->env_level + v->release_samples - 1u) /
+                  v->release_samples;
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_RELEASE;
 }
 
-static void env_tick(orch_engine_t *e, orch_voice_t *v)
+static void env_tick(orch_voice_t *v)
 {
-    const orch_adsr_t *a = &e->part_adsr[v->part];
     uint32_t target;
     if (v->stage == ORCH_ENV_ATTACK) {
         v->env_level += v->env_step;
         if (v->env_level >= 32767u) {
             v->env_level = 32767u;
             v->stage = ORCH_ENV_DECAY;
-            v->env_step = (32767u - ((uint32_t)a->sustain * 32767u / 127u) +
-                           ms_samples(a->decay_ms) - 1u) /
-                          ms_samples(a->decay_ms);
+            v->env_step = v->decay_step;
             if (!v->env_step) v->env_step = 1u;
         }
     } else if (v->stage == ORCH_ENV_DECAY) {
-        target = (uint32_t)a->sustain * 32767u / 127u;
+        target = v->sustain_level;
         if (v->env_level <= target + v->env_step) {
             v->env_level = target;
             if (v->family == ORCH_FAMILY_PERCUSSION && target == 0u) {
@@ -208,54 +219,638 @@ static int16_t triangle(uint32_t phase)
     return (int16_t)x;
 }
 
-static int16_t saw(uint32_t phase)
+/* CC74 response is profile-specific and evaluated only at NOTE_ON/control rate.
+ * Percussion deliberately ignores wavetable morph; winds respond more than
+ * strings, while brass profiles have a stronger register-dependent opening. */
+static uint8_t timbre_sensitivity_for(uint8_t profile)
 {
-    return (int16_t)(phase >> 16);
+    static const uint8_t sensitivity[ORCH_MODEL_PROFILE_COUNT] = {
+        58u, 50u, 46u, 40u, /* violin, viola, cello, contrabass */
+        82u, 88u, 72u, 62u, 54u, /* flute, piccolo, oboe, clarinet, bassoon */
+        68u, 96u, 82u, 58u, /* horn, trumpet, trombone, tuba */
+        0u, 0u, 0u, 0u, 0u, /* timpani, snare, bass drum, cymbal, triangle */
+        0u, 0u, 0u, 0u, 0u, /* tam-tam, tambourine, woodblock, glockenspiel, xylophone */
+        0u, 0u, 0u, 0u, 0u /* marimba, vibraphone, tubular bells, harp, harpsichord */
+    };
+    return profile < ORCH_MODEL_PROFILE_COUNT ? sensitivity[profile] : 64u;
 }
 
-static uint32_t noise_next(uint32_t x)
+/* The performance layer's vibrato: a delayed, family-specific pitch LFO (cents
+ * of depth), as players do it: none on clarinet and percussion, little on brass. */
+static uint8_t vibrato_cents_for(uint8_t profile)
 {
-    if (!x) x = 0x6d2b79f5u;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    return x;
+    static const uint8_t cents[ORCH_MODEL_PROFILE_COUNT] = {
+        21u, 26u, 20u, 12u,       /* violin, viola (measured), cello, contrabass */
+        12u, 10u, 12u, 0u, 8u,    /* flute, piccolo, oboe, clarinet (measured: none), bassoon */
+        0u, 3u, 1u, 0u            /* horn, trumpet, trombone, tuba (measured); percussion: 0 */
+    };
+    return profile < ORCH_MODEL_PROFILE_COUNT ? cents[profile] : 0u;
+}
+
+#define ORCH_VIB_DELAY 9700u   /* ~220 ms before it sets in */
+#define ORCH_VIB_RAMP 19800u   /* then ~450 ms to full depth */
+static void voice_vibrato(const orch_engine_t *e, orch_voice_t *v, uint16_t frames)
+{
+    uint32_t cents, ramp, k, age = (uint32_t)v->vib_age + frames;
+    int32_t tri, dev;
+    uint16_t p;
+    v->vib_age = (uint16_t)(age > 0xffffu ? 0xffffu : age);
+    cents = e->part_mod[v->part] * 30u / 127u;             /* CC1: up to 30 cents, at once */
+    if (v->vib_cents) {
+        ramp = v->vib_age < ORCH_VIB_DELAY ? 0u :
+               (v->vib_age - ORCH_VIB_DELAY >= ORCH_VIB_RAMP ? 256u :
+                ((uint32_t)(v->vib_age - ORCH_VIB_DELAY) * 256u) / ORCH_VIB_RAMP);
+        cents += (v->vib_cents * ramp) >> 8;
+    }
+    if (!cents) { v->phase_inc = v->base_inc; return; }
+    v->vib_phase = (uint16_t)(v->vib_phase + (uint32_t)v->vib_rate * frames);
+    p = v->vib_phase;
+    tri = p < 32768u ? (int32_t)p * 2 - 32768 : 98303 - (int32_t)p * 2;   /* -32768 .. 32767 */
+    k = cents * 38u;                                       /* 1 cent ~ 37.9 / 65536 of the frequency */
+    dev = (int32_t)((((v->base_inc >> 16) * k) >> 8)) * (tri >> 4) >> 3;
+    v->phase_inc = (uint32_t)((int32_t)v->base_inc + dev);
+}
+
+/* The soft (pp) layer of a loud table (orch_wavetables.h pairs them); 0: none. Event rate only. */
+static const int16_t *soft_layer_of(const int16_t *loud)
+{
+    uint8_t i;
+    if (!loud) return 0;
+    for (i = 0u; i < (uint8_t)(sizeof(s_wt_soft_of) / sizeof(s_wt_soft_of[0])); ++i)
+        if (s_wt_soft_of[i][0] == loud) return s_wt_soft_of[i][1];
+    return 0;
+}
+
+/* How loud the player plays, as the layer blend: velocity x breath / bow / lip pressure, CC74 brightening. Notes
+ * at pp use the soft layer, ff the loud one (measured: brass and reeds gain upper harmonics as they get louder). */
+static uint8_t dyn_mix_for(uint8_t velocity, uint8_t breath, uint8_t timbre)
+{
+    int32_t l = ((int32_t)velocity * (int32_t)breath) / 127;   /* 0..127 */
+    int32_t m = ((l - 24) * 255) / (112 - 24) + ((int32_t)timbre - 64);
+    return (uint8_t)(m < 0 ? 0 : m > 255 ? 255 : m);
+}
+
+static uint8_t timbre_mix_for(uint8_t base, uint8_t profile, uint8_t value)
+{
+    int16_t offset = (int16_t)(((int16_t)value - 64) *
+                               (int16_t)timbre_sensitivity_for(profile)) / 127;
+    int16_t mix = (int16_t)base + offset;
+    if (mix < 0) mix = 0;
+    if (mix > 255) mix = 255;
+    return (uint8_t)mix;
+}
+
+/* Shared read-only noise spectrum. Each voice advances a cheap phase word;
+ * no per-sample xorshift chain or per-voice noise table is required. */
+static const int16_t s_noise_table[64] = {
+    -30112, 1187, 22641, -15872, 7412, -24891, 19432, -3921,
+    28765, -11203, 521, 16384, -21976, 9345, -2741, 24512,
+    -17654, 6088, -32700, 13821, 20117, -9044, 2789, -19231,
+    15432, -612, 23901, -13245, 8701, -26112, 10987, -4488,
+    31221, -14776, 3561, -23004, 17891, -7332, 12890, -29876,
+    4892, 21455, -10411, 665, -18542, 26701, -5210, 14276,
+    -2490, 19561, -16112, 3022, -28701, 11654, 23109, -8211,
+    17342, -20555, 917, 25110, -12678, 4821, -27455, 13409
+};
+
+/* Four compact, read-only string spectra. Profile selection happens once
+ * per active voice sample; interpolation is shared and bounded. */
+/* string_violin low-register spectrum, offline-shaped from its own profile. */
+/* string_violin high-register spectrum, offline-shaped from its own profile. */
+/* string_viola low-register spectrum, offline-shaped from its own profile. */
+/* string_viola high-register spectrum, offline-shaped from its own profile. */
+/* string_cello low-register spectrum, offline-shaped from its own profile. */
+/* string_cello high-register spectrum, offline-shaped from its own profile. */
+/* string_bass low-register spectrum, offline-shaped from its own profile. */
+/* string_bass high-register spectrum, offline-shaped from its own profile. */
+/* wind_flute low-register spectrum, offline-shaped from its own profile. */
+/* wind_flute high-register spectrum, offline-shaped from its own profile. */
+/* wind_piccolo low-register spectrum, offline-shaped from its own profile. */
+/* wind_piccolo high-register spectrum, offline-shaped from its own profile. */
+/* wind_oboe low-register spectrum, offline-shaped from its own profile. */
+/* wind_oboe high-register spectrum, offline-shaped from its own profile. */
+/* wind_clarinet low-register spectrum, offline-shaped from its own profile. */
+/* wind_clarinet high-register spectrum, offline-shaped from its own profile. */
+/* wind_bassoon low-register spectrum, offline-shaped from its own profile. */
+/* wind_bassoon high-register spectrum, offline-shaped from its own profile. */
+/* brass_horn low-register spectrum. */
+/* brass_horn high-register spectrum. */
+/* brass_trumpet low-register spectrum. */
+/* brass_trumpet high-register spectrum. */
+/* brass_trombone low-register spectrum. */
+/* brass_trombone high-register spectrum. */
+/* brass_tuba low-register spectrum. */
+/* brass_tuba high-register spectrum. */
+static const int16_t s_timpani_low[32] = {
+    0,7036,13252,18056,21217,22848,23277,22861,
+    21850,20343,18342,15849,12937,9756,6477,3216,
+    0,-3216,-6477,-9756,-12937,-15849,-18342,-20343,
+    -21850,-22861,-23277,-22848,-21217,-18056,-13252,-7036
+};
+
+static const int16_t s_timpani[32] = {
+    0,7800,14800,20200,23200,23200,20200,14800,
+    7800,0,-7800,-14800,-20200,-23200,-23200,-20200,
+    -14800,-7800,0,5200,9200,11200,10800,8200,
+    4200,0,-4200,-7600,-9200,-8600,-6200,-3000
+};
+
+static const int16_t s_timpani_high[32] = {
+    0,10353,18512,23090,23949,22078,19028,16188,
+    14260,13157,12300,11080,9229,6889,4423,2117,
+    0,-2117,-4423,-6889,-9229,-11080,-12300,-13157,
+    -14260,-16188,-19028,-22078,-23949,-23090,-18512,-10353
+};
+
+static const int16_t s_bass_drum[32] = {
+    0,7600,14200,19600,22600,22400,19400,14600,
+    9100,3800,-900,-5200,-8500,-10800,-12000,-12100,
+    -11300,-9800,-7900,-5800,-3800,-2100,-700,400,
+    1200,1600,1700,1500,1100,700,300,0
+};
+static const int16_t s_triangle[32] = {
+    0,19000,28000,25000,12000,-6000,-22000,-30000,
+    -26000,-9000,14000,29000,27000,8000,-16000,-30000,
+    -24000,2000,24000,30000,19000,-9000,-28000,-27000,
+    -7000,18000,30000,22000,-5000,-26000,-29000,-12000
+};
+static const int16_t s_cymbal[32] = {
+    0,24000,-18000,9000,-27000,15000,-5000,28000,
+    -21000,4000,-30000,19000,-11000,26000,-2000,-25000,
+    17000,-7000,30000,-16000,6000,-28000,13000,-3000,
+    25000,-19000,8000,-29000,21000,-12000,27000,-4000
+};
+
+/* Catalogue additions: pitched mallets, bells and plucked continuo share the
+ * percussion body renderer (one 32-sample table + optional shared noise). */
+static const int16_t s_tamtam[32] = {
+    18714,17608,8110,6064,8167,9697,11448,6796,
+    -3736,-3093,9772,13378,5647,4986,7804,-2121,
+    -13798,-8618,3587,6559,3459,-836,-6702,-6888,
+    -1180,-5898,-21469,-26000,-17273,-13846,-12549,2213
+};
+static const int16_t s_tambourine[32] = {
+    20648,26000,-2374,-2443,-2975,-5813,11870,6436,
+    -15812,-11209,388,2026,-2642,-953,24477,23806,
+    -20648,-26000,2374,2443,2975,5813,-11870,-6436,
+    15812,11209,-388,-2026,2642,953,-24477,-23806
+};
+static const int16_t s_woodblock[32] = {
+    9387,18052,19282,15792,12231,11397,12637,13522,
+    12918,12397,14588,20013,25505,26000,18474,4741,
+    -9387,-18052,-19282,-15792,-12231,-11397,-12637,-13522,
+    -12918,-12397,-14588,-20013,-25505,-26000,-18474,-4741
+};
+static const int16_t s_glockenspiel[32] = {
+    0,15011,24285,26000,23031,20133,20073,21986,
+    23106,21986,20073,20133,23031,26000,24285,15011,
+    0,-15011,-24285,-26000,-23031,-20133,-20073,-21986,
+    -23106,-21986,-20073,-20133,-23031,-26000,-24285,-15011
+};
+static const int16_t s_xylophone[32] = {
+    0,12855,20469,22022,20715,19447,18000,14885,
+    11011,10002,14263,21470,26000,24045,16731,7972,
+    0,-7972,-16731,-24045,-26000,-21470,-14263,-10002,
+    -11011,-14885,-18000,-19447,-20715,-22022,-20469,-12855
+};
+static const int16_t s_marimba[32] = {
+    0,9216,13162,15409,15885,12889,12767,17393,
+    20981,23762,26000,22000,13787,7904,2896,-1030,
+    0,1030,-2896,-7904,-13787,-22000,-26000,-23762,
+    -20981,-17393,-12767,-12889,-15885,-15409,-13162,-9216
+};
+static const int16_t s_vibraphone[32] = {
+    0,6830,12265,15625,17252,18216,19613,21859,
+    24399,26000,25469,22357,17252,11485,6409,2690,
+    0,-2690,-6409,-11485,-17252,-22357,-25469,-26000,
+    -24399,-21859,-19613,-18216,-17252,-15625,-12265,-6830
+};
+static const int16_t s_tubular_bells[32] = {
+    0,17894,26000,22242,12705,5096,2261,1766,
+    470,-1796,-3079,-2502,-1401,-1315,-1909,-1628,
+    0,1628,1909,1315,1401,2502,3079,1796,
+    -470,-1766,-2261,-5096,-12705,-22242,-26000,-17894
+};
+static const int16_t s_harp[32] = {
+    0,16957,24883,25251,25008,26000,25444,23047,
+    21135,19803,17344,14098,11579,9311,6076,2611,
+    0,-2611,-6076,-9311,-11579,-14098,-17344,-19803,
+    -21135,-23047,-25444,-26000,-25008,-25251,-24883,-16957
+};
+static const int16_t s_harpsichord[32] = {
+    0,26000,23153,20732,23722,20153,21239,21616,
+    13826,8700,7895,7806,7617,6328,6712,6381,
+    0,-6381,-6712,-6328,-7617,-7806,-7895,-8700,
+    -13826,-21616,-21239,-20153,-23722,-20732,-23153,-26000
+};
+
+static const int16_t *string_table_region(uint8_t profile, uint8_t region)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_STRING_PROFILE_VIOLA:
+        return region == 0u ? s_string_viola_low :
+               (region == 2u ? s_string_viola_high : s_string_viola);
+    case ORCH_STRING_PROFILE_CELLO:
+        return region == 0u ? s_string_cello_low :
+               (region == 2u ? s_string_cello_high : s_string_cello);
+    case ORCH_STRING_PROFILE_CONTRABASS:
+        return region == 0u ? s_string_bass_low :
+               (region == 2u ? s_string_bass_high : s_string_bass);
+    case ORCH_STRING_PROFILE_VIOLIN:
+    default:
+        return region == 0u ? s_string_violin_low :
+               (region == 2u ? s_string_violin_high : s_string_violin);
+    }
+}
+
+static const int16_t *string_table_for(uint8_t profile, uint8_t articulation,
+                                       uint8_t pitch)
+{
+    uint8_t region;
+    if (articulation == ORCH_ARTICULATION_PIZZICATO) return s_plucked_string;
+    /* Leave a four-semitone overlap on either side of the register seams. */
+    region = pitch < 52u ? 0u : (pitch >= 80u ? 2u : 1u);
+    return string_table_region(profile, region);
+}
+
+static const int16_t *string_secondary_table_for(uint8_t profile,
+                                                  uint8_t articulation,
+                                                  uint8_t pitch,
+                                                  uint8_t *mix)
+{
+    if (mix) *mix = 0u;
+    if (articulation == ORCH_ARTICULATION_PIZZICATO) return 0;
+    if (pitch >= 44u && pitch <= 51u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 44u) * 255u) / 7u);
+        return string_table_region(profile, 1u);
+    }
+    if (pitch >= 72u && pitch <= 79u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 72u) * 255u) / 7u);
+        return string_table_region(profile, 2u);
+    }
+    return 0;
+}
+
+static const int16_t *wind_table_for(uint8_t profile, uint8_t pitch)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_WIND_PROFILE_PICCOLO:
+        return pitch < 52u ? s_wind_piccolo_low :
+               (pitch >= 80u ? s_wind_piccolo_high : s_wind_piccolo);
+    case ORCH_WIND_PROFILE_OBOE:
+        return pitch < 52u ? s_wind_oboe_low :
+               (pitch >= 80u ? s_wind_oboe_high : s_wind_reed);
+    case ORCH_WIND_PROFILE_BASSOON:
+        return pitch < 52u ? s_wind_bassoon_low :
+               (pitch >= 80u ? s_wind_bassoon_high : s_wind_bassoon);
+    case ORCH_WIND_PROFILE_CLARINET:
+        return pitch < 52u ? s_wind_clarinet_low :
+               (pitch >= 80u ? s_wind_clarinet_high : s_wind_clarinet);
+    case ORCH_WIND_PROFILE_FLUTE:
+    default:
+        return pitch < 52u ? s_wind_flute_low :
+               (pitch >= 80u ? s_wind_flute_high : s_wind_flute);
+    }
+}
+
+static const int16_t *percussion_table_for(uint8_t profile, uint8_t pitch)
+{
+    switch (profile) {
+    case ORCH_PERCUSSION_PROFILE_TIMPANI:
+        return pitch < 45u ? s_timpani_low :
+               (pitch >= 53u ? s_timpani_high : s_timpani);
+    case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return s_bass_drum;
+    case ORCH_PERCUSSION_PROFILE_CYMBAL: return s_cymbal;
+    case ORCH_PERCUSSION_PROFILE_TRIANGLE: return s_triangle;
+    case ORCH_PERCUSSION_PROFILE_TAMTAM: return s_tamtam;
+    case ORCH_PERCUSSION_PROFILE_TAMBOURINE: return s_tambourine;
+    case ORCH_PERCUSSION_PROFILE_WOODBLOCK: return s_woodblock;
+    case ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL: return s_glockenspiel;
+    case ORCH_PERCUSSION_PROFILE_XYLOPHONE: return s_xylophone;
+    case ORCH_PERCUSSION_PROFILE_MARIMBA: return s_marimba;
+    case ORCH_PERCUSSION_PROFILE_VIBRAPHONE: return s_vibraphone;
+    case ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS: return s_tubular_bells;
+    case ORCH_PERCUSSION_PROFILE_HARP: return s_harp;
+    case ORCH_PERCUSSION_PROFILE_HARPSICHORD: return s_harpsichord;
+    case ORCH_PERCUSSION_PROFILE_SNARE:
+    default: return 0;
+    }
+}
+
+static const int16_t *brass_table_for(uint8_t profile, uint8_t pitch)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_BRASS_PROFILE_TRUMPET:
+        return pitch < 64u ? s_brass_trumpet_low :
+               (pitch >= 72u ? s_brass_trumpet_high : s_brass_trumpet);
+    case ORCH_BRASS_PROFILE_TROMBONE:
+        return pitch < 52u ? s_brass_trombone_low :
+               (pitch >= 72u ? s_brass_trombone_high : s_brass_trombone);
+    case ORCH_BRASS_PROFILE_TUBA:
+        return pitch < 52u ? s_brass_tuba_low :
+               (pitch >= 72u ? s_brass_tuba_high : s_brass_tuba);
+    case ORCH_BRASS_PROFILE_HORN:
+    default:
+        return pitch < 52u ? s_brass_horn_low :
+               (pitch >= 72u ? s_brass_horn_high : s_brass_horn);
+    }
+}
+
+/* A second scan is enabled only in the eight-note overlap around a register
+ * seam. Both tables use the same phase accumulator; no detuning or extra voice. */
+static const int16_t *wind_secondary_table_for(uint8_t profile, uint8_t pitch,
+                                                uint8_t *mix)
+{
+    if (mix) *mix = 0u;
+    if (pitch >= 44u && pitch <= 51u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 44u) * 255u) / 7u);
+        return wind_table_for(profile, 60u);
+    }
+    if (pitch >= 72u && pitch <= 79u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 72u) * 255u) / 7u);
+        return wind_table_for(profile, 90u);
+    }
+    return 0;
+}
+
+static const int16_t *brass_secondary_table_for(uint8_t profile, uint8_t pitch,
+                                                 uint8_t *mix)
+{
+    uint8_t lower = profile == ORCH_BRASS_PROFILE_TRUMPET ? 56u : 44u;
+    if (mix) *mix = 0u;
+    if (pitch >= lower && pitch < (uint8_t)(lower + 8u)) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - lower) * 255u) / 7u);
+        return brass_table_for(profile, 66u);
+    }
+    if (pitch >= 68u && pitch <= 75u) {
+        if (mix) *mix = (uint8_t)(((uint16_t)(pitch - 68u) * 255u) / 7u);
+        return brass_table_for(profile, 90u);
+    }
+    return 0;
+}
+
+static uint8_t percussion_noise_mix_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_PERCUSSION_PROFILE_SNARE: return 112u;
+    case ORCH_PERCUSSION_PROFILE_CYMBAL: return 82u;
+    case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return 12u;
+    case ORCH_PERCUSSION_PROFILE_TRIANGLE: return 2u;
+    case ORCH_PERCUSSION_PROFILE_TAMTAM: return 96u;
+    case ORCH_PERCUSSION_PROFILE_TAMBOURINE: return 104u;
+    case ORCH_PERCUSSION_PROFILE_WOODBLOCK: return 6u;
+    case ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL:
+    case ORCH_PERCUSSION_PROFILE_XYLOPHONE:
+    case ORCH_PERCUSSION_PROFILE_MARIMBA:
+    case ORCH_PERCUSSION_PROFILE_VIBRAPHONE:
+    case ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS:
+    case ORCH_PERCUSSION_PROFILE_HARP: return 0u;
+    case ORCH_PERCUSSION_PROFILE_HARPSICHORD: return 3u;
+    case ORCH_PERCUSSION_PROFILE_TIMPANI:
+    default: return 5u;
+    }
+}
+
+static uint16_t percussion_decay_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    /* measured T60 (tools/sample_measurements.json): snare 0.28 s, bass drum ~1 s, tambourine 0.45 s,
+     * woodblock 0.07 s; k = 32768 exp(-6.9 / (T60 * 44100)). Cymbal, triangle (4.5 / 6.5 s) ring on: their
+     * presets' ADSR decay shapes them. */
+    case ORCH_PERCUSSION_PROFILE_SNARE: return 32750u;
+    case ORCH_PERCUSSION_PROFILE_BASS_DRUM: return 32763u;
+    case ORCH_PERCUSSION_PROFILE_CYMBAL: return ORCH_EXCITATION_SUSTAIN;
+    case ORCH_PERCUSSION_PROFILE_TRIANGLE: return ORCH_EXCITATION_SUSTAIN;
+    case ORCH_PERCUSSION_PROFILE_TAMBOURINE: return 32757u;
+    case ORCH_PERCUSSION_PROFILE_WOODBLOCK: return 32695u;
+    case ORCH_PERCUSSION_PROFILE_XYLOPHONE: return 32730u;
+    /* Long-ringing bodies: no extra excitation decay; the preset's ADSR
+     * decay alone shapes the tail (see percussion render). */
+    case ORCH_PERCUSSION_PROFILE_TAMTAM:
+    case ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL:
+    case ORCH_PERCUSSION_PROFILE_MARIMBA:
+    case ORCH_PERCUSSION_PROFILE_VIBRAPHONE:
+    case ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS:
+    case ORCH_PERCUSSION_PROFILE_HARP:
+    case ORCH_PERCUSSION_PROFILE_HARPSICHORD: return ORCH_EXCITATION_SUSTAIN;
+    case ORCH_PERCUSSION_PROFILE_TIMPANI:
+    default: return 32720u;
+    }
+}
+
+/* Instrument-specific onset shaping is resolved once at NOTE_ON.
+ * It changes the note envelope only: no extra oscillator, LFO or FX.
+ * Divisors are intentionally small integers to keep event-side cost trivial. */
+static uint32_t articulation_attack_samples(uint32_t samples,
+                                             orch_family_t family,
+                                             uint8_t profile,
+                                             orch_articulation_t articulation)
+{
+    uint32_t divisor = 1u;
+    if (family == ORCH_FAMILY_PERCUSSION) return samples;
+    if (articulation == ORCH_ARTICULATION_MARCATO) {
+        if (family == ORCH_FAMILY_STRINGS) {
+            divisor = (profile == ORCH_STRING_PROFILE_CELLO ||
+                       profile == ORCH_STRING_PROFILE_CONTRABASS) ? 3u : 2u;
+        } else if (family == ORCH_FAMILY_WOODWINDS) {
+            divisor = (profile == ORCH_WIND_PROFILE_BASSOON ||
+                       profile == ORCH_WIND_PROFILE_OBOE) ? 3u : 2u;
+        } else {
+            divisor = (profile == ORCH_BRASS_PROFILE_TRUMPET ||
+                       profile == ORCH_BRASS_PROFILE_TUBA) ? 4u : 3u;
+        }
+    } else if (articulation == ORCH_ARTICULATION_STACCATO) {
+        if (family == ORCH_FAMILY_STRINGS) {
+            divisor = (profile == ORCH_STRING_PROFILE_VIOLIN) ? 2u : 3u;
+        } else if (family == ORCH_FAMILY_WOODWINDS) {
+            divisor = (profile == ORCH_WIND_PROFILE_FLUTE ||
+                       profile == ORCH_WIND_PROFILE_PICCOLO ||
+                       profile == ORCH_WIND_PROFILE_CLARINET) ? 2u : 3u;
+        } else {
+            divisor = (profile == ORCH_BRASS_PROFILE_TRUMPET) ? 2u : 3u;
+        }
+    }
+    samples /= divisor;
+    return samples ? samples : 1u;
+}
+
+/* Family excitation coefficients are profile data resolved once at NOTE_ON.
+ * The sample loop consumes two small bytes; it never switches on instrument ID. */
+static uint8_t wind_noise_mix_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    /* breath noise, measured (energy between the harmonics): flute ~3.6 %, oboe ~1 %, clarinet < 0.1 % */
+    case ORCH_WIND_PROFILE_FLUTE: return 4u;
+    case ORCH_WIND_PROFILE_PICCOLO: return 5u;
+    case ORCH_WIND_PROFILE_OBOE: return 2u;
+    case ORCH_WIND_PROFILE_CLARINET: return 1u;
+    case ORCH_WIND_PROFILE_BASSOON: return 2u;
+    default: return 0u;
+    }
+}
+
+static uint8_t wind_breath_curve_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_WIND_PROFILE_FLUTE: return 1u;
+    case ORCH_WIND_PROFILE_PICCOLO: return 2u;
+    case ORCH_WIND_PROFILE_OBOE: return 5u;
+    case ORCH_WIND_PROFILE_CLARINET: return 4u;
+    case ORCH_WIND_PROFILE_BASSOON: return 3u;
+    default: return 0u;
+    }
+}
+
+static uint8_t string_bow_curve_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_STRING_PROFILE_VIOLIN: return 6u;
+    case ORCH_STRING_PROFILE_VIOLA: return 4u;
+    case ORCH_STRING_PROFILE_CELLO: return 3u;
+    case ORCH_STRING_PROFILE_CONTRABASS: return 2u;
+    default: return 0u;
+    }
+}
+
+static uint8_t brass_pressure_curve_for(uint8_t profile)
+{
+    switch ((orch_model_profile_t)profile) {
+    case ORCH_BRASS_PROFILE_HORN: return 2u;
+    case ORCH_BRASS_PROFILE_TRUMPET: return 4u;
+    case ORCH_BRASS_PROFILE_TROMBONE: return 3u;
+    case ORCH_BRASS_PROFILE_TUBA: return 1u;
+    default: return 0u;
+    }
 }
 
 static int16_t voice_sample(orch_voice_t *v)
 {
-    int32_t tri = triangle(v->phase);
-    int32_t sw = saw(v->phase);
-    int32_t pulse = (v->phase & 0x80000000u) ? 24575 : -24576;
-    int32_t n;
     int32_t y;
-    v->noise = noise_next(v->noise);
-    n = (int16_t)(v->noise >> 16);
-    switch ((orch_family_t)v->family) {
-    case ORCH_FAMILY_STRINGS:
-        /* Bowed-string proxy: bright saw/triangle blend plus restrained bow noise. */
-        y = (tri * 3 + sw * 2) / 5 + (n >> 4);
-        break;
-    case ORCH_FAMILY_WOODWINDS:
-        /* Rounded reed/air proxy; CC2 controls the air component below. */
-        y = (tri * 3 + sw) / 4 + (n >> 5);
-        break;
-    case ORCH_FAMILY_BRASS:
-        /* Strong odd-harmonic edge; brightness is driven by breath pressure. */
-        y = (pulse * 2 + sw * 3) / 5;
-        break;
-    case ORCH_FAMILY_PERCUSSION:
-    default:
-        /* A short, noisy transient with a pitched body. */
-        y = (tri + n * 2) / 3;
-        break;
+    if (v->family == ORCH_FAMILY_STRINGS ||
+        v->family == ORCH_FAMILY_WOODWINDS ||
+        v->family == ORCH_FAMILY_BRASS) {
+        /* 128-sample melodic cycles (orch_wavetables.h): 7 index bits, 8 fraction bits */
+        uint8_t index = (uint8_t)(v->phase >> 25);
+        uint8_t next = (uint8_t)((index + 1u) & 127u);
+        int32_t fraction = (int32_t)((v->phase >> 17) & 0xffu);
+        const int16_t *table = v->wave_table;
+        int32_t a, b;
+        a = table[index];
+        b = table[next];
+        y = a + (((b - a) * fraction) >> 8);
+        /* Only notes in the two register-overlap zones pay for a second
+         * table scan. Both scans share phase, so this is spectral morphing,
+         * not detuning, chorus or an additional oscillator. */
+        if (v->wave_table_secondary) {
+            const int16_t *second = v->wave_table_secondary;
+            int32_t c = second[index];
+            int32_t d = second[next];
+            int32_t second_y = c + (((d - c) * fraction) >> 8);
+            uint16_t mix = v->wave_table_mix;
+            y = (y * (255 - mix) + second_y * mix) >> 8;
+        }
+        /* The soft layer (measured pp spectrum), blended by how hard the note is played. A note at full
+         * strength reads only the loud layer. Same phase: a change of colour, not a second voice. */
+        if (v->wave_table_soft && v->dyn_mix < 255u) {
+            const int16_t *soft = v->wave_table_soft;
+            int32_t c = soft[index], d = soft[next];
+            int32_t soft_y = c + (((d - c) * fraction) >> 8);
+            if (v->wave_table_secondary_soft && v->wave_table_secondary) {
+                const int16_t *s2 = v->wave_table_secondary_soft;
+                int32_t c2 = s2[index], d2 = s2[next];
+                int32_t s2_y = c2 + (((d2 - c2) * fraction) >> 8);
+                uint16_t mix = v->wave_table_mix;
+                soft_y = (soft_y * (255 - mix) + s2_y * mix) >> 8;
+            }
+            y = soft_y + (((y - soft_y) * (int32_t)v->dyn_mix) >> 8);
+        }
+        if (v->family == ORCH_FAMILY_WOODWINDS) {
+            int32_t breath = (int32_t)v->breath;
+            /* CC2 drives both level and air/reed excitation. Reed profiles
+             * respond more strongly through the middle of the breath range;
+             * flute profiles stay closer to a linear air-column response. */
+            if (breath && v->wind_breath_curve) {
+                breath += (breath * (127 - breath) *
+                           (int32_t)v->wind_breath_curve) >> 10;
+                if (breath > 127) breath = 127;
+            }
+            y = mul_q15(y, breath * 258);
+            /* Noise colour is instrument-specific and is skipped entirely
+             * when breath is closed. No noise work for silent wind voices. */
+            if (breath && v->wind_noise_mix) {
+                int32_t n;
+                v->noise += 0x9e3779b9u;
+                n = s_noise_table[(v->noise >> 26) & 63u];
+                y += (n * breath * (int32_t)v->wind_noise_mix) >> 12;
+            }
+        } else if (v->family == ORCH_FAMILY_BRASS) {
+            int32_t pressure = (int32_t)v->breath;
+            /* A bounded, monotonic pressure curve gives each brass profile
+             * a different response without another table or oscillator. */
+            if (pressure && v->brass_pressure_curve) {
+                pressure += (pressure * (127 - pressure) *
+                             (int32_t)v->brass_pressure_curve) >> 10;
+                if (pressure > 127) pressure = 127;
+            }
+            y = mul_q15(y, pressure * 258);
+        } else if (v->articulation == ORCH_ARTICULATION_PIZZICATO) {
+            /* Pluck strength is set by the note event; CC2 is bow pressure,
+             * so it must not continuously reshape a plucked transient. */
+            y = mul_q15(y, v->excitation);
+            v->excitation = (uint16_t)mul_q15(v->excitation,
+                                               v->excitation_decay);
+        } else {
+            int32_t bow_pressure = (int32_t)v->breath;
+            /* CC2 is bow energy for sustained strings. A small profile-specific
+             * response curve gives violin more bite, while lower sections stay
+             * rounder. Coefficient is cached at NOTE_ON; one bounded integer
+             * curve calculation is the only added work, and pizzicato bypasses this path. */
+            if (bow_pressure && v->string_bow_curve) {
+                bow_pressure += (bow_pressure * (127 - bow_pressure) *
+                                 (int32_t)v->string_bow_curve) >> 10;
+                if (bow_pressure > 127) bow_pressure = 127;
+            }
+            y = mul_q15(y, bow_pressure * 258);
+        }
+        v->phase += v->phase_inc;
+        return sat16(y);
     }
-    v->phase += v->phase_inc;
-    if (v->family == ORCH_FAMILY_WOODWINDS || v->family == ORCH_FAMILY_BRASS) {
-        int32_t air = (int32_t)v->breath * 256;
-        y = (y * (32767 - air / 2)) / 32767 + ((n * air) >> 16);
+
+    if (v->family == ORCH_FAMILY_PERCUSSION) {
+        int32_t modal;
+        int32_t noise = 0;
+        if (v->wave_table) {
+            uint8_t index = (uint8_t)(v->phase >> 27);
+            uint8_t next = (uint8_t)((index + 1u) & 31u);
+            int32_t fraction = (int32_t)((v->phase >> 19) & 0xffu);
+            int32_t a = v->wave_table[index];
+            int32_t b = v->wave_table[next];
+            modal = a + (((b - a) * fraction) >> 8);
+        } else {
+            modal = triangle(v->phase) >> 1;
+        }
+        /* Profile-specific transient colour: blend the shared noise source
+         * into the instrument's modal/body source. Coefficient is cached at
+         * NOTE_ON; zero-noise profiles skip the generator entirely. */
+        if (v->percussion_noise_mix) {
+            v->noise += 0x6d2b79f5u;
+            noise = s_noise_table[(v->noise >> 26) & 63u];
+            y = modal + (((noise - modal) *
+                          (int32_t)v->percussion_noise_mix) >> 7);
+        } else {
+            y = modal;
+        }
+        /* A separate one-pole excitation tail gives each hit family its own
+         * decay without another envelope, oscillator, table or buffer. */
+        if (v->excitation_decay != ORCH_EXCITATION_SUSTAIN) {
+            y = mul_q15(y, v->excitation);
+            v->excitation = (uint16_t)mul_q15(v->excitation,
+                                               v->excitation_decay);
+        }
+        v->phase += v->phase_inc;
+        return sat16(y);
     }
-    return sat16(y);
+    return 0;
 }
 
 void orch_engine_init(orch_engine_t *e)
@@ -263,6 +858,9 @@ void orch_engine_init(orch_engine_t *e)
     uint8_t i;
     if (!e) return;
     memset(e, 0, sizeof(*e));
+    e->mix_gain = 32767u;
+    { uint8_t part; for (part = 0u; part < ORCH_MAX_PARTS; ++part)
+        e->part_timbre[part] = 64u; }
     e->adsr[ORCH_FAMILY_STRINGS].attack_ms = 35u;
     e->adsr[ORCH_FAMILY_STRINGS].decay_ms = 180u;
     e->adsr[ORCH_FAMILY_STRINGS].sustain = 105u;
@@ -281,10 +879,12 @@ void orch_engine_init(orch_engine_t *e)
     e->adsr[ORCH_FAMILY_PERCUSSION].release_ms = 35u;
     for (i = 0u; i < ORCH_MAX_PARTS; ++i) {
         e->part_adsr[i] = e->adsr[ORCH_FAMILY_STRINGS];
+        e->part_model_profile[i] = ORCH_STRING_PROFILE_VIOLIN;
         e->part_family[i] = ORCH_FAMILY_STRINGS;
         e->part_expression[i] = 127u;
         e->part_breath[i] = 96u;
         e->part_pan[i] = (uint8_t)(16u + (i * 95u) / (ORCH_MAX_PARTS - 1u));
+        e->part_section[i] = (uint8_t)(i / 2u);
     }
 }
 
@@ -298,6 +898,46 @@ void orch_engine_set_adsr(orch_engine_t *e, orch_family_t family,
     if (!e->adsr[family].release_ms) e->adsr[family].release_ms = 1u;
 }
 
+int orch_engine_set_part_section(orch_engine_t *e, uint8_t part,
+                                 uint8_t section)
+{
+    if (!e || part >= ORCH_MAX_PARTS || section >= ORCH_REVERB_SECTIONS)
+        return 0;
+    e->part_section[part] = section;
+    return 1;
+}
+
+uint8_t orch_engine_kit_profile(uint8_t pitch)
+{
+    switch (pitch) {
+    case 35u: case 36u: return ORCH_PERCUSSION_PROFILE_BASS_DRUM;
+    case 37u: case 38u: case 40u: return ORCH_PERCUSSION_PROFILE_SNARE;
+    case 41u: case 43u: case 45u: case 47u: case 48u: case 50u:
+        return ORCH_PERCUSSION_PROFILE_TIMPANI;
+    case 49u: case 51u: case 57u: case 59u: return ORCH_PERCUSSION_PROFILE_CYMBAL;
+    case 52u: case 55u: return ORCH_PERCUSSION_PROFILE_TAMTAM;
+    case 54u: return ORCH_PERCUSSION_PROFILE_TAMBOURINE;
+    case 76u: case 77u: return ORCH_PERCUSSION_PROFILE_WOODBLOCK;
+    case 80u: case 81u: return ORCH_PERCUSSION_PROFILE_TRIANGLE;
+    case 82u: return ORCH_PERCUSSION_PROFILE_GLOCKENSPIEL;
+    case 83u: return ORCH_PERCUSSION_PROFILE_XYLOPHONE;
+    case 84u: return ORCH_PERCUSSION_PROFILE_MARIMBA;
+    case 85u: return ORCH_PERCUSSION_PROFILE_VIBRAPHONE;
+    case 86u: return ORCH_PERCUSSION_PROFILE_TUBULAR_BELLS;
+    /* GM hi-hat / ride keys used by the built-in percussion tables. */
+    case 42u: case 44u: case 46u: return ORCH_PERCUSSION_PROFILE_TAMBOURINE;
+    case 39u: return ORCH_PERCUSSION_PROFILE_WOODBLOCK;
+    default: return ORCH_MODEL_PROFILE_COUNT;
+    }
+}
+
+int orch_engine_set_part_kit(orch_engine_t *e, uint8_t part, uint8_t enabled)
+{
+    if (!e || part >= ORCH_MAX_PARTS) return 0;
+    e->part_kit[part] = (uint8_t)(enabled != 0u);
+    return 1;
+}
+
 void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
 {
     uint8_t i;
@@ -305,72 +945,273 @@ void orch_engine_set_part_pan(orch_engine_t *e, uint8_t part, uint8_t pan)
     e->part_pan[part] = pan > 127u ? 127u : pan;
     for (i = 0u; i < ORCH_MAX_VOICES; ++i)
         if (e->voices[i].active && e->voices[i].part == part)
-            e->voices[i].pan = e->part_pan[part];
+            e->voices[i].pan = player_pan(e->part_pan[part], e->voices[i].player);
 }
 
-int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
-                        uint8_t velocity, uint8_t part, orch_family_t family)
+int orch_engine_set_part_adsr(orch_engine_t *e, uint8_t part,
+                              const orch_adsr_t *adsr)
 {
-    uint8_t i, slot = ORCH_MAX_VOICES;
+    if (!e || !adsr || part >= ORCH_MAX_PARTS) return 0;
+    e->part_adsr[part] = *adsr;
+    if (!e->part_adsr[part].attack_ms) e->part_adsr[part].attack_ms = 1u;
+    if (!e->part_adsr[part].decay_ms) e->part_adsr[part].decay_ms = 1u;
+    if (!e->part_adsr[part].release_ms) e->part_adsr[part].release_ms = 1u;
+    if (e->part_adsr[part].sustain > 127u) e->part_adsr[part].sustain = 127u;
+    return 1;
+}
+
+int orch_engine_get_part_adsr(const orch_engine_t *e, uint8_t part,
+                              orch_adsr_t *adsr)
+{
+    if (!e || !adsr || part >= ORCH_MAX_PARTS) return 0;
+    *adsr = e->part_adsr[part];
+    return 1;
+}
+
+uint8_t orch_engine_get_part_pan(const orch_engine_t *e, uint8_t part)
+{
+    return (!e || part >= ORCH_MAX_PARTS) ? 0u : e->part_pan[part];
+}
+
+uint8_t orch_engine_get_part_control(const orch_engine_t *e, uint8_t part,
+                                     uint8_t controller)
+{
+    if (!e || part >= ORCH_MAX_PARTS) return 0u;
+    if (controller == 11u) return e->part_expression[part];
+    if (controller == 2u) return e->part_breath[part];
+    if (controller == 1u) return e->part_mod[part];
+    return 0u;
+}
+
+uint8_t orch_engine_get_part_family(const orch_engine_t *e, uint8_t part)
+{
+    return (!e || part >= ORCH_MAX_PARTS) ? 0xffu : e->part_family[part];
+}
+
+uint32_t orch_engine_get_voice_steals(const orch_engine_t *e)
+{
+    return e ? e->voice_steals : 0u;
+}
+
+uint32_t orch_engine_get_rejected_notes(const orch_engine_t *e)
+{
+    return e ? e->rejected_notes : 0u;
+}
+
+/* A score part represents one assigned instrument family. Legacy direct
+ * NOTE_ON callers may select a family before the part is sounding, but a
+ * family change while that part owns an active voice is rejected. This
+ * prevents a new note from silently changing the identity of a live part. */
+static uint8_t default_profile_for_family(orch_family_t family)
+{
+    switch (family) {
+    case ORCH_FAMILY_STRINGS: return ORCH_STRING_PROFILE_VIOLIN;
+    case ORCH_FAMILY_WOODWINDS: return ORCH_WIND_PROFILE_FLUTE;
+    case ORCH_FAMILY_BRASS: return ORCH_BRASS_PROFILE_HORN;
+    case ORCH_FAMILY_PERCUSSION: return ORCH_PERCUSSION_PROFILE_TIMPANI;
+    default: return ORCH_STRING_PROFILE_VIOLIN;
+    }
+}
+
+static int part_has_active_voice(const orch_engine_t *e, uint8_t part)
+{
+    uint8_t i;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
+        if (e->voices[i].active && e->voices[i].part == part)
+            return 1;
+    return 0;
+}
+
+static int profile_matches_family(uint8_t profile, orch_family_t family)
+{
+    switch (family) {
+    case ORCH_FAMILY_STRINGS:
+        return profile <= ORCH_STRING_PROFILE_CONTRABASS;
+    case ORCH_FAMILY_WOODWINDS:
+        return profile >= ORCH_WIND_PROFILE_FLUTE &&
+               profile <= ORCH_WIND_PROFILE_BASSOON;
+    case ORCH_FAMILY_BRASS:
+        return profile >= ORCH_BRASS_PROFILE_HORN &&
+               profile <= ORCH_BRASS_PROFILE_TUBA;
+    case ORCH_FAMILY_PERCUSSION:
+        return profile >= ORCH_PERCUSSION_PROFILE_TIMPANI &&
+               profile <= ORCH_PERCUSSION_PROFILE_HARPSICHORD;
+    default:
+        return 0;
+    }
+}
+
+int orch_engine_note_on_articulated(orch_engine_t *e, uint32_t note_id,
+                                    uint8_t pitch, uint8_t velocity, uint8_t part,
+                                    uint8_t player, orch_family_t family,
+                                    orch_articulation_t articulation)
+{
+    uint8_t i, slot = ORCH_MAX_VOICES, kit_profile = ORCH_MODEL_PROFILE_COUNT;
     uint32_t oldest = 0xffffffffu;
     orch_voice_t *v;
     if (!e || !note_id || pitch > 127u || part >= ORCH_MAX_PARTS ||
         family >= ORCH_FAMILY_COUNT || !velocity) return 0;
+    if (e->part_family[part] != (uint8_t)family) {
+        if (part_has_active_voice(e, part)) {
+            ++e->rejected_notes;
+            return 0;
+        }
+        e->part_family[part] = (uint8_t)family;
+        if (!profile_matches_family(e->part_model_profile[part], family))
+            e->part_model_profile[part] = default_profile_for_family(family);
+        e->part_adsr[part] = e->adsr[family];
+    }
+    if (family == ORCH_FAMILY_PERCUSSION && e->part_kit[part]) {
+        kit_profile = orch_engine_kit_profile(pitch);
+        if (kit_profile >= ORCH_MODEL_PROFILE_COUNT) {
+            ++e->rejected_notes;
+            return 0;
+        }
+    }
+    /* Prefer a free slot. If full, recycle a release-tail voice from
+     * the same section first, then any release-tail voice. Never steal
+     * a sounding/held note: ensemble parts retain independent ownership. */
     for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
         if (!e->voices[i].active) { slot = i; break; }
-        if (e->voices[i].stage == ORCH_ENV_RELEASE &&
-            e->voices[i].age < oldest) {
-            oldest = e->voices[i].age;
-            slot = i;
+    }
+    if (slot == ORCH_MAX_VOICES) {
+        oldest = 0xffffffffu;
+        for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+            const orch_voice_t *candidate = &e->voices[i];
+            if (candidate->active && candidate->stage == ORCH_ENV_RELEASE &&
+                e->part_section[candidate->part] == e->part_section[part] &&
+                candidate->age < oldest) {
+                oldest = candidate->age;
+                slot = i;
+            }
         }
     }
     if (slot == ORCH_MAX_VOICES) {
         oldest = 0xffffffffu;
         for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
-            if (e->voices[i].age < oldest) {
-                oldest = e->voices[i].age;
+            const orch_voice_t *candidate = &e->voices[i];
+            if (candidate->active && candidate->stage == ORCH_ENV_RELEASE &&
+                candidate->age < oldest) {
+                oldest = candidate->age;
                 slot = i;
             }
         }
-        e->voice_steals++;
     }
     if (slot == ORCH_MAX_VOICES) {
         e->rejected_notes++;
         return 0;
     }
+    if (e->voices[slot].active) e->voice_steals++;
     v = &e->voices[slot];
     memset(v, 0, sizeof(*v));
     v->note_id = note_id;
     v->pitch = pitch;
     v->velocity = velocity;
     v->part = part;
-    if (e->part_family[part] != (uint8_t)family) {
-        e->part_family[part] = (uint8_t)family;
-        e->part_adsr[part] = e->adsr[family];
-    }
+    v->player = player;
     v->family = (uint8_t)family;
+    v->model_profile = e->part_model_profile[part];
+    if (kit_profile < ORCH_MODEL_PROFILE_COUNT) v->model_profile = kit_profile;
+    v->wind_noise_mix = (family == ORCH_FAMILY_WOODWINDS) ?
+        wind_noise_mix_for(v->model_profile) : 0u;
+    v->wind_breath_curve = (family == ORCH_FAMILY_WOODWINDS) ?
+        wind_breath_curve_for(v->model_profile) : 0u;
+    v->brass_pressure_curve = (family == ORCH_FAMILY_BRASS) ?
+        brass_pressure_curve_for(v->model_profile) : 0u;
+    v->string_bow_curve = (family == ORCH_FAMILY_STRINGS) ?
+        string_bow_curve_for(v->model_profile) : 0u;
+    v->percussion_noise_mix = (family == ORCH_FAMILY_PERCUSSION) ?
+        percussion_noise_mix_for(v->model_profile) : 0u;
+    v->articulation = (uint8_t)articulation;
+    if (family == ORCH_FAMILY_STRINGS) {
+        v->wave_table = string_table_for(v->model_profile, v->articulation, pitch);
+        v->wave_table_secondary = string_secondary_table_for(
+            v->model_profile, v->articulation, pitch, &v->wave_table_mix);
+    }
+    else if (family == ORCH_FAMILY_WOODWINDS) {
+        v->wave_table = wind_table_for(v->model_profile, pitch);
+        v->wave_table_secondary = wind_secondary_table_for(
+            v->model_profile, pitch, &v->wave_table_mix);
+    }
+    else if (family == ORCH_FAMILY_BRASS) {
+        v->wave_table = brass_table_for(v->model_profile, pitch);
+        v->wave_table_secondary = brass_secondary_table_for(
+            v->model_profile, pitch, &v->wave_table_mix);
+    }
+    else if (family == ORCH_FAMILY_PERCUSSION)
+        v->wave_table = percussion_table_for(v->model_profile, pitch);
+    v->wave_table_soft = soft_layer_of(v->wave_table);
+    v->wave_table_secondary_soft = soft_layer_of(v->wave_table_secondary);
+    v->dyn_mix = dyn_mix_for(velocity, e->part_breath[part], e->part_timbre[part]);
+    v->wave_table_base_mix = v->wave_table_mix;
+    v->wave_table_mix = timbre_mix_for(v->wave_table_base_mix,
+                                        v->model_profile,
+                                        e->part_timbre[part]);
+    v->excitation = 32767u;
+    v->excitation_decay = (family == ORCH_FAMILY_PERCUSSION) ?
+        percussion_decay_for(v->model_profile) : 32766u;
     v->phase_inc = s_note_inc[pitch];
+    v->base_inc = v->phase_inc;
+    v->vib_cents = (family == ORCH_FAMILY_PERCUSSION ||
+                    articulation == ORCH_ARTICULATION_PIZZICATO ||
+                    articulation == ORCH_ARTICULATION_STACCATO) ? 0u :
+                   vibrato_cents_for(v->model_profile);
+    /* measured: strings ~6 Hz, winds ~5..5.7 Hz; each player a little off the others */
+    v->vib_rate = (uint8_t)((family == ORCH_FAMILY_STRINGS ? 8u : 7u) + (note_id % 3u));
+    v->vib_phase = (uint16_t)(note_id * 40503u);
     v->noise = 0x9e3779b9u ^ note_id ^ ((uint32_t)pitch << 16);
     v->age = ++e->age_counter;
-    v->pan = e->part_pan[part];
+    v->pan = player_pan(e->part_pan[part], player);
     v->expression = e->part_expression[part];
     v->breath = e->part_breath[part];
     v->env_level = 0u;
-    v->env_step = (32767u + ms_samples(e->part_adsr[part].attack_ms) - 1u) /
-                  ms_samples(e->part_adsr[part].attack_ms);
+    {
+        const orch_adsr_t *a = &e->part_adsr[part];
+        uint32_t attack_samples = ms_samples(a->attack_ms);
+        uint32_t decay_samples = ms_samples(a->decay_ms);
+        attack_samples = articulation_attack_samples(
+            attack_samples, family, v->model_profile, articulation);
+        uint32_t release_samples = ms_samples(a->release_ms);
+        uint32_t sustain = (uint32_t)a->sustain * 32767u / 127u;
+        v->env_step = (32767u + attack_samples - 1u) / attack_samples;
+        v->decay_step = (32767u - sustain + decay_samples - 1u) / decay_samples;
+        v->release_samples = release_samples;
+        v->sustain_level = sustain;
+    }
     if (!v->env_step) v->env_step = 1u;
     v->stage = ORCH_ENV_ATTACK;
     v->active = 1u;
     return 1;
 }
 
+int orch_engine_note_on_player(orch_engine_t *e, uint32_t note_id,
+                               uint8_t pitch, uint8_t velocity, uint8_t part,
+                               uint8_t player, orch_family_t family)
+{
+    return orch_engine_note_on_articulated(e, note_id, pitch, velocity, part,
+                                           player, family,
+                                           ORCH_ARTICULATION_LEGATO);
+}
+
+int orch_engine_note_on(orch_engine_t *e, uint32_t note_id, uint8_t pitch,
+                        uint8_t velocity, uint8_t part, orch_family_t family)
+{
+    return orch_engine_note_on_player(e, note_id, pitch, velocity, part,
+                                      0xffu, family);
+}
+
 void orch_engine_note_off(orch_engine_t *e, uint32_t note_id)
 {
     uint8_t i;
     if (!e || !note_id) return;
-    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
-        if (e->voices[i].active && e->voices[i].note_id == note_id)
-            env_begin_release(e, &e->voices[i]);
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (!v->active || v->note_id != note_id) continue;
+        /* Percussion is an event-triggered one-shot: MIDI NOTE_OFF must not
+         * truncate the mallet/noise decay. Its envelope ends itself at zero. */
+        if (v->family != ORCH_FAMILY_PERCUSSION)
+            env_begin_release(v);
+    }
 }
 
 void orch_engine_control_change(orch_engine_t *e, uint8_t part,
@@ -380,12 +1221,21 @@ void orch_engine_control_change(orch_engine_t *e, uint8_t part,
     if (!e || part >= ORCH_MAX_PARTS) return;
     if (controller == 11u) e->part_expression[part] = value;
     else if (controller == 2u) e->part_breath[part] = value;
+    else if (controller == 74u) e->part_timbre[part] = value;
+    else if (controller == 1u) e->part_mod[part] = value;
     else return;
     for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
         orch_voice_t *v = &e->voices[i];
         if (v->active && v->part == part) {
             if (controller == 11u) v->expression = value;
-            else v->breath = value;
+            else if (controller == 2u) {
+                v->breath = value;
+                v->dyn_mix = dyn_mix_for(v->velocity, value, e->part_timbre[part]);
+            } else if (controller == 74u) {
+                v->wave_table_mix = timbre_mix_for(v->wave_table_base_mix,
+                                                    v->model_profile, value);
+                v->dyn_mix = dyn_mix_for(v->velocity, v->breath, value);
+            }
         }
     }
 }
@@ -394,38 +1244,90 @@ void orch_engine_all_notes_off(orch_engine_t *e, uint8_t part)
 {
     uint8_t i;
     if (!e) return;
-    for (i = 0u; i < ORCH_MAX_VOICES; ++i)
-        if (e->voices[i].active &&
-            (part >= ORCH_MAX_PARTS || e->voices[i].part == part))
-            env_begin_release(e, &e->voices[i]);
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
+        orch_voice_t *v = &e->voices[i];
+        if (!v->active || (part < ORCH_MAX_PARTS && v->part != part))
+            continue;
+        /* Match MIDI NOTE_OFF semantics: one-shot percussion tails ring out. */
+        if (v->family != ORCH_FAMILY_PERCUSSION)
+            env_begin_release(v);
+    }
 }
 
-void orch_engine_render(orch_engine_t *e, int16_t *out, uint16_t frames)
+static void engine_render_internal(orch_engine_t *e, orch_reverb_t *reverb,
+                                   int16_t *out, uint16_t frames)
 {
     uint16_t f;
     uint8_t i;
     if (!e || !out) return;
+    for (i = 0u; i < ORCH_MAX_VOICES; ++i)                 /* vibrato: control rate, once per call */
+        if (e->voices[i].active && e->voices[i].family != ORCH_FAMILY_PERCUSSION)
+            voice_vibrato(e, &e->voices[i], frames);
     for (f = 0u; f < frames; ++f) {
         int32_t left = 0, right = 0;
+        int32_t section_l[ORCH_REVERB_SECTIONS];
+        int32_t section_r[ORCH_REVERB_SECTIONS];
+        int16_t send_l[ORCH_REVERB_SECTIONS];
+        int16_t send_r[ORCH_REVERB_SECTIONS];
+        int16_t wet_l = 0, wet_r = 0;
+        /* The dry-only renderer has no section sends. Avoid clearing and
+         * accumulating eight section-bus values for every output frame. */
+        if (reverb) {
+            for (i = 0u; i < ORCH_REVERB_SECTIONS; ++i) {
+                section_l[i] = 0;
+                section_r[i] = 0;
+            }
+        }
         for (i = 0u; i < ORCH_MAX_VOICES; ++i) {
             orch_voice_t *v = &e->voices[i];
-            int32_t s, gain, lpan, rpan;
+            int32_t sample, gain, lpan, rpan, l, r;
+            uint8_t section;
             if (!v->active) continue;
-            s = voice_sample(v);
-            env_tick(e, v);
+            sample = voice_sample(v);
+            env_tick(v);
             if (!v->active) continue;
             gain = (int32_t)v->env_level;
             gain = mul_q15(gain, (int32_t)v->velocity * 258);
             gain = mul_q15(gain, (int32_t)v->expression * 258);
-            s = mul_q15(s, gain);
+            gain = mul_q15(gain, (int32_t)e->mix_gain);
+            sample = mul_q15(sample, gain);
             lpan = (127 - v->pan) * 258;
             rpan = v->pan * 258;
-            left += mul_q15(s, lpan);
-            right += mul_q15(s, rpan);
+            l = mul_q15(sample, lpan);
+            r = mul_q15(sample, rpan);
+            left += l;
+            right += r;
+            if (reverb) {
+                section = e->part_section[v->part];
+                if (section < ORCH_REVERB_SECTIONS) {
+                    section_l[section] += l;
+                    section_r[section] += r;
+                }
+            }
+        }
+        if (reverb) {
+            for (i = 0u; i < ORCH_REVERB_SECTIONS; ++i) {
+                send_l[i] = sat16(section_l[i]);
+                send_r[i] = sat16(section_r[i]);
+            }
+            orch_reverb_process_frame(reverb, send_l, send_r, &wet_l, &wet_r);
+            left += wet_l;
+            right += wet_r;
         }
         out[(uint32_t)f * 2u] = sat16(left);
         out[(uint32_t)f * 2u + 1u] = sat16(right);
     }
+}
+
+void orch_engine_render(orch_engine_t *e, int16_t *out, uint16_t frames)
+{
+    engine_render_internal(e, NULL, out, frames);
+}
+
+void orch_engine_render_reverb(orch_engine_t *e, orch_reverb_t *reverb,
+                               int16_t *out, uint16_t frames)
+{
+    engine_render_internal(e, reverb, out, frames);
 }
 
 uint8_t orch_engine_active_voices(const orch_engine_t *e)
