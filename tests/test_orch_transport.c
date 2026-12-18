@@ -196,6 +196,37 @@ int main(void) {
   first=&scheduler.events[0];
   assert(first->type==ORCH_EVENT_NOTE_ON && first->pitch==64u);
  }
+ /* Brass preset accents are applied by the shared transport only on a
+  * conductor downbeat, after dynamics and phrase shaping. */
+ {
+  orch_conductor_cue_t cue;
+  uint8_t plain_velocity=0u, accented_velocity=0u, plain_pitch=0u, accented_pitch=0u;
+  uint8_t pass;
+  for(pass=0u;pass<2u;pass++) {
+   orch_tonnetz_config_init(&tc);
+   tc.root_pc=0u; tc.minor=0u; tc.lane_mask=0x01u;
+   tc.steps[0].velocity=40u;
+   assert(orch_tonnetz_set_lane_range(&tc,0u,60u,84u,72u));
+   assert(orch_tonnetz_set_lane_role(&tc,0u,ORCH_ROLE_UPPER_MELODY));
+   orch_tonnetz_init(&ts,&tc);
+   orch_arp_pattern_config_init(&ac); orch_arp_pattern_init(&as);
+   orch_scheduler_init(&scheduler);
+   orch_transport_init(&transport,&tc,&ts,&ac,&as,&scheduler);
+   orch_transport_set_sequence_running(&transport,1u);
+   assert(orch_transport_set_part_preset(&transport,0u,ORCH_PRESET_TRUMPET));
+   memset(&cue,0,sizeof(cue)); cue.dynamics=127u;
+   cue.phrase_phase=64u; cue.downbeat=(uint8_t)(pass!=0u);
+   orch_transport_set_conductor_cue(&transport,&cue);
+   assert(orch_transport_sequence_step(&transport,0u,0u,100u,24u));
+   for(i=0u;i<scheduler.count;i++) if(scheduler.events[i].type==ORCH_EVENT_NOTE_ON) {
+    if(pass) { accented_velocity=scheduler.events[i].velocity; accented_pitch=scheduler.events[i].pitch; }
+    else { plain_velocity=scheduler.events[i].velocity; plain_pitch=scheduler.events[i].pitch; }
+    break;
+   }
+  }
+  assert(plain_velocity!=0u && accented_velocity>plain_velocity);
+  assert(plain_pitch==accented_pitch);
+ }
  puts("ORCH transport tests passed");
  return 0;
 }

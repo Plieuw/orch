@@ -132,6 +132,30 @@ int main(void)
         }
         assert(!orch_preset_phrase_profile(ORCH_PRESET_COUNT));
         {
+            orch_event_t accent = {0};
+            accent.type = ORCH_EVENT_NOTE_ON;
+            accent.velocity = 100u;
+            assert(orch_preset_apply_downbeat_accent(&accent, ORCH_PRESET_FRENCH_HORN));
+            assert(accent.velocity == 104u);
+            accent.velocity = 100u;
+            assert(orch_preset_apply_downbeat_accent(&accent, ORCH_PRESET_TRUMPET));
+            assert(accent.velocity == 110u);
+            accent.velocity = 100u;
+            assert(orch_preset_apply_downbeat_accent(&accent, ORCH_PRESET_TROMBONE));
+            assert(accent.velocity == 107u);
+            accent.velocity = 100u;
+            assert(orch_preset_apply_downbeat_accent(&accent, ORCH_PRESET_TUBA));
+            assert(accent.velocity == 103u);
+            accent.velocity = 127u;
+            assert(orch_preset_apply_downbeat_accent(&accent, ORCH_PRESET_TRUMPET));
+            assert(accent.velocity == 127u);
+            accent.type = ORCH_EVENT_NOTE_OFF;
+            accent.velocity = 100u;
+            assert(orch_preset_apply_downbeat_accent(&accent, ORCH_PRESET_TRUMPET));
+            assert(accent.velocity == 100u);
+            assert(!orch_preset_apply_downbeat_accent(&accent, ORCH_PRESET_COUNT));
+        }
+        {
             orch_event_t shaped = {0}, release = {0};
             shaped.type = ORCH_EVENT_NOTE_ON;
             shaped.source = ORCH_EVENT_SOURCE_ARP;
